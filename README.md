@@ -58,22 +58,41 @@ ee-spark list-presets
 ee-spark doctor
 ```
 
-### 3. Dry-Run or Launch Server
-```bash
-# Default Target-KV lossless preset (b3-fp8-lossless)
-ee-spark launch \
-  --preset b3-fp8-lossless \
-  --model-path /path/to/Spark-X2.6-1.7B-FP8 \
-  --draft-model-path /path/to/dspark-k7 \
-  --port 30000 \
-  --dry-run
+### 3. One-Click Packaged Reproduction (Recommended on GB10)
+Full parameter-by-parameter specification (Stock SGLang defaults vs. Modified vs. Added `EE_*` env vars & overlay toggles):
+- Human-readable spec: [docs/reproduction_config.md](docs/reproduction_config.md)
+- Machine-readable manifest: [configs/repro_manifest.json](configs/repro_manifest.json)
 
-# High-throughput / 64K-256K INT4 Full KV preset (b3-int4-k6)
+```bash
+# Default Target-KV lossless B3 champion (auto-bridges draft width K=7 + builds overlay + launches SGLang)
+MODEL_PATH=/path/to/Spark-X2.6-1.7B-FP8 \
+DRAFT_MODEL_PATH=/path/to/dspark-draft-dir \
+bash deploy/run_b3_fp8_lossless.sh
+
+# High-throughput / 64K INT4 Full KV champion (auto-bridges draft width K=6)
+MODEL_PATH=/path/to/Spark-X2.6-1.7B-FP8 \
+DRAFT_MODEL_PATH=/path/to/dspark-draft-dir \
+bash deploy/run_b3_int4_k6.sh
+
+# Mixed-workload Dynamic-K + INT4 Full KV champion (W3_fix 1,449 TPS)
+MODEL_PATH=/path/to/Spark-X2.6-1.7B-FP8 \
+DRAFT_MODEL_PATH=/path/to/dspark-draft-dir \
+bash deploy/run_b3_int4_dynk.sh
+
+# 20x256K 100% full-hot residency profile
+MODEL_PATH=/path/to/Spark-X2.6-1.7B-FP8 \
+DRAFT_MODEL_PATH=/path/to/dspark-draft-dir \
+bash deploy/run_b3_int4_k6_256k.sh
+```
+
+Or invoke `ee-spark` directly (`--dry-run` prints the full resolved command and env without launching):
+```bash
 ee-spark launch \
   --preset b3-int4-k6 \
   --model-path /path/to/Spark-X2.6-1.7B-FP8 \
   --draft-model-path /path/to/dspark-k6 \
-  --port 30000
+  --port 30000 \
+  --dry-run
 ```
 
 ### 4. Build Overlay Only (for Custom Launchers)

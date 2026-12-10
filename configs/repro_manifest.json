@@ -1,0 +1,466 @@
+{
+  "schema": "evolveengine-spark-repro-manifest-v1",
+  "engine_version": "0.3.0",
+  "certified_date": "2026-12-10",
+  "hardware_reference": {
+    "device": "NVIDIA GB10 (DGX Spark)",
+    "arch": "SM121",
+    "sm_count": 48,
+    "memory_gib": 128,
+    "measured_stream_bw_gb_s": 241
+  },
+  "software_stack": {
+    "sglang": "0.5.20",
+    "torch": "2.13.0",
+    "triton": "3.7.1",
+    "flashinfer-python": "0.6.18",
+    "transformers": "5.12.1",
+    "tokenizers": "0.22.2",
+    "numpy": "2.3.5"
+  },
+  "layer_1_sglang_cli_flags": [
+    {
+      "flag": "--model-path",
+      "stock_sglang_default": null,
+      "b3_fp8_lossless": "<TARGET_FP8_PATH>",
+      "b3_int4_k6": "<TARGET_FP8_PATH>",
+      "b3_int4_dynk": "<TARGET_FP8_PATH>",
+      "b3_int4_k6_256k": "<TARGET_FP8_PATH>",
+      "status": "REQUIRED",
+      "note": "Pinned target: XHToken/Spark-X2.6-1.7B-FP8 (rev 6370856b715710e3439b98f1fc74afc457c9c92f)."
+    },
+    {
+      "flag": "--context-length",
+      "stock_sglang_default": "None (inherits model max_position_embeddings=1048576)",
+      "b3_fp8_lossless": 262144,
+      "b3_int4_k6": 262144,
+      "b3_int4_dynk": 262144,
+      "b3_int4_k6_256k": 262144,
+      "status": "MODIFIED",
+      "note": "Capped at 256K to bound KV/RoPE metadata and match 20x256K target."
+    },
+    {
+      "flag": "--kv-cache-dtype",
+      "stock_sglang_default": "auto (bf16)",
+      "b3_fp8_lossless": "fp8_e4m3",
+      "b3_int4_k6": "fp8_e4m3",
+      "b3_int4_dynk": "fp8_e4m3",
+      "b3_int4_k6_256k": "fp8_e4m3",
+      "status": "MODIFIED",
+      "note": "CRITICAL: Must remain fp8_e4m3 even for INT4 presets so 21 SWA layers stay FP8 while ee_int4_full_patcher replaces only the 7 Full layers with INT4-G64+FWHT."
+    },
+    {
+      "flag": "--swa-full-tokens-ratio",
+      "stock_sglang_default": 0.8,
+      "b3_fp8_lossless": 0.25,
+      "b3_int4_k6": 0.25,
+      "b3_int4_dynk": 0.25,
+      "b3_int4_k6_256k": 0.12,
+      "status": "MODIFIED",
+      "note": "0.25 for general W1-W5; 0.12 for W6 20x256K full-hot residency (yields ~12.3M Full KV slots under INT4)."
+    },
+    {
+      "flag": "--mem-fraction-static",
+      "stock_sglang_default": "auto (~0.88 on single GPU)",
+      "b3_fp8_lossless": 0.77,
+      "b3_int4_k6": 0.77,
+      "b3_int4_dynk": 0.77,
+      "b3_int4_k6_256k": 0.80,
+      "status": "MODIFIED",
+      "note": "Leaves headroom on 128 GiB unified-memory GB10 for OS, CUDA graphs, and V2 prefill scratch buffer."
+    },
+    {
+      "flag": "--max-running-requests",
+      "stock_sglang_default": "None (auto)",
+      "b3_fp8_lossless": 20,
+      "b3_int4_k6": 20,
+      "b3_int4_dynk": 20,
+      "b3_int4_k6_256k": 20,
+      "status": "MODIFIED",
+      "note": "Matches 20-lane production concurrency target and bounds CUDA-Graph capture buckets."
+    },
+    {
+      "flag": "--attention-backend",
+      "stock_sglang_default": "None (auto)",
+      "b3_fp8_lossless": "flashinfer",
+      "b3_int4_k6": "flashinfer",
+      "b3_int4_dynk": "flashinfer",
+      "b3_int4_k6_256k": "flashinfer",
+      "status": "MODIFIED_PINNED",
+      "note": "Required: overlay patches FlashInferAttnBackend for SWA Triton GQA-MQ and 7L INT4 Full KV."
+    },
+    {
+      "flag": "--sampling-backend",
+      "stock_sglang_default": "None (auto)",
+      "b3_fp8_lossless": "flashinfer",
+      "b3_int4_k6": "flashinfer",
+      "b3_int4_dynk": "flashinfer",
+      "b3_int4_k6_256k": "flashinfer",
+      "status": "MODIFIED_PINNED",
+      "note": "Explicitly pinned for deterministic parity with certified runs."
+    },
+    {
+      "flag": "--page-size",
+      "stock_sglang_default": 1,
+      "b3_fp8_lossless": 1,
+      "b3_int4_k6": 1,
+      "b3_int4_dynk": 1,
+      "b3_int4_k6_256k": 1,
+      "status": "DEFAULT_PINNED",
+      "note": "Must stay 1: custom Triton SWA and INT4 Full KV kernels index req_to_token at token granularity."
+    },
+    {
+      "flag": "--chunked-prefill-size",
+      "stock_sglang_default": 8192,
+      "b3_fp8_lossless": 1024,
+      "b3_int4_k6": 1024,
+      "b3_int4_dynk": 1024,
+      "b3_int4_k6_256k": 1024,
+      "status": "MODIFIED",
+      "note": "Bounds active-decode Chunk Gap to ~185-207ms during 100K-131K cold prefills; auto-expands to 8192 when idle/all-long via EE_IDLE_PREFILL_CHUNK_SIZE."
+    },
+    {
+      "flag": "--enable-mixed-chunk",
+      "stock_sglang_default": false,
+      "b3_fp8_lossless": true,
+      "b3_int4_k6": true,
+      "b3_int4_dynk": true,
+      "b3_int4_k6_256k": true,
+      "status": "MODIFIED",
+      "note": "Allows decode piggybacking on long chunked prefills; paired with EE_SKIP_MIXED_MAX_TOKENS=384 to protect DSpark on tiny hot refills."
+    },
+    {
+      "flag": "--schedule-policy",
+      "stock_sglang_default": "fcfs",
+      "b3_fp8_lossless": "lpm",
+      "b3_int4_k6": "lpm",
+      "b3_int4_dynk": "lpm",
+      "b3_int4_k6_256k": "lpm",
+      "status": "MODIFIED",
+      "note": "Longest-Prefix-Match prioritizes hot RadixCache hits."
+    },
+    {
+      "flag": "--stream-interval",
+      "stock_sglang_default": 1,
+      "b3_fp8_lossless": 1,
+      "b3_int4_k6": 1,
+      "b3_int4_dynk": 1,
+      "b3_int4_k6_256k": 1,
+      "status": "DEFAULT_PINNED",
+      "note": "Per-step streaming emission for accurate Chunk Gap / TTFT observability."
+    },
+    {
+      "flag": "--decode-log-interval",
+      "stock_sglang_default": 40,
+      "b3_fp8_lossless": 20,
+      "b3_int4_k6": 20,
+      "b3_int4_dynk": 20,
+      "b3_int4_k6_256k": 20,
+      "status": "MODIFIED",
+      "note": "Finer throughput/spec-accept logging interval."
+    },
+    {
+      "flag": "--enable-metrics",
+      "stock_sglang_default": false,
+      "b3_fp8_lossless": true,
+      "b3_int4_k6": true,
+      "b3_int4_dynk": true,
+      "b3_int4_k6_256k": true,
+      "status": "MODIFIED",
+      "note": "Exposes /metrics for KV occupancy, cache hit rate, and spec accept length."
+    },
+    {
+      "flag": "--speculative-algorithm",
+      "stock_sglang_default": null,
+      "b3_fp8_lossless": "DSPARK",
+      "b3_int4_k6": "DSPARK",
+      "b3_int4_dynk": "DSPARK",
+      "b3_int4_k6_256k": "DSPARK",
+      "status": "MODIFIED",
+      "note": "Enables semi-autoregressive DSpark speculative decoding."
+    },
+    {
+      "flag": "--speculative-draft-model-path",
+      "stock_sglang_default": null,
+      "b3_fp8_lossless": "<DRAFT_BRIDGE_K7>",
+      "b3_int4_k6": "<DRAFT_BRIDGE_K6>",
+      "b3_int4_dynk": "<DRAFT_BRIDGE_K7>",
+      "b3_int4_k6_256k": "<DRAFT_BRIDGE_K6>",
+      "status": "REQUIRED",
+      "note": "Draft config.json block_size & gamma must equal preset max_spec_width (use deploy/prepare_draft_width_bridge.py). Certified runs used StageB_LoRA_3k_r8; official Spark DSpark GGUF-converted bridge also works with slightly lower tok/verify."
+    },
+    {
+      "flag": "--speculative-num-draft-tokens",
+      "stock_sglang_default": null,
+      "b3_fp8_lossless": 8,
+      "b3_int4_k6": 7,
+      "b3_int4_dynk": 8,
+      "b3_int4_k6_256k": 7,
+      "status": "MODIFIED",
+      "note": "SGLang counts anchor + K draft tokens = K + 1 (8 for max K=7, 7 for fixed K=6, 5 for B2 K=4)."
+    },
+    {
+      "flag": "--min-free-slots-delay",
+      "stock_sglang_default": 0,
+      "b3_fp8_lossless": 1,
+      "b3_int4_k6": 1,
+      "b3_int4_dynk": 1,
+      "b3_int4_k6_256k": 1,
+      "status": "MODIFIED",
+      "note": "Required for safe DSpark slot reclamation across steps."
+    },
+    {
+      "flag": "--reasoning-parser / --tool-call-parser",
+      "stock_sglang_default": null,
+      "b3_fp8_lossless": "qwen3 / spark25 (optional for OpenAI API)",
+      "b3_int4_k6": "qwen3 / spark25 (optional for OpenAI API)",
+      "b3_int4_dynk": "qwen3 / spark25 (optional for OpenAI API)",
+      "b3_int4_k6_256k": "qwen3 / spark25 (optional for OpenAI API)",
+      "status": "OPTIONAL_PROD",
+      "note": "Pass --reasoning-parser qwen3 --tool-call-parser spark25 when serving /v1/chat/completions; /generate raw token benchmarks parse client-side."
+    }
+  ],
+  "layer_2_environment_variables": [
+    {
+      "name": "PYTHONPATH",
+      "stock_sglang_default": "(unset)",
+      "code_default": "(required to load overlay)",
+      "b3_fp8_lossless": "<OVERLAY_DIR>:$PYTHONPATH",
+      "b3_int4_k6": "<OVERLAY_DIR>:$PYTHONPATH",
+      "b3_int4_dynk": "<OVERLAY_DIR>:$PYTHONPATH",
+      "status": "ADDED_REQUIRED",
+      "effect": "Mounts the materialized patched SGLang 0.5.20 overlay ahead of stock site-packages."
+    },
+    {
+      "name": "EE_HOT_SHORT_MAX_TOKENS",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "0 (disabled)",
+      "b3_fp8_lossless": "256",
+      "b3_int4_k6": "256",
+      "b3_int4_dynk": "256",
+      "status": "ADDED_MODIFIED",
+      "effect": "Max uncached extend tokens for a waiting request to qualify for bounded hot-short admission ahead of a running chunked prefill."
+    },
+    {
+      "name": "EE_HOT_SHORT_STEP_BUDGET",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "min(256, max(64, chunked_prefill_size // 4))",
+      "b3_fp8_lossless": "256",
+      "b3_int4_k6": "256",
+      "b3_int4_dynk": "256",
+      "status": "ADDED_PINNED",
+      "effect": "Total hot-short extend tokens admitted per chunked-prefill step (cuts W5 hot-short TTFT from 18.8s to ~380-410ms)."
+    },
+    {
+      "name": "EE_HOT_SHORT_MIN_CHUNK_RATIO",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "0.75",
+      "b3_fp8_lossless": "0.75",
+      "b3_int4_k6": "0.75",
+      "b3_int4_dynk": "0.75",
+      "status": "ADDED_PINNED",
+      "effect": "Guarantees at least 75% of chunked_prefill_size remains for the long chunked request (prevents long-request starvation)."
+    },
+    {
+      "name": "EE_IDLE_PREFILL_CHUNK_SIZE",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "0 (disabled)",
+      "b3_fp8_lossless": "8192",
+      "b3_int4_k6": "8192",
+      "b3_int4_dynk": "8192",
+      "status": "ADDED_MODIFIED",
+      "effect": "Auto-expands prefill chunk from 1024 to 8192 when no short decode is active (running_bs==0 or all running reqs >= 65536 tokens)."
+    },
+    {
+      "name": "EE_SKIP_MIXED_MAX_TOKENS",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "0 (disabled)",
+      "b3_fp8_lossless": "384",
+      "b3_int4_k6": "384",
+      "b3_int4_dynk": "384",
+      "status": "ADDED_MODIFIED",
+      "effect": "OPT-005: When chunked_req is None, running_reqs >= 4, and new_batch.extend_num_tokens <= 384, isolates tiny hot refill instead of mixing and stripping DSpark from running lanes."
+    },
+    {
+      "name": "EE_DYNK_POLICY",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "auto",
+      "b3_fp8_lossless": "auto",
+      "b3_int4_k6": "(unused: enable_dynamic_k=False)",
+      "b3_int4_dynk": "auto",
+      "status": "ADDED_PINNED",
+      "effect": "Dynamic K controller mode: auto | bs_len | fixed_4 | fixed_6 | fixed_7."
+    },
+    {
+      "name": "EE_DYNK_HIGH_BS_K",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "4",
+      "b3_fp8_lossless": "4",
+      "b3_int4_k6": "(unused)",
+      "b3_int4_dynk": "6",
+      "status": "ADDED_MODIFIED_FOR_INT4",
+      "effect": "Default K at high concurrency (bs > 12, L < 24K): kept at 4 for FP8 KV; raised to 6 for INT4 Full KV."
+    },
+    {
+      "name": "EE_DYNK_EMA_ALPHA",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "0.15",
+      "b3_fp8_lossless": "0.15 (code default)",
+      "b3_int4_k6": "(unused)",
+      "b3_int4_dynk": "0.15 (code default)",
+      "status": "KEPT_AT_CODE_DEFAULT",
+      "effect": "EMA smoothing factor for width-independent p_eff = (E[commit]-1)/E[commit]."
+    },
+    {
+      "name": "EE_DYNK_LOW_BS_MAX",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "4",
+      "b3_fp8_lossless": "4 (code default)",
+      "b3_int4_k6": "(unused)",
+      "b3_int4_dynk": "4 (code default)",
+      "status": "KEPT_AT_CODE_DEFAULT",
+      "effect": "When active bs <= 4, Dynamic K selects K=7."
+    },
+    {
+      "name": "EE_DYNK_MID_BS_MAX",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "12",
+      "b3_fp8_lossless": "12 (code default)",
+      "b3_int4_k6": "(unused)",
+      "b3_int4_dynk": "12 (code default)",
+      "status": "KEPT_AT_CODE_DEFAULT",
+      "effect": "When 5 <= bs <= 12, Dynamic K selects K=6."
+    },
+    {
+      "name": "EE_DYNK_LONG_KV_THRESH",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "24576",
+      "b3_fp8_lossless": "24576 (code default)",
+      "b3_int4_k6": "(unused)",
+      "b3_int4_dynk": "24576 (code default)",
+      "status": "KEPT_AT_CODE_DEFAULT",
+      "effect": "When batch mean_kv >= 24576 tokens, Dynamic K selects K=6."
+    },
+    {
+      "name": "EE_DYNK_HIGH_ACC_THRESH",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "0.695",
+      "b3_fp8_lossless": "0.695 (code default)",
+      "b3_int4_k6": "(unused)",
+      "b3_int4_dynk": "0.695 (code default)",
+      "status": "KEPT_AT_CODE_DEFAULT",
+      "effect": "At bs > 12 and max_kv < 40960, upgrades to K=6 when regime EMA >= 0.695."
+    },
+    {
+      "name": "EE_DYNK_LOW_ACC_THRESH",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "0.18",
+      "b3_fp8_lossless": "0.18 (code default)",
+      "b3_int4_k6": "(unused)",
+      "b3_int4_dynk": "0.18 (code default)",
+      "status": "KEPT_AT_CODE_DEFAULT",
+      "effect": "Drops to K=2 when regime EMA < 0.18."
+    },
+    {
+      "name": "EE_DYNK_COLLAPSE_ACC_THRESH",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "0.08",
+      "b3_fp8_lossless": "0.08 (code default)",
+      "b3_int4_k6": "(unused)",
+      "b3_int4_dynk": "0.08 (code default)",
+      "status": "KEPT_AT_CODE_DEFAULT",
+      "effect": "Drops to K=0 ordinary decode when regime EMA < 0.08."
+    },
+    {
+      "name": "EE_DYNK_ENABLE_K0",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "1",
+      "b3_fp8_lossless": "1 (code default)",
+      "b3_int4_k6": "(unused)",
+      "b3_int4_dynk": "1 (code default)",
+      "status": "KEPT_AT_CODE_DEFAULT",
+      "effect": "Enables instant K=0 bypass on stateful penalties, grammar masks, or collapsed acceptance."
+    },
+    {
+      "name": "EE_DYNK_K0_PROBE_INT",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "12",
+      "b3_fp8_lossless": "12 (code default)",
+      "b3_int4_k6": "(unused)",
+      "b3_int4_dynk": "12 (code default)",
+      "status": "KEPT_AT_CODE_DEFAULT",
+      "effect": "Probes K=2 every 12 consecutive K=0 collapse steps to allow recovery."
+    },
+    {
+      "name": "EE_SA_CFG / EE_STEP_PROF",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "(unset)",
+      "b3_fp8_lossless": "(unset in prod)",
+      "b3_int4_k6": "(unset in prod)",
+      "b3_int4_dynk": "(unset in prod)",
+      "status": "OPTIONAL_DEBUG",
+      "effect": "Optional logit-probe config path / CUDA-event step profiler JSON path (only active when built with --with-probe-hooks or --enable-step-profiler)."
+    }
+  ],
+  "layer_3_overlay_builder_toggles": [
+    {"param": "enable_dspark", "builder_default": true, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "ENABLED"},
+    {"param": "swa_verify_mode", "builder_default": "hybrid_rw", "stock_sglang": "stock_mq", "b3_fp8_lossless": "triton_gqa_mq", "b3_int4_k6": "triton_gqa_mq", "b3_int4_dynk": "triton_gqa_mq", "b2_k4_baseline": "triton_gqa_mq", "status": "MODIFIED"},
+    {"param": "enable_fast_plan", "builder_default": true, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "ENABLED"},
+    {"param": "enable_fast_accept", "builder_default": true, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "ENABLED"},
+    {"param": "enable_fused_markov", "builder_default": true, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "ENABLED"},
+    {"param": "enable_fp8_draft", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
+    {"param": "enable_sched_patch", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
+    {"param": "enable_draft_swa_kv", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
+    {"param": "enable_swa_prompt_retain", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
+    {"param": "enable_sm121_fp8_gemm", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
+    {"param": "enable_sm121_bf16_lmhead", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
+    {"param": "enable_fused_gproj", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
+    {"param": "enable_fused_gelu_fp8", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": false, "b3_int4_k6": false, "b3_int4_dynk": false, "b2_k4_baseline": false, "status": "KEPT_FALSE_REJECTED"},
+    {"param": "enable_fused_kv_store", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
+    {"param": "enable_triton_full_attn", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": false, "b3_int4_k6": false, "b3_int4_dynk": false, "b2_k4_baseline": false, "status": "KEPT_FALSE_FLASHINFER_OR_INT4"},
+    {"param": "enable_triton_draft_swa", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
+    {"param": "full_attn_high_bs_splits", "builder_default": 16, "stock_sglang": null, "b3_fp8_lossless": 16, "b3_int4_k6": 16, "b3_int4_dynk": 16, "b2_k4_baseline": 16, "status": "DEFAULT_UNUSED_WHEN_TRITON_FULL_FALSE"},
+    {"param": "enable_int4_full_kv", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": false, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": false, "status": "PRESET_DEPENDENT"},
+    {"param": "int4_full_group_size", "builder_default": 64, "stock_sglang": null, "b3_fp8_lossless": null, "b3_int4_k6": 64, "b3_int4_dynk": 64, "b2_k4_baseline": null, "status": "DEFAULT_64_WHEN_INT4"},
+    {"param": "int4_full_fwht_k", "builder_default": true, "stock_sglang": null, "b3_fp8_lossless": null, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": null, "status": "DEFAULT_TRUE_WHEN_INT4"},
+    {"param": "enable_dynamic_k", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": false, "b3_int4_dynk": true, "b2_k4_baseline": false, "status": "PRESET_DEPENDENT"},
+    {"param": "enable_draft_int4_opt", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": false, "status": "MODIFIED_TO_TRUE_IN_B3"},
+    {"param": "enable_draft_int4_markov", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": false, "b3_int4_k6": false, "b3_int4_dynk": false, "b2_k4_baseline": false, "status": "SUBSUMED_BY_DRAFT_INT4_OPT"},
+    {"param": "with_probe_hooks", "builder_default": true, "stock_sglang": false, "b3_fp8_lossless": false, "b3_int4_k6": false, "b3_int4_dynk": false, "b2_k4_baseline": false, "status": "MODIFIED_TO_FALSE_IN_PROD"},
+    {"param": "enable_step_profiler", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": false, "b3_int4_k6": false, "b3_int4_dynk": false, "b2_k4_baseline": false, "status": "KEPT_FALSE_IN_PROD"}
+  ],
+  "layer_4_internal_constants": {
+    "target_full_layer_indices": [3, 7, 11, 15, 19, 23, 27],
+    "target_swa_window": 512,
+    "swa_triton_block_m": 32,
+    "int4_full_v3_verify_kernel": {
+      "max_work": 192,
+      "max_sp": 32,
+      "min_chunk_kv": 512,
+      "block_m": 32,
+      "block_n": 64,
+      "group_size": 64,
+      "fwht_dim": 256,
+      "bytes_per_token_per_layer": 576
+    },
+    "int4_full_v2_mixed_prefill_dispatch": {
+      "heavy_prefill_condition": "el >= 256 and plv >= 8192 -> batched BF16 scratch dequant + FlashInfer FA2",
+      "mixed_decode_condition": "el == 1 and max_plv >= 8192 -> unified balanced 48-SM Split-K + base-2 LSE",
+      "short_extend_condition": "remaining el > 1 -> single parallel Triton varlen_extend (BLOCK_Q=8, BLOCK_N=64)"
+    },
+    "dynamic_k_cuda_graph_widths": {
+      "target_widths": [8, 7, 5, 3, 1],
+      "draft_widths": [7, 6, 4, 2],
+      "hetero_straggler_guard_max_kv": 32768,
+      "high_acc_upgrade_max_kv_cap": 40960
+    },
+    "sm121_fp8_gemm_dispatch": {
+      "triton_m_range": "1 <= M <= 160 (M > 160 falls back to CUTLASS/sgl_kernel)",
+      "bf16_lmhead_m_range": "M <= 160"
+    },
+    "scheduler_patch_constants": {
+      "idle_all_long_seq_len_threshold": 65536,
+      "skip_mixed_min_running_reqs": 4
+    }
+  }
+}

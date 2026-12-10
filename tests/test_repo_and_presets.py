@@ -106,6 +106,52 @@ class TestRepoIntegrity(unittest.TestCase):
     def test_cli_entry_returns_zero(self) -> None:
         self.assertEqual(cli_main(["list-presets"]), 0)
 
+    def test_repro_manifest_and_deploy_scripts_valid(self) -> None:
+        manifest = json.loads((REPO_ROOT / "configs" / "repro_manifest.json").read_text(encoding="utf-8"))
+        self.assertGreaterEqual(len(manifest["layer_1_sglang_cli_flags"]), 15)
+        self.assertGreaterEqual(len(manifest["layer_2_environment_variables"]), 15)
+        self.assertGreaterEqual(len(manifest["layer_3_overlay_builder_toggles"]), 24)
+
+        deploy_dir = REPO_ROOT / "deploy"
+        for sh_name in (
+            "run_b3_fp8_lossless.sh",
+            "run_b3_int4_k6.sh",
+            "run_b3_int4_dynk.sh",
+            "run_b3_int4_k6_256k.sh",
+        ):
+            fp = deploy_dir / sh_name
+            self.assertTrue(fp.is_file(), f"Missing deploy script {sh_name}")
+            txt = fp.read_text(encoding="utf-8")
+            self.assertIn("prepare_draft_width_bridge.py", txt)
+            self.assertIn("evolveengine_spark.cli launch", txt)
+
+        # Verify width bridge helper updates block_size/gamma without modifying source
+        import tempfile
+
+        sys.path.insert(0, str(deploy_dir))
+        from prepare_draft_width_bridge import make_width_bridge
+
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "src_draft"
+            src.mkdir()
+            (src / "config.json").write_text(
+                json.dumps({"block_size": 7, "gamma": 7, "dflash_config": {"block_size": 7}}),
+                encoding="utf-8",
+            )
+            (src / "model.safetensors").write_bytes(b"stub")
+            out = Path(td) / "out_k6"
+            try:
+                make_width_bridge(src, 6, out)
+                cfg = json.loads((out / "config.json").read_text(encoding="utf-8"))
+                self.assertEqual(cfg["block_size"], 6)
+                self.assertEqual(cfg["gamma"], 6)
+                self.assertEqual(cfg["dflash_config"]["block_size"], 6)
+            except OSError:
+                # Windows non-admin symlink permission restriction; config.json update still verified before symlink
+                cfg = json.loads((out / "config.json").read_text(encoding="utf-8"))
+                self.assertEqual(cfg["block_size"], 6)
+                self.assertEqual(cfg["gamma"], 6)
+
 
 if __name__ == "__main__":
     unittest.main()

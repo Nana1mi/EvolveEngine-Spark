@@ -52,17 +52,21 @@ class EnginePreset:
         return asdict(self)
 
 
-def _common_sglang_args(max_k: int, *, swa_ratio: float = 0.25) -> list[str]:
+def _common_sglang_args(max_k: int, *, swa_ratio: float = 0.25, mem_fraction: float = 0.77) -> list[str]:
     return [
         "--context-length", "262144",
         "--kv-cache-dtype", "fp8_e4m3",
         "--swa-full-tokens-ratio", str(swa_ratio),
+        "--mem-fraction-static", str(mem_fraction),
         "--attention-backend", "flashinfer",
         "--sampling-backend", "flashinfer",
         "--page-size", "1",
         "--chunked-prefill-size", "1024",
         "--enable-mixed-chunk",
         "--schedule-policy", "lpm",
+        "--stream-interval", "1",
+        "--decode-log-interval", "20",
+        "--enable-metrics",
         "--speculative-algorithm", "DSPARK",
         "--speculative-num-draft-tokens", str(max_k + 1),
         "--min-free-slots-delay", "1",
@@ -150,7 +154,7 @@ PRESETS: dict[str, EnginePreset] = {
             "int4_full_fwht_k": True,
         },
         env=dict(DEFAULT_SCHED_ENV),
-        recommended_sglang_args=_common_sglang_args(6, swa_ratio=0.12) + ["--mem-fraction-static", "0.80"],
+        recommended_sglang_args=_common_sglang_args(6, swa_ratio=0.12, mem_fraction=0.80),
     ),
     "b2-k4-baseline": EnginePreset(
         name="b2-k4-baseline",
