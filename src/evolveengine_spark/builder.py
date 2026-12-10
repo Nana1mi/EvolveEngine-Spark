@@ -127,6 +127,8 @@ def build_stage_a_engine_overlay(
     enable_int4_full_kv: bool = False,
     int4_full_group_size: int = 64,
     int4_full_fwht_k: bool = True,
+    int4_full_sink_tokens: int = 0,
+    int4_full_recent_tokens: int = 0,
     enable_dynamic_k: bool = False,
     enable_draft_int4_opt: bool = False,
     enable_draft_int4_markov: bool = False,
@@ -1589,11 +1591,14 @@ def record_verify_logits_fast(candidates, target_logits, draft_logits, sampling_
 
     if enable_int4_full_kv:
         shutil.copy2(HARNESS_DIR / "ee_gb10_int4_full_attn.py", pkg / "srt/speculative/ee_gb10_int4_full_attn.py")
+        shutil.copy2(HARNESS_DIR / "ee_gb10_mixed_full_kv.py", pkg / "srt/speculative/ee_gb10_mixed_full_kv.py")
         from evolveengine_spark.patchers.ee_int4_full_patcher import apply_int4_full_kv_patch
         apply_int4_full_kv_patch(
             pkg,
             group_size=int(int4_full_group_size),
             use_fwht_k=bool(int4_full_fwht_k),
+            sink_tokens=int(int4_full_sink_tokens),
+            recent_tokens=int(int4_full_recent_tokens),
         )
 
     return dest

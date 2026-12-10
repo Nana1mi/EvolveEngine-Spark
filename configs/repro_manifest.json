@@ -1,6 +1,6 @@
 {
-  "schema": "evolveengine-spark-repro-manifest-v1",
-  "engine_version": "0.3.0",
+  "schema": "evolveengine-spark-repro-manifest-v2",
+  "engine_version": "0.4.0",
   "certified_date": "2026-12-10",
   "hardware_reference": {
     "device": "NVIDIA GB10 (DGX Spark)",
@@ -22,6 +22,8 @@
     {
       "flag": "--model-path",
       "stock_sglang_default": null,
+      "b4_mixed_int4_dynk": "<TARGET_FP8_PATH>",
+      "b4_mixed_int4_k6_256k": "<TARGET_FP8_PATH>",
       "b3_fp8_lossless": "<TARGET_FP8_PATH>",
       "b3_int4_k6": "<TARGET_FP8_PATH>",
       "b3_int4_dynk": "<TARGET_FP8_PATH>",
@@ -32,6 +34,8 @@
     {
       "flag": "--context-length",
       "stock_sglang_default": "None (inherits model max_position_embeddings=1048576)",
+      "b4_mixed_int4_dynk": 262144,
+      "b4_mixed_int4_k6_256k": 262144,
       "b3_fp8_lossless": 262144,
       "b3_int4_k6": 262144,
       "b3_int4_dynk": 262144,
@@ -42,36 +46,44 @@
     {
       "flag": "--kv-cache-dtype",
       "stock_sglang_default": "auto (bf16)",
+      "b4_mixed_int4_dynk": "fp8_e4m3",
+      "b4_mixed_int4_k6_256k": "fp8_e4m3",
       "b3_fp8_lossless": "fp8_e4m3",
       "b3_int4_k6": "fp8_e4m3",
       "b3_int4_dynk": "fp8_e4m3",
       "b3_int4_k6_256k": "fp8_e4m3",
       "status": "MODIFIED",
-      "note": "CRITICAL: Must remain fp8_e4m3 even for INT4 presets so 21 SWA layers stay FP8 while ee_int4_full_patcher replaces only the 7 Full layers with INT4-G64+FWHT."
+      "note": "CRITICAL: Must remain fp8_e4m3 even for INT4 / Mixed-INT4 presets so 21 SWA layers stay FP8 while ee_int4_full_patcher replaces only the 7 Full layers with GB10Int4FullKVPool or GB10MixedInt4FullKVPool."
     },
     {
       "flag": "--swa-full-tokens-ratio",
       "stock_sglang_default": 0.8,
+      "b4_mixed_int4_dynk": 0.16,
+      "b4_mixed_int4_k6_256k": 0.12,
       "b3_fp8_lossless": 0.25,
       "b3_int4_k6": 0.25,
       "b3_int4_dynk": 0.25,
       "b3_int4_k6_256k": 0.12,
       "status": "MODIFIED",
-      "note": "0.25 for general W1-W5; 0.12 for W6 20x256K full-hot residency (yields ~12.3M Full KV slots under INT4)."
+      "note": "0.16 for B4 general W1-W5 + LongBench-v2/ZH60; 0.12 for 20x256K full-hot residency (yields ~12.3M Full KV slots); 0.25 preserved for B3 general profiles."
     },
     {
       "flag": "--mem-fraction-static",
       "stock_sglang_default": "auto (~0.88 on single GPU)",
+      "b4_mixed_int4_dynk": 0.80,
+      "b4_mixed_int4_k6_256k": 0.80,
       "b3_fp8_lossless": 0.77,
       "b3_int4_k6": 0.77,
       "b3_int4_dynk": 0.77,
       "b3_int4_k6_256k": 0.80,
       "status": "MODIFIED",
-      "note": "Leaves headroom on 128 GiB unified-memory GB10 for OS, CUDA graphs, and V2 prefill scratch buffer."
+      "note": "0.80 certified for B4 mixed-KV (accommodates 448 MiB exact BF16 sidecar + V2 scratch + OS headroom on 128 GiB GB10); 0.77 preserved for B3 general profiles."
     },
     {
       "flag": "--max-running-requests",
       "stock_sglang_default": "None (auto)",
+      "b4_mixed_int4_dynk": 20,
+      "b4_mixed_int4_k6_256k": 20,
       "b3_fp8_lossless": 20,
       "b3_int4_k6": 20,
       "b3_int4_dynk": 20,
@@ -82,16 +94,20 @@
     {
       "flag": "--attention-backend",
       "stock_sglang_default": "None (auto)",
+      "b4_mixed_int4_dynk": "flashinfer",
+      "b4_mixed_int4_k6_256k": "flashinfer",
       "b3_fp8_lossless": "flashinfer",
       "b3_int4_k6": "flashinfer",
       "b3_int4_dynk": "flashinfer",
       "b3_int4_k6_256k": "flashinfer",
       "status": "MODIFIED_PINNED",
-      "note": "Required: overlay patches FlashInferAttnBackend for SWA Triton GQA-MQ and 7L INT4 Full KV."
+      "note": "Required: overlay patches FlashInferAttnBackend for SWA Triton GQA-MQ and 7L INT4 / Mixed-INT4 Full KV."
     },
     {
       "flag": "--sampling-backend",
       "stock_sglang_default": "None (auto)",
+      "b4_mixed_int4_dynk": "flashinfer",
+      "b4_mixed_int4_k6_256k": "flashinfer",
       "b3_fp8_lossless": "flashinfer",
       "b3_int4_k6": "flashinfer",
       "b3_int4_dynk": "flashinfer",
@@ -102,26 +118,32 @@
     {
       "flag": "--page-size",
       "stock_sglang_default": 1,
+      "b4_mixed_int4_dynk": 1,
+      "b4_mixed_int4_k6_256k": 1,
       "b3_fp8_lossless": 1,
       "b3_int4_k6": 1,
       "b3_int4_dynk": 1,
       "b3_int4_k6_256k": 1,
       "status": "DEFAULT_PINNED",
-      "note": "Must stay 1: custom Triton SWA and INT4 Full KV kernels index req_to_token at token granularity."
+      "note": "Must stay 1: custom Triton SWA, INT4 Full KV, and Mixed Exact Sidecar kernels index req_to_token at token granularity."
     },
     {
       "flag": "--chunked-prefill-size",
       "stock_sglang_default": 8192,
+      "b4_mixed_int4_dynk": 1024,
+      "b4_mixed_int4_k6_256k": 1024,
       "b3_fp8_lossless": 1024,
       "b3_int4_k6": 1024,
       "b3_int4_dynk": 1024,
       "b3_int4_k6_256k": 1024,
       "status": "MODIFIED",
-      "note": "Bounds active-decode Chunk Gap to ~185-207ms during 100K-131K cold prefills; auto-expands to 8192 when idle/all-long via EE_IDLE_PREFILL_CHUNK_SIZE."
+      "note": "Bounds active-decode Chunk Gap to ~185-207ms during 100K-131K cold prefills; auto-expands to 8192 (NOT rejected 16384) when idle/all-long via EE_IDLE_PREFILL_CHUNK_SIZE."
     },
     {
       "flag": "--enable-mixed-chunk",
       "stock_sglang_default": false,
+      "b4_mixed_int4_dynk": true,
+      "b4_mixed_int4_k6_256k": true,
       "b3_fp8_lossless": true,
       "b3_int4_k6": true,
       "b3_int4_dynk": true,
@@ -132,6 +154,8 @@
     {
       "flag": "--schedule-policy",
       "stock_sglang_default": "fcfs",
+      "b4_mixed_int4_dynk": "lpm",
+      "b4_mixed_int4_k6_256k": "lpm",
       "b3_fp8_lossless": "lpm",
       "b3_int4_k6": "lpm",
       "b3_int4_dynk": "lpm",
@@ -142,6 +166,8 @@
     {
       "flag": "--stream-interval",
       "stock_sglang_default": 1,
+      "b4_mixed_int4_dynk": 1,
+      "b4_mixed_int4_k6_256k": 1,
       "b3_fp8_lossless": 1,
       "b3_int4_k6": 1,
       "b3_int4_dynk": 1,
@@ -152,6 +178,8 @@
     {
       "flag": "--decode-log-interval",
       "stock_sglang_default": 40,
+      "b4_mixed_int4_dynk": 20,
+      "b4_mixed_int4_k6_256k": 20,
       "b3_fp8_lossless": 20,
       "b3_int4_k6": 20,
       "b3_int4_dynk": 20,
@@ -162,6 +190,8 @@
     {
       "flag": "--enable-metrics",
       "stock_sglang_default": false,
+      "b4_mixed_int4_dynk": true,
+      "b4_mixed_int4_k6_256k": true,
       "b3_fp8_lossless": true,
       "b3_int4_k6": true,
       "b3_int4_dynk": true,
@@ -172,6 +202,8 @@
     {
       "flag": "--speculative-algorithm",
       "stock_sglang_default": null,
+      "b4_mixed_int4_dynk": "DSPARK",
+      "b4_mixed_int4_k6_256k": "DSPARK",
       "b3_fp8_lossless": "DSPARK",
       "b3_int4_k6": "DSPARK",
       "b3_int4_dynk": "DSPARK",
@@ -182,6 +214,8 @@
     {
       "flag": "--speculative-draft-model-path",
       "stock_sglang_default": null,
+      "b4_mixed_int4_dynk": "<DRAFT_BRIDGE_K7>",
+      "b4_mixed_int4_k6_256k": "<DRAFT_BRIDGE_K7>",
       "b3_fp8_lossless": "<DRAFT_BRIDGE_K7>",
       "b3_int4_k6": "<DRAFT_BRIDGE_K6>",
       "b3_int4_dynk": "<DRAFT_BRIDGE_K7>",
@@ -192,16 +226,20 @@
     {
       "flag": "--speculative-num-draft-tokens",
       "stock_sglang_default": null,
+      "b4_mixed_int4_dynk": 8,
+      "b4_mixed_int4_k6_256k": 8,
       "b3_fp8_lossless": 8,
       "b3_int4_k6": 7,
       "b3_int4_dynk": 8,
       "b3_int4_k6_256k": 7,
       "status": "MODIFIED",
-      "note": "SGLang counts anchor + K draft tokens = K + 1 (8 for max K=7, 7 for fixed K=6, 5 for B2 K=4)."
+      "note": "SGLang counts anchor + K draft tokens = K + 1 (8 for max K=7, 7 for fixed K=6, 5 for B2 K=4). b4-mixed-int4-k6-256k captures up to K=7 and locks K=6 via EE_DYNK_POLICY=fixed_6 while retaining instant K=0 safety fallback."
     },
     {
       "flag": "--min-free-slots-delay",
       "stock_sglang_default": 0,
+      "b4_mixed_int4_dynk": 1,
+      "b4_mixed_int4_k6_256k": 1,
       "b3_fp8_lossless": 1,
       "b3_int4_k6": 1,
       "b3_int4_dynk": 1,
@@ -212,6 +250,8 @@
     {
       "flag": "--reasoning-parser / --tool-call-parser",
       "stock_sglang_default": null,
+      "b4_mixed_int4_dynk": "qwen3 / spark25 (optional for OpenAI API)",
+      "b4_mixed_int4_k6_256k": "qwen3 / spark25 (optional for OpenAI API)",
       "b3_fp8_lossless": "qwen3 / spark25 (optional for OpenAI API)",
       "b3_int4_k6": "qwen3 / spark25 (optional for OpenAI API)",
       "b3_int4_dynk": "qwen3 / spark25 (optional for OpenAI API)",
@@ -225,6 +265,8 @@
       "name": "PYTHONPATH",
       "stock_sglang_default": "(unset)",
       "code_default": "(required to load overlay)",
+      "b4_mixed_int4_dynk": "<OVERLAY_DIR>:$PYTHONPATH",
+      "b4_mixed_int4_k6_256k": "<OVERLAY_DIR>:$PYTHONPATH",
       "b3_fp8_lossless": "<OVERLAY_DIR>:$PYTHONPATH",
       "b3_int4_k6": "<OVERLAY_DIR>:$PYTHONPATH",
       "b3_int4_dynk": "<OVERLAY_DIR>:$PYTHONPATH",
@@ -232,9 +274,35 @@
       "effect": "Mounts the materialized patched SGLang 0.5.20 overlay ahead of stock site-packages."
     },
     {
+      "name": "EE_INT4_SINK_TOKENS",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "0 (falls back to builder int4_full_sink_tokens)",
+      "b4_mixed_int4_dynk": "128",
+      "b4_mixed_int4_k6_256k": "128",
+      "b3_fp8_lossless": "(unused: enable_int4_full_kv=False)",
+      "b3_int4_k6": "0",
+      "b3_int4_dynk": "0",
+      "status": "ADDED_MODIFIED_IN_B4",
+      "effect": "OPT-011: Number of leading attention sink tokens [0..N_sink) protected in exact BF16 sidecar across 7 Full layers (0 preserves pure INT4 bit-for-bit)."
+    },
+    {
+      "name": "EE_INT4_RECENT_TOKENS",
+      "stock_sglang_default": "(not in stock SGLang)",
+      "code_default": "0 (falls back to builder int4_full_recent_tokens)",
+      "b4_mixed_int4_dynk": "256",
+      "b4_mixed_int4_k6_256k": "256",
+      "b3_fp8_lossless": "(unused: enable_int4_full_kv=False)",
+      "b3_int4_k6": "0",
+      "b3_int4_dynk": "0",
+      "status": "ADDED_MODIFIED_IN_B4",
+      "effect": "OPT-011: Number of trailing recent tokens [L-N_recent..L) protected in exact BF16 sidecar (448 MiB total, CUDA-Graph & RadixCache safe)."
+    },
+    {
       "name": "EE_HOT_SHORT_MAX_TOKENS",
       "stock_sglang_default": "(not in stock SGLang)",
       "code_default": "0 (disabled)",
+      "b4_mixed_int4_dynk": "256",
+      "b4_mixed_int4_k6_256k": "256",
       "b3_fp8_lossless": "256",
       "b3_int4_k6": "256",
       "b3_int4_dynk": "256",
@@ -245,6 +313,8 @@
       "name": "EE_HOT_SHORT_STEP_BUDGET",
       "stock_sglang_default": "(not in stock SGLang)",
       "code_default": "min(256, max(64, chunked_prefill_size // 4))",
+      "b4_mixed_int4_dynk": "256",
+      "b4_mixed_int4_k6_256k": "256",
       "b3_fp8_lossless": "256",
       "b3_int4_k6": "256",
       "b3_int4_dynk": "256",
@@ -255,6 +325,8 @@
       "name": "EE_HOT_SHORT_MIN_CHUNK_RATIO",
       "stock_sglang_default": "(not in stock SGLang)",
       "code_default": "0.75",
+      "b4_mixed_int4_dynk": "0.75",
+      "b4_mixed_int4_k6_256k": "0.75",
       "b3_fp8_lossless": "0.75",
       "b3_int4_k6": "0.75",
       "b3_int4_dynk": "0.75",
@@ -265,16 +337,20 @@
       "name": "EE_IDLE_PREFILL_CHUNK_SIZE",
       "stock_sglang_default": "(not in stock SGLang)",
       "code_default": "0 (disabled)",
+      "b4_mixed_int4_dynk": "8192",
+      "b4_mixed_int4_k6_256k": "8192",
       "b3_fp8_lossless": "8192",
       "b3_int4_k6": "8192",
       "b3_int4_dynk": "8192",
       "status": "ADDED_MODIFIED",
-      "effect": "Auto-expands prefill chunk from 1024 to 8192 when no short decode is active (running_bs==0 or all running reqs >= 65536 tokens)."
+      "effect": "Auto-expands prefill chunk from 1024 to 8192 when no short decode is active (running_bs==0 or all running reqs >= 65536 tokens). Kept strictly at 8192 (16384 rejected in OPT-013)."
     },
     {
       "name": "EE_SKIP_MIXED_MAX_TOKENS",
       "stock_sglang_default": "(not in stock SGLang)",
       "code_default": "0 (disabled)",
+      "b4_mixed_int4_dynk": "384",
+      "b4_mixed_int4_k6_256k": "384",
       "b3_fp8_lossless": "384",
       "b3_int4_k6": "384",
       "b3_int4_dynk": "384",
@@ -285,6 +361,8 @@
       "name": "EE_DYNK_POLICY",
       "stock_sglang_default": "(not in stock SGLang)",
       "code_default": "auto",
+      "b4_mixed_int4_dynk": "auto",
+      "b4_mixed_int4_k6_256k": "fixed_6",
       "b3_fp8_lossless": "auto",
       "b3_int4_k6": "(unused: enable_dynamic_k=False)",
       "b3_int4_dynk": "auto",
@@ -295,16 +373,20 @@
       "name": "EE_DYNK_HIGH_BS_K",
       "stock_sglang_default": "(not in stock SGLang)",
       "code_default": "4",
+      "b4_mixed_int4_dynk": "6",
+      "b4_mixed_int4_k6_256k": "6",
       "b3_fp8_lossless": "4",
       "b3_int4_k6": "(unused)",
       "b3_int4_dynk": "6",
       "status": "ADDED_MODIFIED_FOR_INT4",
-      "effect": "Default K at high concurrency (bs > 12, L < 24K): kept at 4 for FP8 KV; raised to 6 for INT4 Full KV."
+      "effect": "Default K at high concurrency (bs > 12, L < 24K): kept at 4 for FP8 KV; raised to 6 for INT4 / Mixed-INT4 Full KV."
     },
     {
       "name": "EE_DYNK_EMA_ALPHA",
       "stock_sglang_default": "(not in stock SGLang)",
       "code_default": "0.15",
+      "b4_mixed_int4_dynk": "0.15 (code default)",
+      "b4_mixed_int4_k6_256k": "0.15 (code default)",
       "b3_fp8_lossless": "0.15 (code default)",
       "b3_int4_k6": "(unused)",
       "b3_int4_dynk": "0.15 (code default)",
@@ -315,6 +397,8 @@
       "name": "EE_DYNK_LOW_BS_MAX",
       "stock_sglang_default": "(not in stock SGLang)",
       "code_default": "4",
+      "b4_mixed_int4_dynk": "4 (code default)",
+      "b4_mixed_int4_k6_256k": "4 (code default)",
       "b3_fp8_lossless": "4 (code default)",
       "b3_int4_k6": "(unused)",
       "b3_int4_dynk": "4 (code default)",
@@ -325,6 +409,8 @@
       "name": "EE_DYNK_MID_BS_MAX",
       "stock_sglang_default": "(not in stock SGLang)",
       "code_default": "12",
+      "b4_mixed_int4_dynk": "12 (code default)",
+      "b4_mixed_int4_k6_256k": "12 (code default)",
       "b3_fp8_lossless": "12 (code default)",
       "b3_int4_k6": "(unused)",
       "b3_int4_dynk": "12 (code default)",
@@ -335,6 +421,8 @@
       "name": "EE_DYNK_LONG_KV_THRESH",
       "stock_sglang_default": "(not in stock SGLang)",
       "code_default": "24576",
+      "b4_mixed_int4_dynk": "24576 (code default)",
+      "b4_mixed_int4_k6_256k": "24576 (code default)",
       "b3_fp8_lossless": "24576 (code default)",
       "b3_int4_k6": "(unused)",
       "b3_int4_dynk": "24576 (code default)",
@@ -345,6 +433,8 @@
       "name": "EE_DYNK_HIGH_ACC_THRESH",
       "stock_sglang_default": "(not in stock SGLang)",
       "code_default": "0.695",
+      "b4_mixed_int4_dynk": "0.695 (code default)",
+      "b4_mixed_int4_k6_256k": "0.695 (code default)",
       "b3_fp8_lossless": "0.695 (code default)",
       "b3_int4_k6": "(unused)",
       "b3_int4_dynk": "0.695 (code default)",
@@ -355,6 +445,8 @@
       "name": "EE_DYNK_LOW_ACC_THRESH",
       "stock_sglang_default": "(not in stock SGLang)",
       "code_default": "0.18",
+      "b4_mixed_int4_dynk": "0.18 (code default)",
+      "b4_mixed_int4_k6_256k": "0.18 (code default)",
       "b3_fp8_lossless": "0.18 (code default)",
       "b3_int4_k6": "(unused)",
       "b3_int4_dynk": "0.18 (code default)",
@@ -365,6 +457,8 @@
       "name": "EE_DYNK_COLLAPSE_ACC_THRESH",
       "stock_sglang_default": "(not in stock SGLang)",
       "code_default": "0.08",
+      "b4_mixed_int4_dynk": "0.08 (code default)",
+      "b4_mixed_int4_k6_256k": "0.08 (code default)",
       "b3_fp8_lossless": "0.08 (code default)",
       "b3_int4_k6": "(unused)",
       "b3_int4_dynk": "0.08 (code default)",
@@ -375,6 +469,8 @@
       "name": "EE_DYNK_ENABLE_K0",
       "stock_sglang_default": "(not in stock SGLang)",
       "code_default": "1",
+      "b4_mixed_int4_dynk": "1 (code default)",
+      "b4_mixed_int4_k6_256k": "1 (code default)",
       "b3_fp8_lossless": "1 (code default)",
       "b3_int4_k6": "(unused)",
       "b3_int4_dynk": "1 (code default)",
@@ -385,6 +481,8 @@
       "name": "EE_DYNK_K0_PROBE_INT",
       "stock_sglang_default": "(not in stock SGLang)",
       "code_default": "12",
+      "b4_mixed_int4_dynk": "12 (code default)",
+      "b4_mixed_int4_k6_256k": "12 (code default)",
       "b3_fp8_lossless": "12 (code default)",
       "b3_int4_k6": "(unused)",
       "b3_int4_dynk": "12 (code default)",
@@ -395,6 +493,8 @@
       "name": "EE_SA_CFG / EE_STEP_PROF",
       "stock_sglang_default": "(not in stock SGLang)",
       "code_default": "(unset)",
+      "b4_mixed_int4_dynk": "(unset in prod)",
+      "b4_mixed_int4_k6_256k": "(unset in prod)",
       "b3_fp8_lossless": "(unset in prod)",
       "b3_int4_k6": "(unset in prod)",
       "b3_int4_dynk": "(unset in prod)",
@@ -403,31 +503,33 @@
     }
   ],
   "layer_3_overlay_builder_toggles": [
-    {"param": "enable_dspark", "builder_default": true, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "ENABLED"},
-    {"param": "swa_verify_mode", "builder_default": "hybrid_rw", "stock_sglang": "stock_mq", "b3_fp8_lossless": "triton_gqa_mq", "b3_int4_k6": "triton_gqa_mq", "b3_int4_dynk": "triton_gqa_mq", "b2_k4_baseline": "triton_gqa_mq", "status": "MODIFIED"},
-    {"param": "enable_fast_plan", "builder_default": true, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "ENABLED"},
-    {"param": "enable_fast_accept", "builder_default": true, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "ENABLED"},
-    {"param": "enable_fused_markov", "builder_default": true, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "ENABLED"},
-    {"param": "enable_fp8_draft", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
-    {"param": "enable_sched_patch", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
-    {"param": "enable_draft_swa_kv", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
-    {"param": "enable_swa_prompt_retain", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
-    {"param": "enable_sm121_fp8_gemm", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
-    {"param": "enable_sm121_bf16_lmhead", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
-    {"param": "enable_fused_gproj", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
-    {"param": "enable_fused_gelu_fp8", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": false, "b3_int4_k6": false, "b3_int4_dynk": false, "b2_k4_baseline": false, "status": "KEPT_FALSE_REJECTED"},
-    {"param": "enable_fused_kv_store", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
-    {"param": "enable_triton_full_attn", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": false, "b3_int4_k6": false, "b3_int4_dynk": false, "b2_k4_baseline": false, "status": "KEPT_FALSE_FLASHINFER_OR_INT4"},
-    {"param": "enable_triton_draft_swa", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
-    {"param": "full_attn_high_bs_splits", "builder_default": 16, "stock_sglang": null, "b3_fp8_lossless": 16, "b3_int4_k6": 16, "b3_int4_dynk": 16, "b2_k4_baseline": 16, "status": "DEFAULT_UNUSED_WHEN_TRITON_FULL_FALSE"},
-    {"param": "enable_int4_full_kv", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": false, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": false, "status": "PRESET_DEPENDENT"},
-    {"param": "int4_full_group_size", "builder_default": 64, "stock_sglang": null, "b3_fp8_lossless": null, "b3_int4_k6": 64, "b3_int4_dynk": 64, "b2_k4_baseline": null, "status": "DEFAULT_64_WHEN_INT4"},
-    {"param": "int4_full_fwht_k", "builder_default": true, "stock_sglang": null, "b3_fp8_lossless": null, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": null, "status": "DEFAULT_TRUE_WHEN_INT4"},
-    {"param": "enable_dynamic_k", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": false, "b3_int4_dynk": true, "b2_k4_baseline": false, "status": "PRESET_DEPENDENT"},
-    {"param": "enable_draft_int4_opt", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": false, "status": "MODIFIED_TO_TRUE_IN_B3"},
-    {"param": "enable_draft_int4_markov", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": false, "b3_int4_k6": false, "b3_int4_dynk": false, "b2_k4_baseline": false, "status": "SUBSUMED_BY_DRAFT_INT4_OPT"},
-    {"param": "with_probe_hooks", "builder_default": true, "stock_sglang": false, "b3_fp8_lossless": false, "b3_int4_k6": false, "b3_int4_dynk": false, "b2_k4_baseline": false, "status": "MODIFIED_TO_FALSE_IN_PROD"},
-    {"param": "enable_step_profiler", "builder_default": false, "stock_sglang": false, "b3_fp8_lossless": false, "b3_int4_k6": false, "b3_int4_dynk": false, "b2_k4_baseline": false, "status": "KEPT_FALSE_IN_PROD"}
+    {"param": "enable_dspark", "builder_default": true, "stock_sglang": false, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "ENABLED"},
+    {"param": "swa_verify_mode", "builder_default": "hybrid_rw", "stock_sglang": "stock_mq", "b4_mixed_int4_dynk": "triton_gqa_mq", "b4_mixed_int4_k6_256k": "triton_gqa_mq", "b3_fp8_lossless": "triton_gqa_mq", "b3_int4_k6": "triton_gqa_mq", "b3_int4_dynk": "triton_gqa_mq", "b2_k4_baseline": "triton_gqa_mq", "status": "MODIFIED"},
+    {"param": "enable_fast_plan", "builder_default": true, "stock_sglang": false, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "ENABLED"},
+    {"param": "enable_fast_accept", "builder_default": true, "stock_sglang": false, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "ENABLED"},
+    {"param": "enable_fused_markov", "builder_default": true, "stock_sglang": false, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "ENABLED"},
+    {"param": "enable_fp8_draft", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
+    {"param": "enable_sched_patch", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
+    {"param": "enable_draft_swa_kv", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
+    {"param": "enable_swa_prompt_retain", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
+    {"param": "enable_sm121_fp8_gemm", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
+    {"param": "enable_sm121_bf16_lmhead", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
+    {"param": "enable_fused_gproj", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
+    {"param": "enable_fused_gelu_fp8", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": false, "b4_mixed_int4_k6_256k": false, "b3_fp8_lossless": false, "b3_int4_k6": false, "b3_int4_dynk": false, "b2_k4_baseline": false, "status": "KEPT_FALSE_REJECTED"},
+    {"param": "enable_fused_kv_store", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
+    {"param": "enable_triton_full_attn", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": false, "b4_mixed_int4_k6_256k": false, "b3_fp8_lossless": false, "b3_int4_k6": false, "b3_int4_dynk": false, "b2_k4_baseline": false, "status": "KEPT_FALSE_FLASHINFER_OR_INT4"},
+    {"param": "enable_triton_draft_swa", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": true, "status": "MODIFIED_TO_TRUE"},
+    {"param": "full_attn_high_bs_splits", "builder_default": 16, "stock_sglang": null, "b4_mixed_int4_dynk": 16, "b4_mixed_int4_k6_256k": 16, "b3_fp8_lossless": 16, "b3_int4_k6": 16, "b3_int4_dynk": 16, "b2_k4_baseline": 16, "status": "DEFAULT_UNUSED_WHEN_TRITON_FULL_FALSE"},
+    {"param": "enable_int4_full_kv", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": false, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": false, "status": "PRESET_DEPENDENT"},
+    {"param": "int4_full_group_size", "builder_default": 64, "stock_sglang": null, "b4_mixed_int4_dynk": 64, "b4_mixed_int4_k6_256k": 64, "b3_fp8_lossless": null, "b3_int4_k6": 64, "b3_int4_dynk": 64, "b2_k4_baseline": null, "status": "DEFAULT_64_WHEN_INT4"},
+    {"param": "int4_full_fwht_k", "builder_default": true, "stock_sglang": null, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": null, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": null, "status": "DEFAULT_TRUE_WHEN_INT4"},
+    {"param": "int4_full_sink_tokens", "builder_default": 0, "stock_sglang": null, "b4_mixed_int4_dynk": 128, "b4_mixed_int4_k6_256k": 128, "b3_fp8_lossless": null, "b3_int4_k6": 0, "b3_int4_dynk": 0, "b2_k4_baseline": null, "status": "ADDED_128_IN_B4_MIXED"},
+    {"param": "int4_full_recent_tokens", "builder_default": 0, "stock_sglang": null, "b4_mixed_int4_dynk": 256, "b4_mixed_int4_k6_256k": 256, "b3_fp8_lossless": null, "b3_int4_k6": 0, "b3_int4_dynk": 0, "b2_k4_baseline": null, "status": "ADDED_256_IN_B4_MIXED"},
+    {"param": "enable_dynamic_k", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": true, "b3_int4_k6": false, "b3_int4_dynk": true, "b2_k4_baseline": false, "status": "PRESET_DEPENDENT"},
+    {"param": "enable_draft_int4_opt", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": false, "status": "MODIFIED_TO_TRUE_IN_B3_B4"},
+    {"param": "enable_draft_int4_markov", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": false, "b4_mixed_int4_k6_256k": false, "b3_fp8_lossless": false, "b3_int4_k6": false, "b3_int4_dynk": false, "b2_k4_baseline": false, "status": "SUBSUMED_BY_DRAFT_INT4_OPT"},
+    {"param": "with_probe_hooks", "builder_default": true, "stock_sglang": false, "b4_mixed_int4_dynk": false, "b4_mixed_int4_k6_256k": false, "b3_fp8_lossless": false, "b3_int4_k6": false, "b3_int4_dynk": false, "b2_k4_baseline": false, "status": "MODIFIED_TO_FALSE_IN_PROD"},
+    {"param": "enable_step_profiler", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": false, "b4_mixed_int4_k6_256k": false, "b3_fp8_lossless": false, "b3_int4_k6": false, "b3_int4_dynk": false, "b2_k4_baseline": false, "status": "KEPT_FALSE_IN_PROD"}
   ],
   "layer_4_internal_constants": {
     "target_full_layer_indices": [3, 7, 11, 15, 19, 23, 27],
@@ -443,8 +545,21 @@
       "fwht_dim": 256,
       "bytes_per_token_per_layer": 576
     },
+    "mixed_precision_exact_sidecar_opt011": {
+      "module": "ee_gb10_mixed_full_kv.py",
+      "sink_tokens": 128,
+      "recent_tokens": 256,
+      "sink_ring_capacity_slots": 8192,
+      "recent_ring_capacity_slots": 24576,
+      "total_exact_slots": 32768,
+      "memory_footprint_mib_across_7_layers": 448,
+      "body_branch_overhead": "zero (body splits run on unmodified _gb10_int4_full_workplanned_v2_kernel; exact split writes sp=n_body and merges via _gb10_int4_full_merge_kernel)",
+      "cuda_graph_safe": true,
+      "radix_cache_safe": "true (all tokens also written to INT4 pool; exact-ring eviction degrades seamlessly to INT4 fallback)",
+      "exact_kernel_block_n": 32
+    },
     "int4_full_v2_mixed_prefill_dispatch": {
-      "heavy_prefill_condition": "el >= 256 and plv >= 8192 -> batched BF16 scratch dequant + FlashInfer FA2",
+      "heavy_prefill_condition": "el >= 256 and plv >= 8192 -> batched BF16 scratch dequant (with exact Sink+Recent substitution when mixed mode active) + FlashInfer FA2",
       "mixed_decode_condition": "el == 1 and max_plv >= 8192 -> unified balanced 48-SM Split-K + base-2 LSE",
       "short_extend_condition": "remaining el > 1 -> single parallel Triton varlen_extend (BLOCK_Q=8, BLOCK_N=64)"
     },
@@ -461,6 +576,21 @@
     "scheduler_patch_constants": {
       "idle_all_long_seq_len_threshold": 65536,
       "skip_mixed_min_running_reqs": 4
+    }
+  },
+  "excluded_rejected_experiments": {
+    "OPT-013_V3_EXTEND_W288_CHUNK16K": {
+      "status": "REJECTED_AND_EXCLUDED",
+      "excluded_params": [
+        "EE_INT4_EXTEND_V3=1 (aggressive el>=49 & plv>=4096 serial mat_bf16 + SplitK_Q16 for 2<=el<=48)",
+        "EE_INT4_MAX_WORK=288",
+        "EE_IDLE_PREFILL_CHUNK_SIZE=16384"
+      ],
+      "measured_live_regressions": "W2 -3.9%, W3_fix -9.1%, W5 MaxGap 426.6 -> 994.0 ms (2.33x worse), W6 Cold 771.8 -> 856.7 s, W6 Hot 548.4 -> 538.3 TPS."
+    },
+    "enable_fused_gelu_fp8": {
+      "status": "KEPT_FALSE_REJECTED",
+      "reason": "Measured negative speedup vs stock path."
     }
   }
 }

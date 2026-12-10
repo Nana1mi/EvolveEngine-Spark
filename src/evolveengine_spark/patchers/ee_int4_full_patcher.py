@@ -1,9 +1,10 @@
 """
-Modular overlay patcher for GB10 7-Layer 4-bit (Split-Half Asymmetric INT4 + FWHT-K) Full KV Cache.
+Modular overlay patcher for GB10 7-Layer 4-bit (Split-Half Asymmetric INT4 + FWHT-K) Full KV Cache,
+with optional Mixed-Precision Exact BF16 Sink + Recent Sidecar (`OPT-011`: Sink-128 + Recent-256 + Body-INT4 G64).
 
 ONLY converts the 7 Full Attention layers [3, 7, 11, 15, 19, 23, 27] inside SWAKVPool.full_kv_pool;
 all 21 SWA-512 layers (and 5 Draft SWA layers) remain 100% untouched FP8!
-Works for BOTH Stock C ordinary decode (enable_dspark=False) AND B2 DSpark (enable_dspark=True),
+Works for BOTH Stock C ordinary decode (enable_dspark=False) AND B2/B3/B4 DSpark (enable_dspark=True),
 and composes cleanly with Dynamic K (q_len in 1..8)!
 """
 from __future__ import annotations
@@ -29,8 +30,13 @@ def apply_int4_full_kv_patch(
     group_size: int = 64,
     use_fwht_k: bool = True,
     max_work: int = 192,
+    sink_tokens: int = 0,
+    recent_tokens: int = 0,
 ) -> None:
     assert group_size in (32, 64), f"Unsupported group_size={group_size}"
+    assert int(sink_tokens) >= 0 and int(recent_tokens) >= 0, (
+        f"sink_tokens ({sink_tokens}) and recent_tokens ({recent_tokens}) must be >= 0"
+    )
     bytes_per_tok_full = 512 + 32 * (128 // group_size)  # 576 (G=64) or 640 (G=32) vs 1024 FP8
 
     # 1. pool_configurator.py: reflect true INT4 Full KV per-token bytes (576 or 640 B/tok vs 1024 B/tok FP8!)
@@ -79,15 +85,31 @@ def apply_int4_full_kv_patch(
         ),
         (
             "        if head_num == 2 and head_dim == 256:\n"
-            "            from sglang.srt.speculative.ee_gb10_int4_full_attn import GB10Int4FullKVPool\n"
-            "            self.full_kv_pool = GB10Int4FullKVPool(\n"
-            "                size=size,\n"
-            "                dtype=dtype,\n"
-            "                layer_num=self.full_layer_nums,\n"
-            f"                group_size={int(group_size)},\n"
-            f"                use_fwht_k={bool(use_fwht_k)},\n"
-            "                **full_kv_pool_kwargs,\n"
-            "            )\n"
+            "            import os as _ee_os\n"
+            f"            _ee_sk = int(_ee_os.environ.get('EE_INT4_SINK_TOKENS') or '{int(sink_tokens)}')\n"
+            f"            _ee_rc = int(_ee_os.environ.get('EE_INT4_RECENT_TOKENS') or '{int(recent_tokens)}')\n"
+            "            if _ee_sk > 0 or _ee_rc > 0:\n"
+            "                from sglang.srt.speculative.ee_gb10_mixed_full_kv import GB10MixedInt4FullKVPool\n"
+            "                self.full_kv_pool = GB10MixedInt4FullKVPool(\n"
+            "                    size=size,\n"
+            "                    dtype=dtype,\n"
+            "                    layer_num=self.full_layer_nums,\n"
+            f"                    group_size={int(group_size)},\n"
+            f"                    use_fwht_k={bool(use_fwht_k)},\n"
+            "                    sink_tokens=_ee_sk,\n"
+            "                    recent_tokens=_ee_rc,\n"
+            "                    **full_kv_pool_kwargs,\n"
+            "                )\n"
+            "            else:\n"
+            "                from sglang.srt.speculative.ee_gb10_int4_full_attn import GB10Int4FullKVPool\n"
+            "                self.full_kv_pool = GB10Int4FullKVPool(\n"
+            "                    size=size,\n"
+            "                    dtype=dtype,\n"
+            "                    layer_num=self.full_layer_nums,\n"
+            f"                    group_size={int(group_size)},\n"
+            f"                    use_fwht_k={bool(use_fwht_k)},\n"
+            "                    **full_kv_pool_kwargs,\n"
+            "                )\n"
             "        else:\n"
             "            self.full_kv_pool = full_kv_pool_class(\n"
             "                size=size,\n"
@@ -139,11 +161,15 @@ def apply_int4_full_kv_patch(
             "    def _ee_get_int4_mgr(self, device):\n"
             "        mgr = getattr(self, '_ee_int4_full_mgr', None)\n"
             "        if mgr is None:\n"
-            "            from sglang.srt.speculative.ee_gb10_int4_full_attn import GB10Int4FullAttnManager\n"
             "            fp = getattr(self.token_to_kv_pool, 'full_kv_pool', None)\n"
             f"            g = int(getattr(fp, 'group_size', {int(group_size)}))\n"
             f"            fw = bool(getattr(fp, 'use_fwht_k', {bool(use_fwht_k)}))\n"
-            f"            mgr = GB10Int4FullAttnManager(device, max_bs=64, max_work={int(max_work)}, max_sp=32, group_size=g, use_fwht_k=fw)\n"
+            "            if getattr(fp, '_ee_mixed_exact', False):\n"
+            "                from sglang.srt.speculative.ee_gb10_mixed_full_kv import GB10MixedInt4FullAttnManager\n"
+            f"                mgr = GB10MixedInt4FullAttnManager(device, max_bs=64, max_work={int(max_work)}, max_sp=32, group_size=g, use_fwht_k=fw, sink_tokens=fp.sink_tokens, recent_tokens=fp.recent_tokens)\n"
+            "            else:\n"
+            "                from sglang.srt.speculative.ee_gb10_int4_full_attn import GB10Int4FullAttnManager\n"
+            f"                mgr = GB10Int4FullAttnManager(device, max_bs=64, max_work={int(max_work)}, max_sp=32, group_size=g, use_fwht_k=fw)\n"
             "            self._ee_int4_full_mgr = mgr\n"
             "        return mgr\n"
             "\n"
@@ -151,6 +177,8 @@ def apply_int4_full_kv_patch(
             "        fp = getattr(self.token_to_kv_pool, 'full_kv_pool', None)\n"
             "        if not getattr(fp, '_ee_int4_mode', False):\n"
             "            return\n"
+            "        if getattr(fp, '_ee_mixed_exact', False):\n"
+            "            fp._cur_positions = forward_batch.positions\n"
             "        fm = forward_batch.forward_mode\n"
             "        if not (fm.is_target_verify() or fm.is_decode_or_idle()):\n"
             "            return\n"
@@ -232,17 +260,22 @@ def apply_int4_full_kv_patch(
         "flashinfer.int4_skip_decode_plan",
     )
 
-    # 3f. In forward_extend (non-ragged branch): dispatch 4-tuple INT4 Full KV to Verify or Causal Extend!
+    # 3f. In forward_extend (non-ragged branch): dispatch 4/7-tuple INT4 Full KV to Verify or Causal Extend!
     old_ext_nr = "            o = prefill_wrapper_paged.forward(\n"
     fbt = _replace_once(
         fbt,
         old_ext_nr,
         (
-            "            if isinstance(kv_cache, tuple) and len(kv_cache) == 4:\n"
+            "            if isinstance(kv_cache, tuple) and len(kv_cache) in (4, 7):\n"
             "                if forward_batch.forward_mode.is_target_verify():\n"
             "                    _imgr = self._ee_get_int4_mgr(q.device)\n"
             "                    _ibs = int(getattr(prefill_wrapper_paged, '_ee_int4_verify_bs', forward_batch.batch_size))\n"
             "                    _iql = int(getattr(prefill_wrapper_paged, '_ee_int4_verify_qlen', 0) or (forward_batch.spec_info.draft_token_num if forward_batch.spec_info is not None else 1))\n"
+            "                    if len(kv_cache) == 7:\n"
+            "                        return _imgr.forward_mixed(\n"
+            "                            q, *kv_cache,\n"
+            "                            self.req_to_token_pool.req_to_token, forward_batch.req_pool_indices, _ibs, _iql, layer.scaling,\n"
+            "                        )\n"
             "                    return _imgr.forward(\n"
             "                        q, *kv_cache, self.req_to_token_pool.req_to_token,\n"
             "                        forward_batch.req_pool_indices, _ibs, _iql, layer.scaling,\n"
@@ -255,7 +288,7 @@ def apply_int4_full_kv_patch(
             "                    _pref_l = forward_batch.extend_prefix_lens.to(torch.int32) if forward_batch.extend_prefix_lens is not None else torch.zeros_like(_ext_l)\n"
             "                    _max_e = max(forward_batch.extend_seq_lens_cpu) if forward_batch.extend_seq_lens_cpu else int(_ext_l.max().item())\n"
             "                    _o4 = gb10_int4_varlen_extend(\n"
-            "                        q, kv_cache, self.req_to_token_pool.req_to_token, forward_batch.req_pool_indices,\n"
+            "                        q, kv_cache[:4], self.req_to_token_pool.req_to_token, forward_batch.req_pool_indices,\n"
             "                        _qoi, _pref_l, int(_max_e), layer.scaling,\n"
             "                        group_size=_fp.group_size, h256=_fp.h256, causal=True, return_lse=False,\n"
             "                    )\n"
@@ -265,7 +298,7 @@ def apply_int4_full_kv_patch(
         "flashinfer.int4_forward_extend_nonragged",
     )
 
-    # 3g. In forward_extend (ragged + prefix branch): compute (o2, s2) over INT4 prefix & merge with BF16 (o1, s1)!
+    # 3g. In forward_extend (ragged + prefix branch): compute (o2, s2) over INT4/Mixed prefix & merge with BF16 (o1, s1)!
     old_ext_lse = (
         "                o2, s2 = prefill_wrapper_paged.forward_return_lse(\n"
         "                    q.view(-1, layer.tp_q_head_num, layer.head_dim),\n"
@@ -280,18 +313,29 @@ def apply_int4_full_kv_patch(
         "                )\n"
     )
     new_ext_lse = (
-        "                if isinstance(kv_cache, tuple) and len(kv_cache) == 4:\n"
-        "                    from sglang.srt.speculative.ee_gb10_int4_full_attn import gb10_int4_varlen_extend\n"
+        "                if isinstance(kv_cache, tuple) and len(kv_cache) in (4, 7):\n"
         "                    _fp = self.token_to_kv_pool.full_kv_pool\n"
         "                    _ext_l = forward_batch.extend_seq_lens.to(torch.int32)\n"
         "                    _qoi = torch.nn.functional.pad(_ext_l.cumsum(0, dtype=torch.int32), (1, 0))\n"
         "                    _pref_l = forward_batch.extend_prefix_lens.to(torch.int32)\n"
         "                    _max_e = max(forward_batch.extend_seq_lens_cpu) if forward_batch.extend_seq_lens_cpu else int(_ext_l.max().item())\n"
-        "                    o2, s2 = gb10_int4_varlen_extend(\n"
-        "                        q, kv_cache, self.req_to_token_pool.req_to_token, forward_batch.req_pool_indices,\n"
-        "                        _qoi, _pref_l, int(_max_e), layer.scaling,\n"
-        "                        group_size=_fp.group_size, h256=_fp.h256, causal=False, return_lse=True,\n"
-        "                    )\n"
+        "                    if len(kv_cache) == 7:\n"
+        "                        from sglang.srt.speculative.ee_gb10_mixed_full_kv import gb10_mixed_varlen_extend\n"
+        "                        o2, s2 = gb10_mixed_varlen_extend(\n"
+        "                            q, kv_cache[:4], kv_cache[4:],\n"
+        "                            self.req_to_token_pool.req_to_token, forward_batch.req_pool_indices,\n"
+        "                            _qoi, _pref_l, int(_max_e), layer.scaling,\n"
+        "                            group_size=_fp.group_size, h256=_fp.h256,\n"
+        "                            sink_tokens=_fp.sink_tokens, recent_tokens=_fp.recent_tokens,\n"
+        "                            causal=False, return_lse=True,\n"
+        "                        )\n"
+        "                    else:\n"
+        "                        from sglang.srt.speculative.ee_gb10_int4_full_attn import gb10_int4_varlen_extend\n"
+        "                        o2, s2 = gb10_int4_varlen_extend(\n"
+        "                            q, kv_cache, self.req_to_token_pool.req_to_token, forward_batch.req_pool_indices,\n"
+        "                            _qoi, _pref_l, int(_max_e), layer.scaling,\n"
+        "                            group_size=_fp.group_size, h256=_fp.h256, causal=False, return_lse=True,\n"
+        "                        )\n"
         "                else:\n"
         "                    o2, s2 = prefill_wrapper_paged.forward_return_lse(\n"
         "                        q.view(-1, layer.tp_q_head_num, layer.head_dim),\n"
@@ -307,14 +351,19 @@ def apply_int4_full_kv_patch(
     )
     fbt = _replace_once(fbt, old_ext_lse, new_ext_lse, "flashinfer.int4_forward_extend_prefix_lse")
 
-    # 3h. In forward_decode: dispatch 4-tuple INT4 Full KV to Work-Planned Q=1 kernel!
+    # 3h. In forward_decode: dispatch 4/7-tuple INT4 Full KV to Work-Planned Q=1 kernel!
     old_dec_run = "        o = decode_wrapper.forward(\n"
     fbt = _replace_once(
         fbt,
         old_dec_run,
         (
-            "        if isinstance(kv_cache, tuple) and len(kv_cache) == 4:\n"
+            "        if isinstance(kv_cache, tuple) and len(kv_cache) in (4, 7):\n"
             "            _imgr = self._ee_get_int4_mgr(q.device)\n"
+            "            if len(kv_cache) == 7:\n"
+            "                return _imgr.forward_mixed(\n"
+            "                    q, *kv_cache,\n"
+            "                    self.req_to_token_pool.req_to_token, forward_batch.req_pool_indices, forward_batch.batch_size, 1, layer.scaling,\n"
+            "                )\n"
             "            return _imgr.forward(\n"
             "                q, *kv_cache, self.req_to_token_pool.req_to_token,\n"
             "                forward_batch.req_pool_indices, forward_batch.batch_size, 1, layer.scaling,\n"

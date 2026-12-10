@@ -74,6 +74,62 @@ def _common_sglang_args(max_k: int, *, swa_ratio: float = 0.25, mem_fraction: fl
 
 
 PRESETS: dict[str, EnginePreset] = {
+    "b4-mixed-int4-dynk": EnginePreset(
+        name="b4-mixed-int4-dynk",
+        description=(
+            "Phase B4 Mixed-Precision champion (OPT-011): Exact BF16 Sink-128 + Recent-256 sidecar (448 MiB) "
+            "+ zero-branch INT4-G64+FWHT body on 7L Full Attention + 21L FP8 SWA + V2 mixed dispatch "
+            "+ Dynamic K (HIGH_BS_K=6) + W4A8/INT4 Draft. Recovers EN LongBench-v2 (+7.5 pp) while boosting W4 (+5.0%)."
+        ),
+        target_kv_precision="7L Full Mixed (Sink-128 BF16 + Recent-256 BF16 + Body INT4-G64+FWHT) / 21L SWA FP8",
+        max_spec_width=7,
+        builder_kwargs={
+            **_B2_BASE_KWARGS,
+            "enable_dynamic_k": True,
+            "enable_draft_int4_opt": True,
+            "enable_int4_full_kv": True,
+            "int4_full_group_size": 64,
+            "int4_full_fwht_k": True,
+            "int4_full_sink_tokens": 128,
+            "int4_full_recent_tokens": 256,
+        },
+        env={
+            **DEFAULT_SCHED_ENV,
+            "EE_DYNK_POLICY": "auto",
+            "EE_DYNK_HIGH_BS_K": "6",
+            "EE_INT4_SINK_TOKENS": "128",
+            "EE_INT4_RECENT_TOKENS": "256",
+        },
+        recommended_sglang_args=_common_sglang_args(7, swa_ratio=0.16, mem_fraction=0.80),
+    ),
+    "b4-mixed-int4-k6-256k": EnginePreset(
+        name="b4-mixed-int4-k6-256k",
+        description=(
+            "Phase B4 20x256K full-hot record profile (566.75 TPS hot decode, 20/20 Needle, 100% cache hit): "
+            "Exact BF16 Sink-128 + Recent-256 + Body INT4-G64+FWHT, locked K=6 (EE_DYNK_POLICY=fixed_6), "
+            "swa_ratio=0.12, mem_fraction=0.80."
+        ),
+        target_kv_precision="7L Full Mixed (Sink-128 BF16 + Recent-256 BF16 + Body INT4-G64+FWHT) / 21L SWA FP8",
+        max_spec_width=7,
+        builder_kwargs={
+            **_B2_BASE_KWARGS,
+            "enable_dynamic_k": True,
+            "enable_draft_int4_opt": True,
+            "enable_int4_full_kv": True,
+            "int4_full_group_size": 64,
+            "int4_full_fwht_k": True,
+            "int4_full_sink_tokens": 128,
+            "int4_full_recent_tokens": 256,
+        },
+        env={
+            **DEFAULT_SCHED_ENV,
+            "EE_DYNK_POLICY": "fixed_6",
+            "EE_DYNK_HIGH_BS_K": "6",
+            "EE_INT4_SINK_TOKENS": "128",
+            "EE_INT4_RECENT_TOKENS": "256",
+        },
+        recommended_sglang_args=_common_sglang_args(7, swa_ratio=0.12, mem_fraction=0.80),
+    ),
     "b3-fp8-lossless": EnginePreset(
         name="b3-fp8-lossless",
         description=(
@@ -110,8 +166,14 @@ PRESETS: dict[str, EnginePreset] = {
             "enable_int4_full_kv": True,
             "int4_full_group_size": 64,
             "int4_full_fwht_k": True,
+            "int4_full_sink_tokens": 0,
+            "int4_full_recent_tokens": 0,
         },
-        env=dict(DEFAULT_SCHED_ENV),
+        env={
+            **DEFAULT_SCHED_ENV,
+            "EE_INT4_SINK_TOKENS": "0",
+            "EE_INT4_RECENT_TOKENS": "0",
+        },
         recommended_sglang_args=_common_sglang_args(6, swa_ratio=0.25),
     ),
     "b3-int4-dynk": EnginePreset(
@@ -129,11 +191,15 @@ PRESETS: dict[str, EnginePreset] = {
             "enable_int4_full_kv": True,
             "int4_full_group_size": 64,
             "int4_full_fwht_k": True,
+            "int4_full_sink_tokens": 0,
+            "int4_full_recent_tokens": 0,
         },
         env={
             **DEFAULT_SCHED_ENV,
             "EE_DYNK_POLICY": "auto",
             "EE_DYNK_HIGH_BS_K": "6",
+            "EE_INT4_SINK_TOKENS": "0",
+            "EE_INT4_RECENT_TOKENS": "0",
         },
         recommended_sglang_args=_common_sglang_args(7, swa_ratio=0.25),
     ),
@@ -152,8 +218,14 @@ PRESETS: dict[str, EnginePreset] = {
             "enable_int4_full_kv": True,
             "int4_full_group_size": 64,
             "int4_full_fwht_k": True,
+            "int4_full_sink_tokens": 0,
+            "int4_full_recent_tokens": 0,
         },
-        env=dict(DEFAULT_SCHED_ENV),
+        env={
+            **DEFAULT_SCHED_ENV,
+            "EE_INT4_SINK_TOKENS": "0",
+            "EE_INT4_RECENT_TOKENS": "0",
+        },
         recommended_sglang_args=_common_sglang_args(6, swa_ratio=0.12, mem_fraction=0.80),
     ),
     "b2-k4-baseline": EnginePreset(

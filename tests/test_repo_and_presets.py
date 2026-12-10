@@ -1,4 +1,4 @@
-"""CPU-safe verification suite for EvolveEngine-Spark packaging, presets, syntax, and CLI."""
+"""CPU-safe verification suite for EvolveEngine-Spark packaging, presets, patchers, V3 exclusion, and CLI."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -21,13 +22,14 @@ if str(SRC_ROOT) not in sys.path:
 
 from evolveengine_spark import PRESETS, build_stage_a_engine_overlay, get_preset
 from evolveengine_spark.cli import main as cli_main
+from evolveengine_spark.patchers.ee_int4_full_patcher import apply_int4_full_kv_patch
 from evolveengine_spark.probe_hooks import CLEAN_PROBE_PY
 
 
 class TestRepoIntegrity(unittest.TestCase):
     def test_all_python_files_compile_cleanly(self) -> None:
         py_files = sorted(REPO_ROOT.rglob("*.py"))
-        self.assertGreaterEqual(len(py_files), 18)
+        self.assertGreaterEqual(len(py_files), 19)
         for path in py_files:
             src = path.read_text(encoding="utf-8")
             ast.parse(src, filename=str(path))
@@ -39,7 +41,8 @@ class TestRepoIntegrity(unittest.TestCase):
     def test_all_builder_copied_runtime_files_exist(self) -> None:
         builder_src = (PKG_ROOT / "builder.py").read_text(encoding="utf-8")
         referenced = sorted(set(re.findall(r'(?:HARNESS_DIR|RUNTIME_DIR)\s*/\s*"([^"]+\.py)"', builder_src)))
-        self.assertGreaterEqual(len(referenced), 11)
+        self.assertGreaterEqual(len(referenced), 12)
+        self.assertIn("ee_gb10_mixed_full_kv.py", referenced)
         for fname in referenced:
             self.assertTrue((RUNTIME_ROOT / fname).is_file(), f"Missing runtime module: {fname}")
 
@@ -51,21 +54,167 @@ class TestRepoIntegrity(unittest.TestCase):
             txt = path.read_text(encoding="utf-8")
             self.assertIsNone(bad_pattern.search(txt), f"Unexpected private path/IP in {path}")
 
-    def test_presets_match_builder_signature(self) -> None:
+    def test_rejected_v3_aggressive_params_excluded(self) -> None:
+        """Ensure rejected OPT-013 V3 params (EXTEND_V3 / SplitK_Q16 / max_work=288 / chunk 16384) are NOT in code/presets."""
+        forbidden = re.compile(r"(EE_INT4_EXTEND_V3|_gb10_int4_splitk_q16|EE_INT4_MAX_WORK|max_work\s*=\s*288)")
+        for path in list(SRC_ROOT.rglob("*.py")) + list((REPO_ROOT / "deploy").rglob("*.sh")) + [REPO_ROOT / "configs" / "presets.json"]:
+            txt = path.read_text(encoding="utf-8")
+            self.assertIsNone(forbidden.search(txt), f"Rejected OPT-013 V3 symbol found in {path}")
+
+        for name, preset in PRESETS.items():
+            self.assertEqual(
+                preset.env.get("EE_IDLE_PREFILL_CHUNK_SIZE"),
+                "8192",
+                f"Preset {name} must keep certified EE_IDLE_PREFILL_CHUNK_SIZE=8192 (not 16384)",
+            )
+
+    def test_presets_match_builder_signature_and_preserve_b3_plus_b4(self) -> None:
         import inspect
 
         sig_params = set(inspect.signature(build_stage_a_engine_overlay).parameters) - {"dest"}
-        self.assertIn("b3-fp8-lossless", PRESETS)
-        self.assertIn("b3-int4-k6", PRESETS)
-        self.assertIn("b3-int4-dynk", PRESETS)
+        self.assertIn("int4_full_sink_tokens", sig_params)
+        self.assertIn("int4_full_recent_tokens", sig_params)
+
+        expected_presets = {
+            "b4-mixed-int4-dynk",
+            "b4-mixed-int4-k6-256k",
+            "b3-fp8-lossless",
+            "b3-int4-k6",
+            "b3-int4-dynk",
+            "b3-int4-k6-256k",
+            "b2-k4-baseline",
+        }
+        self.assertEqual(set(PRESETS.keys()), expected_presets)
+
         for name, preset in PRESETS.items():
             unknown = set(preset.builder_kwargs) - sig_params
             self.assertEqual(unknown, set(), f"Preset {name} has unknown builder kwargs: {unknown}")
             self.assertGreaterEqual(preset.max_spec_width, 1)
-            self.assertIn(f"--speculative-num-draft-tokens", preset.recommended_sglang_args)
+            self.assertIn("--speculative-num-draft-tokens", preset.recommended_sglang_args)
+
+        # Verify B4 Mixed-KV presets activate Sink-128 + Recent-256
+        for b4_name in ("b4-mixed-int4-dynk", "b4-mixed-int4-k6-256k"):
+            p = PRESETS[b4_name]
+            self.assertTrue(p.builder_kwargs["enable_int4_full_kv"])
+            self.assertEqual(p.builder_kwargs["int4_full_sink_tokens"], 128)
+            self.assertEqual(p.builder_kwargs["int4_full_recent_tokens"], 256)
+            self.assertEqual(p.env["EE_INT4_SINK_TOKENS"], "128")
+            self.assertEqual(p.env["EE_INT4_RECENT_TOKENS"], "256")
+
+        # Verify preserved B3 Pure INT4 presets stay strictly 0 / 0
+        for b3_i4_name in ("b3-int4-k6", "b3-int4-dynk", "b3-int4-k6-256k"):
+            p = PRESETS[b3_i4_name]
+            self.assertTrue(p.builder_kwargs["enable_int4_full_kv"])
+            self.assertEqual(p.builder_kwargs["int4_full_sink_tokens"], 0)
+            self.assertEqual(p.builder_kwargs["int4_full_recent_tokens"], 0)
+            self.assertEqual(p.env["EE_INT4_SINK_TOKENS"], "0")
+            self.assertEqual(p.env["EE_INT4_RECENT_TOKENS"], "0")
+
+        # Verify preserved B3 FP8 lossless preset stays unmodified Target KV
+        self.assertFalse(PRESETS["b3-fp8-lossless"].builder_kwargs["enable_int4_full_kv"])
 
         with self.assertRaises(KeyError):
             get_preset("nonexistent-preset")
+
+    def test_int4_patcher_applies_and_compiles_for_pure_and_mixed_kv(self) -> None:
+        """Execute apply_int4_full_kv_patch on synthetic SGLang stub files for both Pure (0/0) and Mixed (128/256)."""
+        pool_cfg_stub = (
+            "class PoolCfg:\n"
+            "    def init(self, model_config, tp_size, kv_size):\n"
+            "        if True:\n"
+            "            # Full layer per-token memory (bytes)\n"
+            "            self._full_per_token = (\n"
+            "                model_config.get_num_kv_heads(tp_size)\n"
+            "                * (model_config.head_dim + model_config.v_head_dim)\n"
+            "                * kv_size\n"
+            "            )\n"
+        )
+        swa_pool_stub = (
+            "class SWAKVPool:\n"
+            "    def __init__(self, full_kv_pool_class, size, dtype, head_num, head_dim, full_kv_pool_kwargs):\n"
+            "        self.full_layer_nums = 7\n"
+            "        self.full_kv_pool = full_kv_pool_class(\n"
+            "            size=size,\n"
+            "            dtype=dtype,\n"
+            "            layer_num=self.full_layer_nums,\n"
+            "            **full_kv_pool_kwargs,\n"
+            "        )\n"
+            "    def get_v_head_dim(self):\n"
+            "        return self.full_kv_pool.get_value_buffer(self.full_kv_pool.start_layer).shape[\n"
+            "            -1\n"
+            "        ]\n"
+        )
+        fi_stub = (
+            "class FlashInferAttnBackend:\n"
+            "    def _pad(self):\n"
+            "        x = dict(\n"
+            "            a=dict(\n"
+            "                dim=0,\n"
+            "            ),\n"
+            "        )\n"
+            "\n"
+            "    def init_forward_metadata_out_graph(\n"
+            "        self, forward_batch, in_capture=False\n"
+            "    ):\n"
+            "        if in_capture:\n"
+            "            num_tokens = forward_batch.positions.numel()\n"
+            "\n"
+            "    def init_forward_metadata(self, forward_batch):\n"
+            "        if forward_batch.forward_mode.is_decode_or_idle():\n"
+            "            pass\n"
+            "\n"
+            "    def plan_prefill(self, wrapper_paged, use_sliding_window_kv_pool, bs, spec_info):\n"
+            "        wrapper_paged.begin_forward(\n"
+            "        )\n"
+            "\n"
+            "    def plan_decode(self, wrapper_uses_fast_decode_plan, use_sliding_window_kv_pool):\n"
+            "        if wrapper_uses_fast_decode_plan:\n"
+            "            pass\n"
+            "\n"
+            "    def forward_extend(self, q, kv_cache, forward_batch, layer, prefill_wrapper_paged, swa_window_left, logits_soft_cap):\n"
+            "        if True:\n"
+            "            o = prefill_wrapper_paged.forward(\n"
+            "            )\n"
+            "        else:\n"
+            "            if True:\n"
+            "                o2, s2 = prefill_wrapper_paged.forward_return_lse(\n"
+            "                    q.view(-1, layer.tp_q_head_num, layer.head_dim),\n"
+            "                    kv_cache,\n"
+            "                    causal=False,\n"
+            "                    sm_scale=layer.scaling,\n"
+            "                    window_left=swa_window_left,\n"
+            "                    logits_soft_cap=logits_soft_cap,\n"
+            "                    # Must use _float to avoid device-to-host copy that breaks cuda graph capture.\n"
+            "                    k_scale=layer.k_scale_float,\n"
+            "                    v_scale=layer.v_scale_float,\n"
+            "                )\n"
+            "\n"
+            "    def forward_decode(self, q, kv_cache, forward_batch, layer, decode_wrapper):\n"
+            "        o = decode_wrapper.forward(\n"
+            "        )\n"
+        )
+
+        for sink_tok, rec_tok in ((0, 0), (128, 256)):
+            with tempfile.TemporaryDirectory() as td:
+                pkg = Path(td) / "sglang"
+                (pkg / "srt/model_executor").mkdir(parents=True)
+                (pkg / "srt/mem_cache").mkdir(parents=True)
+                (pkg / "srt/layers/attention").mkdir(parents=True)
+                (pkg / "srt/model_executor/pool_configurator.py").write_text(pool_cfg_stub, encoding="utf-8")
+                (pkg / "srt/mem_cache/swa_memory_pool.py").write_text(swa_pool_stub, encoding="utf-8")
+                (pkg / "srt/layers/attention/flashinfer_backend.py").write_text(fi_stub, encoding="utf-8")
+
+                apply_int4_full_kv_patch(pkg, group_size=64, use_fwht_k=True, sink_tokens=sink_tok, recent_tokens=rec_tok)
+
+                swa_out = (pkg / "srt/mem_cache/swa_memory_pool.py").read_text(encoding="utf-8")
+                fi_out = (pkg / "srt/layers/attention/flashinfer_backend.py").read_text(encoding="utf-8")
+                self.assertIn(f"or '{sink_tok}'", swa_out)
+                self.assertIn(f"or '{rec_tok}'", swa_out)
+                self.assertIn("GB10MixedInt4FullKVPool", swa_out)
+                self.assertIn("GB10MixedInt4FullAttnManager", fi_out)
+                self.assertIn("gb10_mixed_varlen_extend", fi_out)
+                self.assertIn("len(kv_cache) in (4, 7)", fi_out)
+                self.assertIn("max_work=192", fi_out)
 
     def test_cli_list_presets_and_dry_run_launch(self) -> None:
         proc_list = subprocess.run(
@@ -78,30 +227,45 @@ class TestRepoIntegrity(unittest.TestCase):
         data = json.loads(proc_list.stdout)
         self.assertEqual(set(data.keys()), set(PRESETS.keys()))
 
-        proc_launch = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "evolveengine_spark.cli",
-                "launch",
-                "--preset",
-                "b3-int4-k6",
-                "--model-path",
-                "XHToken/Spark-X2.6-1.7B-FP8",
-                "--draft-model-path",
-                "/tmp/dspark-k6",
-                "--dry-run",
-            ],
-            capture_output=True,
-            text=True,
-            env={"PYTHONPATH": str(SRC_ROOT), **dict()},
-            check=True,
-        )
-        launch_spec = json.loads(proc_launch.stdout)
-        self.assertEqual(launch_spec["preset"], "b3-int4-k6")
-        self.assertIn("--speculative-algorithm", launch_spec["cmd"])
-        self.assertIn("DSPARK", launch_spec["cmd"])
-        self.assertEqual(launch_spec["env_overrides"]["EE_SKIP_MIXED_MAX_TOKENS"], "384")
+        # Ensure configs/presets.json is strictly synchronized with PRESETS
+        committed_presets = json.loads((REPO_ROOT / "configs" / "presets.json").read_text(encoding="utf-8"))
+        self.assertEqual(committed_presets, data)
+
+        for preset_name, exp_sink, exp_rec, exp_swa, exp_policy in (
+            ("b3-int4-k6", "0", "0", "0.25", None),
+            ("b4-mixed-int4-dynk", "128", "256", "0.16", "auto"),
+            ("b4-mixed-int4-k6-256k", "128", "256", "0.12", "fixed_6"),
+        ):
+            proc_launch = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "evolveengine_spark.cli",
+                    "launch",
+                    "--preset",
+                    preset_name,
+                    "--model-path",
+                    "XHToken/Spark-X2.6-1.7B-FP8",
+                    "--draft-model-path",
+                    "/tmp/dspark-bridge",
+                    "--dry-run",
+                ],
+                capture_output=True,
+                text=True,
+                env={"PYTHONPATH": str(SRC_ROOT), **dict()},
+                check=True,
+            )
+            launch_spec = json.loads(proc_launch.stdout)
+            self.assertEqual(launch_spec["preset"], preset_name)
+            self.assertIn("--speculative-algorithm", launch_spec["cmd"])
+            self.assertIn("DSPARK", launch_spec["cmd"])
+            self.assertEqual(launch_spec["env_overrides"]["EE_SKIP_MIXED_MAX_TOKENS"], "384")
+            self.assertEqual(launch_spec["env_overrides"]["EE_INT4_SINK_TOKENS"], exp_sink)
+            self.assertEqual(launch_spec["env_overrides"]["EE_INT4_RECENT_TOKENS"], exp_rec)
+            swa_idx = launch_spec["cmd"].index("--swa-full-tokens-ratio")
+            self.assertEqual(launch_spec["cmd"][swa_idx + 1], exp_swa)
+            if exp_policy is not None:
+                self.assertEqual(launch_spec["env_overrides"]["EE_DYNK_POLICY"], exp_policy)
 
     def test_cli_entry_returns_zero(self) -> None:
         self.assertEqual(cli_main(["list-presets"]), 0)
@@ -109,11 +273,15 @@ class TestRepoIntegrity(unittest.TestCase):
     def test_repro_manifest_and_deploy_scripts_valid(self) -> None:
         manifest = json.loads((REPO_ROOT / "configs" / "repro_manifest.json").read_text(encoding="utf-8"))
         self.assertGreaterEqual(len(manifest["layer_1_sglang_cli_flags"]), 15)
-        self.assertGreaterEqual(len(manifest["layer_2_environment_variables"]), 15)
-        self.assertGreaterEqual(len(manifest["layer_3_overlay_builder_toggles"]), 24)
+        self.assertGreaterEqual(len(manifest["layer_2_environment_variables"]), 19)
+        self.assertGreaterEqual(len(manifest["layer_3_overlay_builder_toggles"]), 26)
+        self.assertIn("mixed_precision_exact_sidecar_opt011", manifest["layer_4_internal_constants"])
+        self.assertIn("OPT-013_V3_EXTEND_W288_CHUNK16K", manifest["excluded_rejected_experiments"])
 
         deploy_dir = REPO_ROOT / "deploy"
         for sh_name in (
+            "run_b4_mixed_int4_dynk.sh",
+            "run_b4_mixed_int4_k6_256k.sh",
             "run_b3_fp8_lossless.sh",
             "run_b3_int4_k6.sh",
             "run_b3_int4_dynk.sh",
@@ -121,13 +289,13 @@ class TestRepoIntegrity(unittest.TestCase):
         ):
             fp = deploy_dir / sh_name
             self.assertTrue(fp.is_file(), f"Missing deploy script {sh_name}")
-            txt = fp.read_text(encoding="utf-8")
+            raw = fp.read_bytes()
+            self.assertNotIn(b"\r\n", raw, f"CRLF line endings found in {sh_name}; must be LF for Linux bash")
+            txt = raw.decode("utf-8")
             self.assertIn("prepare_draft_width_bridge.py", txt)
             self.assertIn("evolveengine_spark.cli launch", txt)
 
         # Verify width bridge helper updates block_size/gamma without modifying source
-        import tempfile
-
         sys.path.insert(0, str(deploy_dir))
         from prepare_draft_width_bridge import make_width_bridge
 

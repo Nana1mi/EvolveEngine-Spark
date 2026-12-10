@@ -20,7 +20,7 @@ def _cmd_list_presets(args: argparse.Namespace) -> int:
         print(json.dumps(payload, indent=2, ensure_ascii=False))
         return 0
     for name, preset in PRESETS.items():
-        print(f"{name:18s} | K_max={preset.max_spec_width} | {preset.target_kv_precision}")
+        print(f"{name:22s} | K_max={preset.max_spec_width} | {preset.target_kv_precision}")
         print(f"    {preset.description}")
     return 0
 
@@ -151,7 +151,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = p.add_subparsers(dest="command", required=True)
 
-    lp = sub.add_parser("list-presets", help="List available certified B2/B3 engine presets.")
+    lp = sub.add_parser("list-presets", help="List available certified B2/B3/B4 engine presets.")
     lp.add_argument("--json", action="store_true", help="Output full preset definitions as JSON.")
     lp.set_defaults(func=_cmd_list_presets)
 
