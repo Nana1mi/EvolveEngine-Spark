@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+.venv/
+.ee-spark-overlay/
+overlays*/
+results/
+*.pt
+*.safetensors
+*.gguf
+*.log
+.DS_Store
+Thumbs.db
