@@ -1,7 +1,7 @@
 {
-  "schema": "evolveengine-spark-repro-manifest-v2",
-  "engine_version": "0.4.0",
-  "certified_date": "2026-12-10",
+  "schema": "evolveengine-spark-repro-manifest-v3",
+  "engine_version": "0.5.0",
+  "certified_date": "2026-12-12",
   "hardware_reference": {
     "device": "NVIDIA GB10 (DGX Spark)",
     "arch": "SM121",
@@ -525,6 +525,7 @@
     {"param": "int4_full_fwht_k", "builder_default": true, "stock_sglang": null, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": null, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": null, "status": "DEFAULT_TRUE_WHEN_INT4"},
     {"param": "int4_full_sink_tokens", "builder_default": 0, "stock_sglang": null, "b4_mixed_int4_dynk": 128, "b4_mixed_int4_k6_256k": 128, "b3_fp8_lossless": null, "b3_int4_k6": 0, "b3_int4_dynk": 0, "b2_k4_baseline": null, "status": "ADDED_128_IN_B4_MIXED"},
     {"param": "int4_full_recent_tokens", "builder_default": 0, "stock_sglang": null, "b4_mixed_int4_dynk": 256, "b4_mixed_int4_k6_256k": 256, "b3_fp8_lossless": null, "b3_int4_k6": 0, "b3_int4_dynk": 0, "b2_k4_baseline": null, "status": "ADDED_256_IN_B4_MIXED"},
+    {"param": "enable_sparse_full_kv", "builder_default": false, "stock_sglang": false, "b5_sparse_cr64_badak_256k": true, "b5_sparse_cr64_badak_office": true, "b4_mixed_int4_dynk": false, "b4_mixed_int4_k6_256k": false, "b3_fp8_lossless": false, "b3_int4_k6": false, "b3_int4_dynk": false, "b2_k4_baseline": false, "status": "ADDED_IN_B5_SPARSE"},
     {"param": "enable_dynamic_k", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": true, "b3_int4_k6": false, "b3_int4_dynk": true, "b2_k4_baseline": false, "status": "PRESET_DEPENDENT"},
     {"param": "enable_draft_int4_opt", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": true, "b4_mixed_int4_k6_256k": true, "b3_fp8_lossless": true, "b3_int4_k6": true, "b3_int4_dynk": true, "b2_k4_baseline": false, "status": "MODIFIED_TO_TRUE_IN_B3_B4"},
     {"param": "enable_draft_int4_markov", "builder_default": false, "stock_sglang": false, "b4_mixed_int4_dynk": false, "b4_mixed_int4_k6_256k": false, "b3_fp8_lossless": false, "b3_int4_k6": false, "b3_int4_dynk": false, "b2_k4_baseline": false, "status": "SUBSUMED_BY_DRAFT_INT4_OPT"},
@@ -576,6 +577,19 @@
     "scheduler_patch_constants": {
       "idle_all_long_seq_len_threshold": 65536,
       "skip_mixed_min_running_reqs": 4
+    },
+    "joint_sparse_full_kv_b5_b8": {
+      "module": "ee_gb10_sparse_int4_attn.py",
+      "patcher": "ee_sparse_full_patcher.py",
+      "default_draft_weights": "Official unmodified Spark DSpark (zero LoRA training required)",
+      "block_size_tokens": 64,
+      "scorer": "cr (Centroid-Radius upper bound, alpha=0.65; optional quest/meank)",
+      "calibration": "0-pass closed-form FP32-centered Z-Score inside native BF16 Tensor Cores + S=128 strided variance",
+      "summary_storage": "FP8 E4M3 (RadixCache 7-offset physical page fingerprint LRU, zero hot-wave rebuilds)",
+      "pooling": "Shared Multi-Query x GQA-4 MeanPool (eliminates 2.44x-3.72x union DRAM blowup; SurvPool optional)",
+      "adaptive_budget": "Batch-AdaK (16K <-> 32K gated on batch mean delta_Q > 0.33 inside static CUDA Graphs)",
+      "short_context_dense_bypass": "EE_SPARSE_SHORT_BYPASS=1 dual CUDA-Graph variants (w{W}_d vs w{W}_s), 0.000ms GPU sparse tax when max_seq_len <= budget_tok, bit-exact Dense parity (rel_l2=0.000000)",
+      "quality_tier_boundary": "Long-Context Acceleration Tier (>=32K/64K-256K); 480-task NI INCONCLUSIVE (199/480 vs BF16 196/480, LCB95=-2.10pp); Dense b4-mixed-int4-dynk remains default general-purpose tier"
     }
   },
   "excluded_rejected_experiments": {

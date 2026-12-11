@@ -399,9 +399,9 @@ class GB10MixedInt4FullKVPool(GB10Int4FullKVPool):
         super().__init__(*args, **kwargs)
         self.sink_tokens = int(sink_tokens)
         self.recent_tokens = int(recent_tokens)
-        self.sink_cap = 8192
-        self.rec_cap = 24576
-        self.exact_cap = self.sink_cap + self.rec_cap  # 32,768 slots -> 448 MiB across 7 layers!
+        self.sink_cap = int(os.environ.get("EE_INT4_SINK_CAP", "16384") or "16384")
+        self.rec_cap = int(os.environ.get("EE_INT4_REC_CAP", "32768") or "32768")
+        self.exact_cap = self.sink_cap + self.rec_cap  # 49,152 slots -> 672 MiB across 7 layers (supports up to B=64+)!
         self._ee_mixed_exact = (self.sink_tokens > 0 or self.recent_tokens > 0)
         self._cur_positions: Optional[torch.Tensor] = None
 

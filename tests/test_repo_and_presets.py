@@ -23,6 +23,7 @@ if str(SRC_ROOT) not in sys.path:
 from evolveengine_spark import PRESETS, build_stage_a_engine_overlay, get_preset
 from evolveengine_spark.cli import main as cli_main
 from evolveengine_spark.patchers.ee_int4_full_patcher import apply_int4_full_kv_patch
+from evolveengine_spark.patchers.ee_sparse_full_patcher import apply_sparse_full_kv_patch
 from evolveengine_spark.probe_hooks import CLEAN_PROBE_PY
 
 
@@ -76,6 +77,8 @@ class TestRepoIntegrity(unittest.TestCase):
         self.assertIn("int4_full_recent_tokens", sig_params)
 
         expected_presets = {
+            "b5-sparse-cr64-badak-256k",
+            "b5-sparse-cr64-badak-office",
             "b4-mixed-int4-dynk",
             "b4-mixed-int4-k6-256k",
             "b3-fp8-lossless",
@@ -91,6 +94,17 @@ class TestRepoIntegrity(unittest.TestCase):
             self.assertEqual(unknown, set(), f"Preset {name} has unknown builder kwargs: {unknown}")
             self.assertGreaterEqual(preset.max_spec_width, 1)
             self.assertIn("--speculative-num-draft-tokens", preset.recommended_sglang_args)
+
+        # Verify B5 Sparse presets enable Mixed-KV + Sparse Full KV + Zero-Overhead Short Bypass
+        for b5_name in ("b5-sparse-cr64-badak-256k", "b5-sparse-cr64-badak-office"):
+            p = PRESETS[b5_name]
+            self.assertTrue(p.builder_kwargs["enable_int4_full_kv"])
+            self.assertTrue(p.builder_kwargs["enable_sparse_full_kv"])
+            self.assertEqual(p.env["EE_SPARSE_BUDGET"], "16384")
+            self.assertEqual(p.env["EE_SPARSE_SCORER"], "cr")
+            self.assertEqual(p.env["EE_SPARSE_CAL_MODE"], "zscore")
+            self.assertEqual(p.env["EE_SPARSE_ADA_MODE"], "batch")
+            self.assertEqual(p.env["EE_SPARSE_SHORT_BYPASS"], "1")
 
         # Verify B4 Mixed-KV presets activate Sink-128 + Recent-256
         for b4_name in ("b4-mixed-int4-dynk", "b4-mixed-int4-k6-256k"):
@@ -216,6 +230,13 @@ class TestRepoIntegrity(unittest.TestCase):
                 self.assertIn("len(kv_cache) in (4, 7)", fi_out)
                 self.assertIn("max_work=192", fi_out)
 
+                if sink_tok == 128:
+                    apply_sparse_full_kv_patch(pkg)
+                    fi_sp = (pkg / "srt/layers/attention/flashinfer_backend.py").read_text(encoding="utf-8")
+                    self.assertIn("GB10SparseInt4Coordinator", fi_sp)
+                    self.assertIn("forward_sparse_mixed", fi_sp)
+                    self.assertIn("sync_all_layers_before_step", fi_sp)
+
     def test_cli_list_presets_and_dry_run_launch(self) -> None:
         proc_list = subprocess.run(
             [sys.executable, "-m", "evolveengine_spark.cli", "list-presets", "--json"],
@@ -280,6 +301,8 @@ class TestRepoIntegrity(unittest.TestCase):
 
         deploy_dir = REPO_ROOT / "deploy"
         for sh_name in (
+            "run_b5_sparse_cr64_badak_256k.sh",
+            "run_b5_sparse_cr64_badak_office.sh",
             "run_b4_mixed_int4_dynk.sh",
             "run_b4_mixed_int4_k6_256k.sh",
             "run_b3_fp8_lossless.sh",

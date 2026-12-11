@@ -52,8 +52,14 @@ class EnginePreset:
         return asdict(self)
 
 
-def _common_sglang_args(max_k: int, *, swa_ratio: float = 0.25, mem_fraction: float = 0.77) -> list[str]:
-    return [
+def _common_sglang_args(
+    max_k: int,
+    *,
+    swa_ratio: float = 0.25,
+    mem_fraction: float = 0.77,
+    cuda_graph_max_bs: int | None = None,
+) -> list[str]:
+    args = [
         "--context-length", "262144",
         "--kv-cache-dtype", "fp8_e4m3",
         "--swa-full-tokens-ratio", str(swa_ratio),
@@ -71,9 +77,110 @@ def _common_sglang_args(max_k: int, *, swa_ratio: float = 0.25, mem_fraction: fl
         "--speculative-num-draft-tokens", str(max_k + 1),
         "--min-free-slots-delay", "1",
     ]
+    if cuda_graph_max_bs is not None:
+        args.extend(["--cuda-graph-max-bs-decode", str(int(cuda_graph_max_bs))])
+    return args
 
 
 PRESETS: dict[str, EnginePreset] = {
+    "b5-sparse-cr64-badak-256k": EnginePreset(
+        name="b5-sparse-cr64-badak-256k",
+        description=(
+            "Phase B5-B7 Long-Context Acceleration Tier (20-40 x 256K independent users, 0% cross-user sharing, "
+            "default zero-training Official Spark DSpark): 7L Full Mixed BF16(Sink-128+Rec-256)+Sparse INT4-G64+FWHT "
+            "with 0-pass FP32-centered Z-Score, FP8 CR-Bound (alpha=0.65), Shared Multi-Query MeanPool, "
+            "Batch-AdaK (16K<->32K, delta_Q>0.33), and zero-overhead short-context dense bypass (seq_len<=budget). "
+            "40x256K: 1,783.2 whole / 2,568.7 steady TPS, P20=64.8, Gap95=70.9ms, 0 retractions. "
+            "Quality caveat: 480-task NI INCONCLUSIVE (199/480 vs BF16 196/480, LCB95=-2.10pp); use for >=32K-256K tier."
+        ),
+        target_kv_precision="7L Full Sparse Mixed (Sink-128+Rec-256 BF16 + CR64 Batch-AdaK 16K<->32K INT4) / 21L SWA FP8",
+        max_spec_width=7,
+        builder_kwargs={
+            **_B2_BASE_KWARGS,
+            "enable_dynamic_k": True,
+            "enable_draft_int4_opt": True,
+            "enable_int4_full_kv": True,
+            "int4_full_group_size": 64,
+            "int4_full_fwht_k": True,
+            "int4_full_sink_tokens": 128,
+            "int4_full_recent_tokens": 256,
+            "enable_sparse_full_kv": True,
+        },
+        env={
+            **DEFAULT_SCHED_ENV,
+            "EE_DYNK_POLICY": "fixed_6",
+            "EE_DYNK_HIGH_BS_K": "6",
+            "EE_INT4_SINK_TOKENS": "128",
+            "EE_INT4_RECENT_TOKENS": "256",
+            "EE_INT4_SINK_CAP": "16384",
+            "EE_INT4_REC_CAP": "32768",
+            "EE_SPARSE_BUDGET": "16384",
+            "EE_SPARSE_MAX_BUDGET": "65536",
+            "EE_SPARSE_B_BLK": "64",
+            "EE_SPARSE_SCORER": "cr",
+            "EE_SPARSE_ALPHA_RAD": "0.65",
+            "EE_SPARSE_CAL_MODE": "zscore",
+            "EE_SPARSE_POOL": "mean",
+            "EE_SPARSE_FUSED_STAGE1": "1",
+            "EE_SPARSE_SUM_FP8": "1",
+            "EE_SPARSE_VAR_MODE": "sub128",
+            "EE_SPARSE_ADA_MODE": "batch",
+            "EE_SPARSE_ADA_THRESH": "0.33",
+            "EE_SPARSE_ADA_HIGH_BUDGET": "32768",
+            "EE_SPARSE_SHORT_BYPASS": "1",
+            "EE_SPARSE_MAX_REQ": "44",
+            "EE_SPARSE_MAX_CTX": "266240",
+        },
+        recommended_sglang_args=_common_sglang_args(7, swa_ratio=0.08, mem_fraction=0.84, cuda_graph_max_bs=40),
+    ),
+    "b5-sparse-cr64-badak-office": EnginePreset(
+        name="b5-sparse-cr64-badak-office",
+        description=(
+            "Phase B5-B7 Unified High-Concurrency Office & 64K Tier (up to 48 concurrent users, default zero-training "
+            "Official Spark DSpark): automatically bypasses to exact Dense B4 Mixed INT4 on short contexts (<=16K, "
+            "0.000ms GPU overhead via dual CUDA Graphs) and engages CR64 MeanPool + Batch-AdaK (16K<->32K) on >16K "
+            "(48x64K: 1,965-2,177 whole / 2,480-3,033 steady TPS, +41%-+56% over Dense)."
+        ),
+        target_kv_precision="7L Full Adaptive Sparse/Dense Mixed (Bypass <=16K; CR64 Batch-AdaK >16K) / 21L SWA FP8",
+        max_spec_width=7,
+        builder_kwargs={
+            **_B2_BASE_KWARGS,
+            "enable_dynamic_k": True,
+            "enable_draft_int4_opt": True,
+            "enable_int4_full_kv": True,
+            "int4_full_group_size": 64,
+            "int4_full_fwht_k": True,
+            "int4_full_sink_tokens": 128,
+            "int4_full_recent_tokens": 256,
+            "enable_sparse_full_kv": True,
+        },
+        env={
+            **DEFAULT_SCHED_ENV,
+            "EE_DYNK_POLICY": "auto",
+            "EE_DYNK_HIGH_BS_K": "6",
+            "EE_INT4_SINK_TOKENS": "128",
+            "EE_INT4_RECENT_TOKENS": "256",
+            "EE_INT4_SINK_CAP": "16384",
+            "EE_INT4_REC_CAP": "32768",
+            "EE_SPARSE_BUDGET": "16384",
+            "EE_SPARSE_MAX_BUDGET": "65536",
+            "EE_SPARSE_B_BLK": "64",
+            "EE_SPARSE_SCORER": "cr",
+            "EE_SPARSE_ALPHA_RAD": "0.65",
+            "EE_SPARSE_CAL_MODE": "zscore",
+            "EE_SPARSE_POOL": "mean",
+            "EE_SPARSE_FUSED_STAGE1": "1",
+            "EE_SPARSE_SUM_FP8": "1",
+            "EE_SPARSE_VAR_MODE": "sub128",
+            "EE_SPARSE_ADA_MODE": "batch",
+            "EE_SPARSE_ADA_THRESH": "0.33",
+            "EE_SPARSE_ADA_HIGH_BUDGET": "32768",
+            "EE_SPARSE_SHORT_BYPASS": "1",
+            "EE_SPARSE_MAX_REQ": "56",
+            "EE_SPARSE_MAX_CTX": "69632",
+        },
+        recommended_sglang_args=_common_sglang_args(7, swa_ratio=0.14, mem_fraction=0.82, cuda_graph_max_bs=64),
+    ),
     "b4-mixed-int4-dynk": EnginePreset(
         name="b4-mixed-int4-dynk",
         description=(
