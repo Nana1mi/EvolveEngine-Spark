@@ -33,7 +33,7 @@ import triton.language as tl
 
 
 # ==============================================================================
-# 0. Helpers: RoPE, Vectorized Top-P, SKIVE-DP Budgets, Split-K Merge
+# 0. Helpers: RoPE, Vectorized Top-P, SKIVE-Inspired Budgets, Split-K Merge
 # ==============================================================================
 def rotate_half(x: torch.Tensor) -> torch.Tensor:
     d2 = x.shape[-1] // 2
@@ -61,25 +61,40 @@ def filter_top_p(logits: torch.Tensor, temp: float = 0.7, top_p: float = 0.95) -
     return out
 
 
-def compute_skive_dp_layer_budgets(layer_weights: list[float], total_k: int, k_min: int, k_max: int) -> list[int]:
+def compute_skive_inspired_layer_budgets(layer_weights: list[float], total_k: int, k_min: int, k_max: int) -> list[int]:
+    """SKIVE-inspired non-uniform per-layer block budget allocation.
+
+    Maximizes the separable concave surrogate utility ``sum_l w_l * log(1 + k_l / 8.0)``
+    subject to ``sum_l k_l == total_k`` and ``k_min <= k_l <= k_max`` via exact greedy
+    marginal-gain allocation (matching the B10-S1/S2 white-box & E2E baseline).
+
+    Note: This is a SKIVE-inspired per-layer budget allocation baseline over measured
+    per-layer attention-mass dispersion, NOT the full original SKIVE dynamic programming
+    solver over empirical per-position acceptance probability curves.
+    """
     n = len(layer_weights)
-    w_sum = sum(max(1e-6, float(w)) for w in layer_weights)
-    ks = [max(k_min, min(k_max, int(round(total_k * max(1e-6, float(w)) / w_sum)))) for w in layer_weights]
-    diff = total_k - sum(ks)
-    order = sorted(range(n), key=lambda i: layer_weights[i], reverse=(diff > 0))
-    idx = 0
-    guard = 0
-    while diff != 0 and guard < n * 20:
-        li = order[idx % n]
-        if diff > 0 and ks[li] < k_max:
-            ks[li] += 1
-            diff -= 1
-        elif diff < 0 and ks[li] > k_min:
-            ks[li] -= 1
-            diff += 1
-        idx += 1
-        guard += 1
+    w = [max(0.05, float(x)) for x in layer_weights]
+    ks = [int(k_min)] * n
+    rem = int(total_k) - sum(ks)
+    while rem > 0:
+        best_l = -1
+        best_gain = -1.0
+        for li in range(n):
+            if ks[li] >= k_max:
+                continue
+            gain = w[li] * (math.log(1.0 + (ks[li] + 1) / 8.0) - math.log(1.0 + ks[li] / 8.0))
+            if gain > best_gain:
+                best_gain = gain
+                best_l = li
+        if best_l < 0:
+            break
+        ks[best_l] += 1
+        rem -= 1
     return ks
+
+
+# Backward-compatible alias
+compute_skive_dp_layer_budgets = compute_skive_inspired_layer_budgets
 
 
 @torch.no_grad()
@@ -1371,16 +1386,16 @@ def main():
             ks_dense = [eng.M] * n_layers
             ks_125 = [k_125] * n_layers
             ks_062 = [k_062] * n_layers
-            ks_skive = compute_skive_dp_layer_budgets(layer_disp, total_k=n_layers * k_125, k_min=max(2, k_125 // 2), k_max=min(eng.M, k_125 * 2))
+            ks_skive = compute_skive_inspired_layer_budgets(layer_disp, total_k=n_layers * k_125, k_min=max(2, k_125 // 2), k_max=min(eng.M, k_125 * 2))
 
             arms = [
-                ("Dense_BF16",           "dense",               ks_dense),
-                ("SSV_Merged_12.5%",     "ssv_merged_cr64",     ks_125),
-                ("SSV_Shared_Raw_12.5%", "ssv_shared_raw_cr64", ks_125),
-                ("SKIVE_DP_12.5%",       "skive_dp_cos_anchor", ks_skive),
-                ("Ours_Z_Anchor_12.5%",  "cr64_z_anchor",       ks_125),
-                ("Ours_Z_Mean_12.5%",    "cr64_z_mean",         ks_125),
-                ("Ours_Z_Mean_6.25%",    "cr64_z_mean",         ks_062),
+                ("Dense_BF16",              "dense",               ks_dense),
+                ("SSV_Merged_Adapt_12.5%",  "ssv_merged_cr64",     ks_125),
+                ("SSV_Shared_Raw_12.5%",    "ssv_shared_raw_cr64", ks_125),
+                ("SKIVE_Inspired_12.5%",    "skive_dp_cos_anchor", ks_skive),
+                ("Ours_Z_Anchor_12.5%",     "cr64_z_anchor",       ks_125),
+                ("Ours_Z_Mean_12.5%",       "cr64_z_mean",         ks_125),
+                ("Ours_Z_Mean_6.25%",       "cr64_z_mean",         ks_062),
             ]
             res_cfg = {"B": B, "L": L, "n_steps": n_steps, "k_125_blks": k_125, "k_062_blks": k_062}
             for lbl, m, kl in arms:

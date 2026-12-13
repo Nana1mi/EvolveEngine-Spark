@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+title: "EvolveEngine-Spark: Calibrated Joint Sparse Attention for Batched Speculative Verification"
+message: "If you use this software or benchmark suite in your research, please cite it using the metadata below."
+type: software
+authors:
+  - alias: "EvolveEngine-Spark Authors"
+repository-code: "https://github.com/Nana1mi/EvolveEngine-Spark"
+license: Apache-2.0
+version: "0.5.1"
+date-released: "2026-12-13"
+keywords:
+  - speculative-decoding
+  - sparse-attention
+  - kv-cache-quantization
+  - llm-serving
+  - blackwell
+  - triton
+  - sglang

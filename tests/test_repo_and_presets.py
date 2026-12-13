@@ -48,12 +48,45 @@ class TestRepoIntegrity(unittest.TestCase):
             self.assertTrue((RUNTIME_ROOT / fname).is_file(), f"Missing runtime module: {fname}")
 
     def test_no_hardcoded_lab_paths_or_private_ips(self) -> None:
-        bad_pattern = re.compile(r"(/home/tier/|/data/models/|192\.168\.\d+\.\d+)")
-        for path in list(SRC_ROOT.rglob("*.py")) + list((REPO_ROOT / "configs").rglob("*.json")) + list((REPO_ROOT / "tests").rglob("*.py")):
+        bad_pattern = re.compile(r"(/home/tier/|/data/models/|192\.168\.\d+\.\d+|spark-c3bc|spark-cabb)")
+        scan_paths = (
+            list(SRC_ROOT.rglob("*.py"))
+            + list((REPO_ROOT / "benchmarks").rglob("*.py"))
+            + list((REPO_ROOT / "configs").rglob("*.json"))
+            + list((REPO_ROOT / "results").rglob("*.json"))
+            + list((REPO_ROOT / "tests").rglob("*.py"))
+        )
+        for path in scan_paths:
             if path.name == "test_repo_and_presets.py":
                 continue
             txt = path.read_text(encoding="utf-8")
             self.assertIsNone(bad_pattern.search(txt), f"Unexpected private path/IP in {path}")
+
+    def test_benchmarks_are_standalone_with_no_missing_imports(self) -> None:
+        bdir = REPO_ROOT / "benchmarks"
+        self.assertTrue(bdir.is_dir())
+        allowed_3p = {"torch", "triton", "transformers", "numpy"}
+        siblings = {p.stem for p in bdir.glob("*.py")}
+        stdlib = sys.stdlib_module_names
+        for p in sorted(bdir.glob("*.py")):
+            tree = ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for a in node.names:
+                        top = a.name.split(".")[0]
+                        self.assertIn(top, stdlib | allowed_3p | siblings, f"Missing import {a.name} in {p.name}:{node.lineno}")
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    top = node.module.split(".")[0]
+                    self.assertIn(top, stdlib | allowed_3p | siblings, f"Missing import {node.module} in {p.name}:{node.lineno}")
+
+    def test_reproducibility_docs_and_sanitized_results_valid(self) -> None:
+        for rel in ("REPRODUCE.md", "CITATION.cff", "results/README.md"):
+            self.assertTrue((REPO_ROOT / rel).is_file(), f"Missing {rel}")
+        json_files = sorted((REPO_ROOT / "results").glob("*.json"))
+        self.assertGreaterEqual(len(json_files), 15)
+        for jf in json_files:
+            data = json.loads(jf.read_text(encoding="utf-8"))
+            self.assertIsInstance(data, dict)
 
     def test_rejected_v3_aggressive_params_excluded(self) -> None:
         """Ensure rejected OPT-013 V3 params (EXTEND_V3 / SplitK_Q16 / max_work=288 / chunk 16384) are NOT in code/presets."""
@@ -77,6 +110,9 @@ class TestRepoIntegrity(unittest.TestCase):
         self.assertIn("int4_full_recent_tokens", sig_params)
 
         expected_presets = {
+            "sparse-cr64-anchor-22k",
+            "sparse-cr64-mean-22k",
+            "sparse-cr64-mean-16k",
             "b5-sparse-cr64-badak-256k",
             "b5-sparse-cr64-badak-office",
             "b4-mixed-int4-dynk",
@@ -94,6 +130,23 @@ class TestRepoIntegrity(unittest.TestCase):
             self.assertEqual(unknown, set(), f"Preset {name} has unknown builder kwargs: {unknown}")
             self.assertGreaterEqual(preset.max_spec_width, 1)
             self.assertIn("--speculative-num-draft-tokens", preset.recommended_sglang_args)
+
+        # Verify v4 fixed-budget sparse paper presets (Anchor-22K, Mean-22K, Mean-16K)
+        for v4_name, exp_pool, exp_budget in (
+            ("sparse-cr64-anchor-22k", "anchor", "22528"),
+            ("sparse-cr64-mean-22k", "mean", "22528"),
+            ("sparse-cr64-mean-16k", "mean", "16384"),
+        ):
+            p = PRESETS[v4_name]
+            self.assertTrue(p.builder_kwargs["enable_int4_full_kv"])
+            self.assertTrue(p.builder_kwargs["enable_sparse_full_kv"])
+            self.assertEqual(p.env["EE_SPARSE_POOL"], exp_pool)
+            self.assertEqual(p.env["EE_SPARSE_BUDGET"], exp_budget)
+            self.assertEqual(p.env["EE_SPARSE_ADA_THRESH"], "0.0")
+            self.assertEqual(p.env["EE_SPARSE_SCORER"], "cr")
+            self.assertEqual(p.env["EE_SPARSE_CAL_MODE"], "zscore")
+            self.assertEqual(p.env["EE_SPARSE_VAR_MODE"], "sub128")
+            self.assertEqual(p.env["EE_SPARSE_SHORT_BYPASS"], "1")
 
         # Verify B5 Sparse presets enable Mixed-KV + Sparse Full KV + Zero-Overhead Short Bypass
         for b5_name in ("b5-sparse-cr64-badak-256k", "b5-sparse-cr64-badak-office"):
@@ -301,6 +354,9 @@ class TestRepoIntegrity(unittest.TestCase):
 
         deploy_dir = REPO_ROOT / "deploy"
         for sh_name in (
+            "run_sparse_cr64_anchor_22k.sh",
+            "run_sparse_cr64_mean_22k.sh",
+            "run_sparse_cr64_mean_16k.sh",
             "run_b5_sparse_cr64_badak_256k.sh",
             "run_b5_sparse_cr64_badak_office.sh",
             "run_b4_mixed_int4_dynk.sh",

@@ -1,161 +1,128 @@
 # EvolveEngine-Spark
 
-> **Hardware-aware SGLang `0.5.20` optimization overlay for `Spark-X2.6-1.7B-FP8` + `DSpark` speculative serving on NVIDIA GB10 (DGX Spark, SM121).**
+> **Calibrated Joint Block-Sparse Speculative Verification & Hardware-Aware SGLang `0.5.20` Serving Overlay for Long-Context LLMs.**
 
-`EvolveEngine-Spark` packages the certified **B0 → B2 → B3 → B4 → B5/B7 Sparse** system, kernel, mixed-precision quantized-KV, joint block-sparse speculative verification, and mixed-batch scheduling optimizations as a lightweight, self-contained `PYTHONPATH` overlay on top of stock **SGLang 0.5.20**—no full SGLang fork required.
+`EvolveEngine-Spark` packages the full **Calibrated Joint Sparse Verification** engine (single-pass sampled-moment Z-score calibration, causality–coverage pooling dial `Anchor` / `Anchor75` / `MeanPool`, FP8 `CR-Bound` summaries, per-block boundary page-verified summary caching, mixed-precision `Sink-128 + Recent-256` BF16 + `INT4-G64+FWHT` body KV, and zero-overhead short-context dense CUDA-Graph bypass) as a lightweight `PYTHONPATH` overlay on stock **SGLang 0.5.20** for **NVIDIA GB10 (DGX Spark, SM121)**, plus **100% standalone PyTorch/Triton cross-hardware & ablation benchmarks** (`Qwen2.5-3B + 0.5B`) verified across **GB10 (LPDDR5X)**, **RTX PRO 6000 Blackwell (GDDR7)**, and **A100-SXM4-80GB (HBM2e)**.
 
-> **Zero-Training Official DSpark Default (v0.5.0)**: All turnkey presets default to **public unmodified Official Spark DSpark weights** (zero custom LoRA training required!). Controlled same-engine A/B attribution confirms Official DSpark reproduces **`W2 20×12K = 1,880.6 whole / 2,593.6 steady TPS`** and **`W6 20×256K Sparse = 1,400.0 whole / 1,946.5 steady TPS` (`20/20` natEOS Needle)**; optional `LoRA-3k-r8` adds `+2%–+7%` steady throughput.
+> **Zero-Training Official DSpark Default**: All primary paper presets (`sparse-cr64-anchor-22k`, `sparse-cr64-mean-22k`, `sparse-cr64-mean-16k`, and dense `b4-mixed-int4-dynk`) run with **public, unmodified Official Spark DSpark weights** (zero LoRA training required). Every benchmark table below explicitly separates **Official Zero-Training DSpark** from optional **`LoRA-3k-r8`** runs, and explicitly separates fixed-output (`fix256` / `fix384`) from natural-EOS (`natEOS`) workloads.
 
 ---
 
 ## Key Capabilities
 
-0. **Calibrated Joint Block-Sparse Speculative Verification + Short-Context Dense Bypass (`Phase B5–B10`, `v0.5.0`)**
-   - Co-designs **Single-Pass Sampled-Moment Z-Score Calibration** (exact FP32 summary means $\bar{u}$ + $S=128$ strided centered projections $U_{\text{sub}}$, $8.00\times$ smaller than full covariance, executed in one DRAM pass via FP32-centered BF16 Tensor Cores), **Shared Multi-Query $\times$ GQA Block Pooling** with a causality--coverage dial (`Anchor` for strictly window-conditional $0.000000$ future-draft leakage vs. score-weighted `Anchor75` and `MeanPool`), tunable FP8 E4M3 **`CR-Bound`** anti-dilution summaries ($s = q\cdot k_{\text{mean}} + 0.65|q|\cdot k_{\text{rad}}$), and **Per-Block Boundary Page-Verified Summary Caching** (`0/1,000` observed false hits across adversarial stress tests; `0.045 ms` at $B=48\times 64\text{K}$).
-   - **Zero-Overhead Dual CUDA-Graph Short-Context Bypass (`EE_SPARSE_SHORT_BYPASS=1`)**: dispatches pure short batches (`max_seq_len <= budget_tok`) directly to the native Dense `B4` CUDA Graph (`w{W}_d`) with `0.001 ms` host sync, `0` summary builds, and `rel_l2 = 0.000000` dense parity (`99.0%` steady-state recovery on same-draft $48\times 12\text{K}$).
-   - **Scales a single GB10 to `40` independent `256K` users (`10.45M` hot tokens, `0%` cross-user prefix sharing, `0` retractions)**: `1,720.7` whole / `2,568.7` steady TPS on `fix256` (`3.38× / 4.19×` vs. matched dense `508.7 / 613.4`) and `1,783.2` whole / `2,377.1` steady TPS on `natEOS` (`3.21× / 4.14×` vs. matched dense `555.0 / 574.0`, `Gap95 = 70.9 ms`), and lifts 3-seed TraceLab dynamic agent strict-SLO goodput by `1.47×–1.86×`.
-   - **Cross-Hardware Generalization (`benchmarks/`)**: Audited 3-seed CUDA-Graphed `Qwen2.5-3B + 0.5B` verification across three GPUs spanning two microarchitectures and three memory subsystems (**GB10** 241 GB/s LPDDR5X, **RTX PRO 6000 Blackwell** 1,461 GB/s GDDR7, **A100-SXM4-80GB** 1,760 GB/s HBM2e) pinpoints an exact $B=2$ crossover and delivers `2.58×–2.94×` (GB10), `2.00×–2.15×` (PRO 6000), and `1.48×–1.61×` (A100) $128\text{K}$ E2E speedups (`1.30×–1.78×` vs. a BF16-TC `SSV-Merged` adaptation).
-   - **Honest Quality Tiering**: Dense `b4-mixed-int4-dynk` (`204/480 = 42.50%`, passes `-1.5 pp` NI vs. Stock BF16) remains the general-purpose default tier (`b3-fp8-lossless` conservative FP8-KV preset). On the independent one-shot sealed holdout audit (`Official DSpark`, $T=0.7$, Thinking ON), `Fixed-16K` passes `-1.5 pp` NI on overall `Q480` (`42.08%` vs. `40.42%` dense, `LCB95 = -1.12 pp`, `~26%` sparse steps) and `ZH-180` (`58.8%/75.4%` R/F1), while `Fixed-22K` leads long `ZH ≥64K` (`59.3%/76.7%` vs. `55.5%/74.5%` dense) and both tiers achieve `20/20` unseen 256K Needle across `fix256` and `natEOS`.
-
-1. **Mixed-Precision 7-Layer Full KV (`OPT-011`, Phase B4)**
-   - Protects **Exact BF16 Attention Sinks (`[0..128)`) + Exact BF16 Recent Window (`[L-256..L)`)** in a `448 MiB` (`0.35%` of 128 GiB) CUDA-Graph-safe & RadixCache-safe sidecar (`ee_gb10_mixed_full_kv.py`), while running the 99.5% body on the zero-branch `FWHT_K + Split-Half INT4_asym_G64` kernel (`576 B/tok/layer`, `-43.8%` vs FP8) and keeping all **21 SWA-512 layers** in stock FP8.
-   - Cuts attention `RelL2` error vs BF16 by **`-91.8%`** at `L=4096` (`0.2196 → 0.0181`), recovers English LongBench-v2 `T=0.7` accuracy by **`+7.50 pp`** (`11.88% → 19.38%`, `31/160`, Greedy #1 at `20.00%`), boosts `20×64K` (`W4`) by **`+4.96% / +7.76%`**, and sets a new **`20×256K` (`W6`) hot decode record of `566.75 TPS`** (`20/20` Needle, `100%` cache hit, `0/0` retractions).
-   - Controlled via `int4_full_sink_tokens=128, int4_full_recent_tokens=256` and `EE_INT4_SINK_TOKENS` / `EE_INT4_RECENT_TOKENS` (`0/0` preserves pure INT4 `B3` bit-for-bit).
-2. **V2 3-Way Mixed Prefill/Decode Dispatch for Quantized Full KV (`OPT-007`)**
-   - (i) Heavy prefix prefill (`el >= 256, plv >= 8192`) batched-dequantizes to a reusable BF16 workspace (substituting exact BF16 Sink+Recent tiles when mixed mode is active) → FlashInfer FA2; (ii) co-running `el == 1` decode requests pack into a single 48-SM load-balanced Split-K + base-2 LSE kernel; (iii) remaining short chunks run in a single parallel Triton pass (`o_err <= 6e-5`).
-   - *Note*: Aggressive `OPT-013` V3 parameters (`EE_INT4_EXTEND_V3=1` / `SplitK_Q16`, `max_work=288`, `EE_IDLE_PREFILL_CHUNK_SIZE=16384`) regressed in live serving (`W3_fix -9.1%`, `W5 MaxGap 2.33× worse`) and are **deliberately excluded** from this repository.
-3. **Multi-Width Zero-Overhead CUDA-Graph Dynamic Speculation (`OPT-008`)**
-   - Pre-captures Target verification widths `{8, 7, 5, 3, 1}` and Draft widths `{7, 6, 4, 2}` in a single server instance (`100%` CUDA Graph coverage across 7,000+ steps).
-   - Dynamically selects width $K(B, L, \hat{\alpha})$ without host sync bubbles; instantly falls back to $K=0$ ordinary decode on stateful penalties (`repetition_penalty`, etc.) or grammar constraints.
-4. **Target-Distribution-Preserving Draft Acceleration (`OPT-009`)**
-   - `W4A8_FP8` Draft `lm_head` (142.6 MB vs 268.4 MB FP8; symmetric INT4 exact in `float8_e4m3fn`) + single-pass fused `INT4-G64` Markov GEMM + Add + Online Softmax + in-register Philox Gumbel sampling (`-0.91 ~ -0.98 ms/step`, zero acceptance loss, 100% lossless Target distribution).
-5. **GB10 (SM121) Specialized Kernels & Streaming-Safe Scheduling (`OPT-001 ~ OPT-005`)**
-   - `BLOCK_M=32` Triton GQA-MQ FP8 attention for 21L Target SWA + 5L Draft SWA; Draft SWA-512 KV pool (`25.46 GB → 4.94 GB`) + `swa_retain_floor` (100% 20×256K full-hot residency).
-   - SM121 L2-swizzled FP8 GEMM (`M <= 160`) + bit-exact Triton BF16 Target `lm_head` + 7-op fused `g_proj` + single-pass fused KV scale/cast/store + fast exact accept/residual sampling (`-93% ~ -96%`).
-   - Bounded hot-short admission + idle chunk 8192 + selective non-mixed tiny refill (`EE_SKIP_MIXED_MAX_TOKENS=384`) keeping `W3_fix Gap95 < 120 ms` and `W5 MaxGap ≈ 194–207 ms`.
+1. **Calibrated Joint Block-Sparse Speculative Verification (Paper v4 Core)**
+   - **Single-Pass Sampled-Moment Z-Score Calibration**: Computes exact FP32 summary means $\bar{u}$ and estimates query-dependent variance $\hat{\sigma}^2(q)$ from $S=128$ uniformly strided centered summaries $U_{\text{sub}}$ ($8.00\times$ smaller than full covariance), executing calibrated scoring in **one DRAM pass** via FP32-centered BF16 Tensor Cores (`0.908–0.938` top-$k$ Jaccard to exact two-pass Z-score; `1.52×–7.03×` faster than two-pass baselines on L2-overflowing layers).
+   - **Causality–Coverage Pooling Dial (`EE_SPARSE_POOL`)**:
+     - `anchor` (`sparse-cr64-anchor-22k`): Strictly window-conditional causal (`0.000000` measured slot-0 future-draft $\Delta\mathrm{TV}$ across GB10, PRO 6000, and A100; fixed budget with `Batch-AdaK` disabled).
+     - `mean` (`sparse-cr64-mean-22k` / `sparse-cr64-mean-16k`): Shared multi-query $\times$ GQA pooling (`1.0×` union factor vs. `2.4×–4.4×` naive per-query union).
+     - `anchor75`: Score-weighted slot-0 emphasis ($w_0=0.75$) inside the same single-pass kernel.
+   - **Tunable FP8 E4M3 `CR-Bound` Anti-Dilution Summaries** ($s = q\cdot k_{\text{mean}} + 0.65|q|\cdot k_{\text{rad}}$) + **Per-Block Boundary Page-Verified Summary Cache** (verifying per-block start/end physical page IDs; `0/1,000` observed false hits across adversarial RadixCache stress tests; `0.045 ms` at $B=48\times 64\text{K}$).
+   - **Zero-Overhead Dual CUDA-Graph Short-Context Dense Bypass (`EE_SPARSE_SHORT_BYPASS=1`)**: Dispatches short batches ($\max_b L_b \le B_{\text{tok}}$) directly to the native dense CUDA Graph (`w{W}_d`) with `0.001 ms` host check, `0` summary builds, and `rel_l2 = 0.000000` dense parity (`99.0%` steady-state recovery on $48\times 12\text{K}$).
+2. **Mixed-Precision 7-Layer Full KV (`OPT-011`, Phase B4)**
+   - Protects exact BF16 Attention Sinks (`[0..128)`) + Recent Window (`[L-256..L)`) in a `448 MiB` CUDA-Graph-safe sidecar (`ee_gb10_mixed_full_kv.py`) while storing the 99.5% body in `FWHT_K + Split-Half INT4_asym_G64` (`-43.8%` vs. FP8) and keeping all 21 SWA-512 layers in stock FP8.
+3. **SM121 Kernels, Multi-Width Dynamic Speculation, & Streaming-Safe Scheduling**
+   - Multi-width CUDA-Graphed speculation ($K \in \{7,6,4,2,0\}$), `W4A8_FP8` Draft `lm_head` + fused INT4 Markov sampler, `BLOCK_M=32` Triton GQA-MQ SWA kernels, Draft SWA-512 KV pool (`25.46 → 4.94 GB`), and streaming-safe bounded hot-short admission (`W5 MaxGap ≈ 194–207 ms`).
 
 ---
 
-## Certified Benchmarks (Single NVIDIA GB10 / SM121)
+## Certified Presets (`configs/presets.json`, 12 Presets)
 
-Platform: Single NVIDIA GB10 (48 SM, 128 GiB LPDDR5X, 241 GB/s STREAM), `XHToken/Spark-X2.6-1.7B-FP8` + `StageB_LoRA_3k_r8` DSpark, SGLang `0.5.20`, frozen production sampling (`T=0.7, top_p=0.95, top_k=-1, min_p=0.0, enable_thinking=True`).
+| Preset | Purpose | Sparse Budget | Pooling | Adaptive `Batch-AdaK` | Recommended Tier |
+|---|---|---:|---|---|---|
+| **`sparse-cr64-anchor-22k`** | **v4 Causality-First Fixed-Budget** | `22,528` (22K) | `anchor` (strictly causal) | **Off** (`0.0`) | Strict window-conditional causality |
+| **`sparse-cr64-mean-22k`** | **v4 Long-Context Quality-Priority** | `22,528` (22K) | `mean` | **Off** (`0.0`) | Long-context quality (`Fixed-22K`) |
+| **`sparse-cr64-mean-16k`** | **v4 Long-Context Throughput-Priority** | `16,384` (16K) | `mean` | **Off** (`0.0`) | Long-context throughput (`Fixed-16K`) |
+| **`b4-mixed-int4-dynk`** | **General-Purpose Dense Default** | Dense | — | — | Default serving (`204/480`, passes `-1.5 pp` NI vs. BF16) |
+| **`b3-fp8-lossless`** | **Conservative FP8-KV Baseline** | Dense (28L FP8) | — | — | Target KV untouched |
+| `b5-sparse-cr64-badak-256k` | Optional Adaptive 256K Tier (App. B) | `16K ↔ 32K` | `mean` | On (`0.33`) | Synchronized high-concurrency dynamic expansion |
+| `b5-sparse-cr64-badak-office` | Optional Adaptive 48-User Office Tier | `16K ↔ 32K` | `mean` | On (`0.33`) | Mixed office with short-context dense bypass |
+| `b4-mixed-int4-k6-256k` | Dense 20×256K Reference | Dense | — | — | Dense 256K reference |
+| `b3-int4-{k6,dynk,k6-256k}`, `b2-k4-baseline` | Preserved Legacy Baselines | Dense | — | — | Historical ablation reproducibility |
 
-### End-to-End Serving Performance (`baseline_cert`)
+---
 
-| Workload | Concurrency & Input | Output Spec | Stock FP8 (`G0`) | `b3-fp8-lossless` *(28L FP8 KV)* | `b3-int4-dynk` *(Pure INT4)* | `b3-int4-k6` *(Pure INT4)* | **`b4-mixed-int4-dynk`** *(Sink-128 + Rec-256 + INT4)* |
-|---|---|---|---:|---:|---:|---:|---:|
-| **W1** Single 12K | 1 × 12.3K (hot) | Fixed 384 (1 turn) | `80.35` | **`277.08`** (`st 283.0`) | `263.12` (`st 269.1`) | `276.04` (`st 282.8`) | `252.05` (`st 257.6`) |
-| **W2** 20×12K | 20 × 11.6K avg (hot) | Fixed `[384, 512]` (2 turns) | `991.66` | `1,922.39` (`st 2,254.1`) | `2,131.96` (`st 2,570.3`) | **`2,136.68`** (`st 2,524.3`) | `2,018.61` (`st 2,451.5`)† |
-| **W3 Fixed** Office Mix | 20 × 12K–64K (5 hot / 13 inc / 2 cold) | Fixed `[384, 384]` (2 turns) | `680.47` | `1,299.93` (`Gap95 116.8ms`) | **`1,449.14`** (`Gap95 106.5ms`) | `1,380.12` (`Gap95 96.8ms`) | `1,412.11` (`Gap95 107.4ms`)† |
-| **W3 EOS** Office Mix | 20 × 12K–64K | Natural EOS, cap 2048 (3 turns) | `696.96` | `1,478.69` (`st 1,830.7`) | `1,681.59` (`st 2,001.2`) | **`1,736.88`** (`st 2,105.9`) | `1,703.12` (**`st 2,110.4`**)† |
-| **W4** 20×64K | 20 × 64.5K avg (hot) | Fixed 256 (1 turn) | `369.69` | `854.36` (`st 968.9`) | `1,203.24` (`st 1,555.9`) | **`1,243.91`** (`st 1,638.7`) | `1,211.26` (**`st 1,669.7`**)† |
-| **W5** Mixed Long+Short | 16 hot (12–32K) + 4 cold (98–131K) | Short 2×256 + Long 1×128 | `24,700+ ms` | `245.9 ms` (MaxGap) | `207.2 ms` (MaxGap) | `206.6 ms` (MaxGap) | **`194.5 ms`** (MaxGap, `0` > 200ms)† |
-| **W6** 20×256K Hot / Cold | 20 × 261.4K (`5.23M` tok) | Cold EOS cap 768; Hot fixed 256 | `110.61` (`1,128s`) | Inherits FP8 `355+` | — | `548.36–560.75` (`771.8s` cold) | **`566.75`** (`p20=30.93`, `775.3s` cold, `20/20` Needle, `100%` hit)\* |
+## Audited Paper Results (Draft Model & Output Spec Explicitly Separated)
 
-> † Same-session paired comparison vs `INT4_G64_pure` (`swa_ratio=0.16, mem_fraction=0.80`): `b4-mixed-int4-dynk` is within `-0.05%` on `W3_fix`, `-0.30%` on `W2`, and **`+4.96%` whole / `+7.76%` steady faster on `W4`** (higher `tok/verify`: `3.218` vs `3.065`!).  
-> \* `W6` `566.75 TPS` record was certified on **`b4-mixed-int4-k6-256k`** (`EE_DYNK_POLICY=fixed_6`, `swa_ratio=0.12`, `mem_fraction=0.80`).
+All raw sanitized JSON artifacts backing these tables are archived under [`results/`](results/README.md).
 
-### Long-Context Quality Recovery (Phase B4 Five-Arm Audit)
+### 1. Zero-Training Official DSpark — `Spark-X2.6-1.7B-FP8` on Single GB10 (`W6 20×256K` & Sealed Holdout)
 
-| Benchmark | Stock BF16 (no SD) | `b3-fp8-lossless` (FP8 KV) | Pure INT4-G64 (`b3-int4-*`) | **`b4-mixed-int4-dynk`** (`Sink-128 + Rec-256`) |
-|---|---:|---:|---:|---:|
-| **EN LongBench-v2 Greedy** (`N=80`) | `16.25%` (`13/80`) | `13.75%` (`11/80`) | `16.25%` (`13/80`) | **`20.00%` (`16/80`, #1)** |
-| **EN LongBench-v2 `T=0.7` Pooled** (`N=160`) | `16.88%` (`27/160`) | **`23.75%`** (`38/160`) | `11.88%` (`19/160`, *p*=0.00055 vs FP8) | **`19.38%` (`31/160`, +7.50 pp vs Pure INT4)** |
-| **ZH 60-Item Long Context** (`8k–128k`) | `53.56%` rec / `1,330s` | `55.03%` rec / `511s` (`2.60×`) | **`58.75%`** rec / `412s` (`3.23×`) | **`54.42%`** rec / `528s` (`2.52×`) |
-| **256K Needle Retrieval** (`20 × ~261K`) | `20/20` (`100%`) | `20/20` (`100%`) | `20/20` (`100%`) | **`20/20` (`100%`)** |
+Platform: Single NVIDIA GB10 (48 SMs, 128 GiB LPDDR5X, 241 GB/s STREAM), **unmodified Official Spark DSpark**, $K=6$, $T=0.7$, $\text{top\_p}=0.95$, Thinking ON, `0%` cross-user prefix sharing, `0` retractions.
 
-See [docs/benchmarks_b3.md](docs/benchmarks_b3.md) for full B3 + B4 audited tables, McNemar statistical tests, and CUDA-event step-time breakdowns.
-
-### Phase B5–B8 Joint Sparse & High-Concurrency Benchmarks (`v0.5.0`, Single GB10, 0% Cross-User Sharing, 0 Retractions)
-
-#### 1. Zero-Training Official DSpark Reproducibility (`b5-sparse-cr64-badak-office` with Dual-CG Short-Context Bypass)
-
-| Workload (`48` Independent Users, **Official Zero-Training DSpark**) | Whole TPS | Steady TPS | P20 TPS/User | `Gap95` | `tok/verify` | Bypass / Sparse Steps | Notes |
+| Preset / Arm (**Official Zero-Train DSpark**) | `W6` Dev `fix256` Whole / Steady TPS | Sealed `W6` `fix256` Whole / Steady TPS | Sealed `W6` `natEOS512` Whole / Steady TPS | Sealed `W6` `Gap95` (`fix` / `natEOS`) | Sealed `W6` Needle (`fix` / `natEOS`) | Sealed `Q480` Overall | Sealed `ZH-180` All / `≥64K` (R / F1) |
 |---|---:|---:|---:|---:|---:|---:|---|
-| **`48 × 12K`** (`fix384`) | **`2,775.0`** | **`3,640.6`** | `66.6` | **`44.8 ms`** | `3.022` | **`195 / 0`** (`100%` bypass) | `0` summary builds, `rel_l2=0.000000` vs Dense B4 (`+22.4%` whole / `+38.3%` steady vs pre-bypass) |
-| **`48 × W3`** (`12K–64K` `fix384`) | **`2,292.2`** | **`2,883.3`** | `55.9` | **`62.3 ms`** | `3.307` | `0 / 187` | Seamless transition to Sparse CR64 MeanPool + Batch-AdaK |
-| **`48 × W3`** (`12K–64K` `natEOS1024`) | **`2,310.2`** | **`2,691.2`** | `57.7` | **`57.7 ms`** | `3.245` | `0 / 464` | Beats frozen Dense B4 (`2,266.4`, `Gap95 74.8ms`) with zero LoRA training |
-| **`48 × 64K`** (`fix256`) | **`1,767.7`** | **`2,546.7`** | `41.2` | `112.1 ms` | `2.933` | `0 / 120` | `+26.8%` whole / `+43.5%` steady vs frozen Dense B4 (`1,394.6 / 1,775.0`); LoRA `48×64K` reaches `1,965–2,177 / 2,480–3,033` |
+| Dense `b4-mixed-int4-k6-256k` (Ref) | — | `569` / `653` | `561` / `638` | `130.7` / `122.5 ms` | `19/20` / `20/20` | `40.42%` | `54.2 / 72.3` · `55.5 / 74.5` |
+| **`sparse-cr64-anchor-22k`** (`0%` leak) | `1,436.0` / `1,931.7` | — | — | `47.9 ms` (dev `fix`) | `19/20` (dev `fix`) | — | — |
+| **`sparse-cr64-mean-22k`** (`Fixed-22K`) | `1,406.9` / `2,018.7` | **`1,432`** / `1,988` | `1,177` / `1,863` | `51.5` / `50.0 ms` | **`20/20`** / **`20/20`** | `40.21%` | `57.1 / 74.3` · **`59.3 / 76.7`** |
+| **`sparse-cr64-mean-16k`** (`Fixed-16K`) | **`1,596.4`** / **`2,148.3`** | `1,413` / **`2,101`** | **`1,317`** / **`2,020`** | **`49.2`** / **`47.8 ms`** | **`20/20`** / **`20/20`** | **`42.08%`**$^\star$ | **`58.8 / 75.4`**$^\star$ · `55.3 / 71.4` |
 
-#### 2. Ultra-Long-Context `256K` Independent-User Scaling (`b5-sparse-cr64-badak-256k`, `B = 20 → 40`, up to `10.45M` Hot Tokens)
+> $^\star$ Clears the pre-specified `-1.5 pp` paired non-inferiority margin vs. Dense (`Q480` `LCB95 = -1.12 pp`, `~26%` active sparse steps; `ZH-180` Recall `LCB95 ≥ -1.5 pp`). `Fixed-22K` does not clear `-1.5 pp` NI on `Q480` (`LCB95 = -2.97 pp`) and shows non-significant dips on small `Q480 ≥16K/≥64K` slices while leading `ZH ≥64K`. See [`results/gb10_b10_s4_sealed_holdout_cert.json`](results/gb10_b10_s4_sealed_holdout_cert.json) (including the disclosed single re-generation of `ZH-180` after fixing a grader key bug).
 
-| Concurrency × Context | Draft Weights | Mode | Whole TPS | Steady TPS | P20 TPS/User | `Gap95` | 256K Needle | Speedup vs Dense `B4` |
-|---|---|---|---:|---:|---:|---:|---:|---:|
-| **`20 × 256K`** | **Official Zero-Train** | `Batch-AdaK fix256` / `natEOS` | **`1,400.0`** / `1,362.0` | **`1,946.5`** / `1,795.5` | `90.8` / `98.3` | `45.4` / `42.8 ms` | `19/20` / **`20/20`** | **`3.35× / 3.50×`** |
-| **`20 × 256K`** | `LoRA-3k-r8` | `Batch-AdaK fix256` | **`1,504.1`** | **`2,076.5`** | `96.9` | `44.2 ms` | **`20/20`** (`fix` & `eos`) | **`3.60× / 3.73×`** |
-| **`24 × 256K`** | `LoRA-3k-r8` | `Batch-AdaK fix256` / `natEOS` | `1,526.1` / `1,490.5` | `2,238.2` / `2,087.7` | `81.6` / `92.2` | `48.8` / `50.8 ms` | `100%` hit | `2.72× / 3.43×` |
-| **`32 × 256K`** | `LoRA-3k-r8` | `Batch-AdaK fix256` / `natEOS` | `1,638.1` / `1,699.2` | `2,379.1` / `2,222.4` | `67.0` / `74.3` | `79.2` / `61.2 ms` | `100%` hit | `— / 3.62×` |
-| **`40 × 256K`** | `LoRA-3k-r8` | **`Batch-AdaK fix256` / `natEOS`** | **`1,720.7` / `1,783.2`** | **`2,568.7` / `2,377.1`** | **`57.7` / `64.8`** | **`82.6` / `70.9 ms`** | `100%` hit, `0` retr | **`3.23–3.35× / 4.21×`** |
+### 2. Zero-Training Official DSpark — High-Concurrency `48`-User Office & Short-Context Bypass (Single GB10)
 
-> **Honest Quality Tiering**: Full `N=480` certification (`T=0.7, top_p=0.95, Thinking ON, max_new=4096`) yields `199/480 (41.46%)` for `Batch-AdaK` vs `196/480 (40.83%)` Stock BF16 (`+0.62 pp, p=0.8013, LCB95=-2.10 pp -> NI INCONCLUSIVE` at `-1.5/-2.0 pp`), `203/480` FP8, and `204/480` Dense `b4-mixed-int4-dynk` (`>=64K` subset: `5/45` tying BF16 and beating Dense B4 `4/45`; ZH-60 `54.50% Recall / 70.81% F1`; EN LongBench-v2 160-trial item-clustered vs B4 `Δ=-1.88 pp, 95% CI [-9.36, +5.61], p=0.6235`). Keep `b4-mixed-int4-dynk` (or `b3-fp8-lossless`) as the default general-purpose tier and use `b5-sparse-cr64-badak-*` for the `>=32K/64K–256K` long-context acceleration tier.
+| Workload (`48` Independent Users, **Official Zero-Train DSpark**, `b5-sparse-cr64-badak-office`) | Output Spec | Whole TPS | Steady TPS | P20 TPS/User | `Gap95` | Bypass / Sparse Steps |
+|---|---|---:|---:|---:|---:|---:|
+| **`48 × 12K`** (100% Short Bypass) | `fix384` | **`2,775.0`** | **`3,640.6`** | `66.6` | **`44.8 ms`** | `195 / 0` (`rel_l2 = 0.000000`) |
+| **`48 × W3`** (`12K–64K` Office Mix) | `fix384` | **`2,292.2`** | **`2,883.3`** | `55.9` | `62.3 ms` | `0 / 187` |
+| **`48 × W3`** (`12K–64K` Office Mix) | `natEOS` (cap 1024) | **`2,310.2`** | **`2,691.2`** | `57.7` | `57.7 ms` | `0 / 464` |
+| **`48 × 64K`** | `fix256` | **`1,767.7`** | **`2,546.7`** | `41.2` | `112.1 ms` | `0 / 120` |
+
+### 3. Cross-Hardware 3-Seed Validation — `Qwen2.5-3B-Instruct + Qwen2.5-0.5B-Instruct` (`benchmarks/`)
+
+CUDA-Graphed continuous rejection sampling ($K=6, T=0.7, \text{top\_p}=0.95$, seeds `{2026, 2027, 2028}`, mean ± std TPS) across three GPUs spanning two microarchitectures and three memory subsystems, compared against Dense BF16 and our BF16-TC **`SSV-Merged` adaptation**:
+
+| GPU (Bandwidth, Summary Dtype) | Workload | Dense BF16 | `SSV-Merged` Adapt. (BF16-TC) | Ours `Anchor 12.5%` (Causal) | Ours `Mean 12.5%` | Ours `Mean 6.25%` | Best vs. Dense / SSV |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **NVIDIA GB10** (241 GB/s LPDDR5X, FP8) | `16 × 128K` | `119.1 ± 3.3` | `197.3 ± 6.0` | `312.4 ± 10.7` | `307.3 ± 5.3` | **`350.6 ± 12.0`** | **`2.94×` / `1.78×`** |
+| **RTX PRO 6000** (1,461 GB/s GDDR7, FP8) | `16 × 128K` | `549.2 ± 8.0` | `786.1 ± 36.1` | `1,097.5 ± 31.9` | `1,097.9 ± 54.1` | **`1,180.6 ± 41.5`** | **`2.15×` / `1.50×`** |
+| **A100-SXM4-80GB** (1,760 GB/s HBM2e, BF16) | `12 × 128K` | `432.3 ± 11.4` | `495.3 ± 40.9` | `654.8 ± 43.3` | `641.6 ± 39.2` | **`669.3 ± 45.7`** | **`1.55×` / `1.35×`** |
+| **A100-SXM4-80GB** (1,760 GB/s HBM2e, BF16) | `8 × 128K` | `315.5 ± 26.2` | `386.0 ± 34.4` | `483.4 ± 16.5` | `489.9 ± 29.0` | **`508.7 ± 23.8`** | **`1.61×` / `1.32×`** |
+
+- **Crossover**: Both server GPUs cross over at exact **$B=2$** at 64K (`1.37×/1.53×` PRO 6000, `1.21×/1.38×` A100).
+- **Server-GPU Counterfactual Causality & `6.25%` Needle ($N=12$)**: `CR64+Z+Anchor` hits **`12/12`** Needle and **`0.000000`** Real/Adversarial $\Delta\mathrm{TV}$ on both PRO 6000 and A100.
+- **Controlled 4-Way `Anchor × Calibration` Ablation (B10-S7, GB10)**: `Sampled-Z` achieves `0.908–0.938` Jaccard to `Exact-Z`, cuts 3-seed acceptance variance `2.5×–2.8×` vs. `Raw`, rescues tight `Quest 6.25%` (`cFR 9.27% → 6.78%`), and runs `1.52×–7.03×` faster than two-pass implementations on L2-overflowing layers (`32×256K` 7L).
+
+### 4. Optional `LoRA-3k-r8` Draft Scaling (`40 × 256K`, `10.45M` Hot Tokens, Separate from Official DSpark)
+
+> The rows below explicitly use the optional domain-adapted **`LoRA-3k-r8`** draft (`+2.6%–+7.0%` steady gain over Official DSpark; same-engine attribution in [`results/gb10_b7_official_vs_lora.json`](results/gb10_b7_official_vs_lora.json)), with **`fix256`** and **`natEOS`** reported in separate rows.
+
+| Concurrency × Context (`LoRA-3k-r8`, `b5-sparse-cr64-badak-256k`) | Output Spec | Sparse Whole / Steady TPS | Matched Dense `B4` Whole / Steady TPS | Speedup (Whole / Steady) | P20 TPS/User | `Gap95` |
+|---|---|---:|---:|---:|---:|---:|
+| **`20 × 256K`** | `fix256` | `1,504.1` / `2,076.5` | `417.7` / `556.0` | `3.60×` / `3.73×` | `96.9` | `44.2 ms` |
+| **`40 × 256K`** (`10.45M` hot tok) | `fix256` | `1,720.7` / **`2,568.7`** | `508.7` / `613.4` | `3.38×` / **`4.19×`** | `57.7` | `82.6 ms` |
+| **`40 × 256K`** (`10.45M` hot tok) | `natEOS` | **`1,783.2`** / `2,377.1` | `555.0` / `574.0` | `3.21×` / `4.14×` | `64.8` | `70.9 ms` |
+
+See [docs/benchmarks_b3.md](docs/benchmarks_b3.md) for the historical B3 + B4 dense optimization breakdown (`W1`–`W6`, McNemar tests, and CUDA-event profiling).
 
 ---
 
-## Quick Start
+## Quick Start & Reproduction
 
-### 1. Install (Editable)
+See **[REPRODUCE.md](REPRODUCE.md)** for the full step-by-step paper reproduction guide (hardware/software pins, standalone `Qwen2.5-3B` cross-hardware & ablation commands, GB10 SGLang serving presets, and result-to-table mapping).
+
 ```bash
-# Requires SGLang 0.5.20 + PyTorch + Triton + FlashInfer environment (see requirements-pinned.txt)
+# 1. Install editable package and run CPU-safe integrity + standalone benchmark audit
 pip install -e .
-```
+pytest -q tests/test_repo_and_presets.py
 
-### 2. Inspect Presets & Environment
-```bash
+# 2. Inspect all 12 certified presets & environment
 ee-spark list-presets
 ee-spark doctor
-```
 
-### 3. One-Click Packaged Reproduction (Recommended on GB10)
-Full parameter-by-parameter specification (Stock SGLang defaults vs. Modified vs. Added `EE_*` env vars & overlay toggles):
-- Human-readable spec: [docs/reproduction_config.md](docs/reproduction_config.md)
-- Machine-readable manifest: [configs/repro_manifest.json](configs/repro_manifest.json)
+# 3. Launch v4 Fixed-Budget Presets on GB10 (Official unmodified Spark DSpark)
+MODEL_PATH=/path/to/Spark-X2.6-1.7B-FP8 DRAFT_MODEL_PATH=/path/to/official-dspark \
+  bash deploy/run_sparse_cr64_anchor_22k.sh   # Causality-first (0.000000 future-draft leak)
 
-```bash
-# [NEW v0.5.0 — Long-Context Tier, 20-40 x 256K, Official Zero-Training DSpark Default!]
-MODEL_PATH=/path/to/Spark-X2.6-1.7B-FP8 \
-DRAFT_MODEL_PATH=/path/to/official-dspark-draft-dir \
-bash deploy/run_b5_sparse_cr64_badak_256k.sh
+MODEL_PATH=/path/to/Spark-X2.6-1.7B-FP8 DRAFT_MODEL_PATH=/path/to/official-dspark \
+  bash deploy/run_sparse_cr64_mean_22k.sh     # Long-context quality priority (Fixed-22K)
 
-# [NEW v0.5.0 — Unified 48-User Office & 64K Tier with Zero-Overhead <=16K Dense Bypass]
-MODEL_PATH=/path/to/Spark-X2.6-1.7B-FP8 \
-DRAFT_MODEL_PATH=/path/to/official-dspark-draft-dir \
-bash deploy/run_b5_sparse_cr64_badak_office.sh
+MODEL_PATH=/path/to/Spark-X2.6-1.7B-FP8 DRAFT_MODEL_PATH=/path/to/official-dspark \
+  bash deploy/run_sparse_cr64_mean_16k.sh     # Long-context throughput priority (Fixed-16K)
 
-# [Frozen General-Purpose Default] Phase B4 Mixed-Precision Champion (Sink-128+Recent-256 BF16 + Body-INT4 G64)
-MODEL_PATH=/path/to/Spark-X2.6-1.7B-FP8 \
-DRAFT_MODEL_PATH=/path/to/official-dspark-draft-dir \
-bash deploy/run_b4_mixed_int4_dynk.sh
-
-# Phase B4 20x256K Full-Hot Record Profile (566.75 TPS hot decode, 20/20 Needle, 100% cache hit)
-MODEL_PATH=/path/to/Spark-X2.6-1.7B-FP8 \
-DRAFT_MODEL_PATH=/path/to/dspark-draft-dir \
-bash deploy/run_b4_mixed_int4_k6_256k.sh
-
-# Preserved B3 Target-KV Lossless FP8 Champion (100% unmodified 28L FP8 KV)
-MODEL_PATH=/path/to/Spark-X2.6-1.7B-FP8 \
-DRAFT_MODEL_PATH=/path/to/dspark-draft-dir \
-bash deploy/run_b3_fp8_lossless.sh
-
-# Preserved B3 Pure INT4 Profiles (fixed K=6 / Dynamic K / 20x256K)
-MODEL_PATH=/path/to/Spark-X2.6-1.7B-FP8 DRAFT_MODEL_PATH=/path/to/dspark-draft-dir bash deploy/run_b3_int4_k6.sh
-MODEL_PATH=/path/to/Spark-X2.6-1.7B-FP8 DRAFT_MODEL_PATH=/path/to/dspark-draft-dir bash deploy/run_b3_int4_dynk.sh
-MODEL_PATH=/path/to/Spark-X2.6-1.7B-FP8 DRAFT_MODEL_PATH=/path/to/dspark-draft-dir bash deploy/run_b3_int4_k6_256k.sh
-```
-
-Or invoke `ee-spark` directly (`--dry-run` prints the full resolved command and env without launching):
-```bash
-ee-spark launch \
-  --preset b4-mixed-int4-dynk \
-  --model-path /path/to/Spark-X2.6-1.7B-FP8 \
-  --draft-model-path /path/to/dspark-k7 \
-  --port 30000 \
-  --dry-run
-```
-
-### 4. Build Overlay Only (for Custom Launchers)
-```bash
-ee-spark build-overlay --preset b4-mixed-int4-dynk --output ./overlays/b4_mixed_int4_dynk
-PYTHONPATH=./overlays/b4_mixed_int4_dynk:$PYTHONPATH python -m sglang.launch_server ...
+# 4. Run standalone Qwen2.5-3B + 0.5B benchmarks on ANY SM80/SM90/SM120/SM121 GPU (no SGLang needed)
+python benchmarks/run_colab_h100_cross_hw_e2e.py --smoke
+python benchmarks/run_b10_s6_presubmission_audit.py --smoke --stage audit12
+python benchmarks/run_208_b10_s7_anchor_calibration_ablation.py --help
 ```
 
 ---
@@ -165,40 +132,41 @@ PYTHONPATH=./overlays/b4_mixed_int4_dynk:$PYTHONPATH python -m sglang.launch_ser
 ```text
 EvolveEngine-Spark/
 ├── benchmarks/
-│   ├── run_colab_h100_cross_hw_e2e.py              # Standalone Qwen2.5-3B+0.5B Triton verifier
-│   ├── run_b10_s6_presubmission_audit.py           # 3-GPU 3-seed crossover, SSV fairness & causality suite
-│   └── run_208_b10_s7_anchor_calibration_ablation.py # Controlled 4-way Anchor x Calibration ablation
+│   ├── _bench_helpers.py                               # Self-contained Triton prefill, summaries, SKIVE-inspired allocator & coupled metrics
+│   ├── run_colab_h100_cross_hw_e2e.py                  # Standalone Qwen2.5-3B+0.5B CUDA-Graphed verifier & crossover suite
+│   ├── run_b10_s6_presubmission_audit.py               # 3-GPU 3-seed crossover, SSV-Merged fairness, Needle & causality audit
+│   └── run_208_b10_s7_anchor_calibration_ablation.py   # Standalone controlled 4-way Anchor x Calibration ablation
 ├── configs/
-│   ├── presets.json                  # Exported B2/B3/B4/B5-Sparse preset catalog (9 presets)
-│   ├── repro_manifest.json           # Full 4-layer machine-readable parameter manifest
-│   └── sampling_prod_frozen.json     # Frozen T=0.7 / top_p=0.95 / Thinking ON spec
+│   ├── presets.json                                    # Exported preset catalog (12 certified presets incl. v4 fixed-budget tiers)
+│   ├── repro_manifest.json                             # Full 4-layer machine-readable parameter manifest
+│   └── sampling_prod_frozen.json                       # Frozen T=0.7 / top_p=0.95 / Thinking ON spec
 ├── deploy/
-│   ├── prepare_draft_width_bridge.py # Non-destructive draft K-width config bridge helper
-│   ├── run_b5_sparse_cr64_badak_256k.sh   # [NEW v0.5.0] 20-40x256K Sparse Tier (Official DSpark default)
-│   ├── run_b5_sparse_cr64_badak_office.sh # [NEW v0.5.0] 48-user Unified Bypass/Sparse Tier (Official DSpark default)
-│   ├── run_b4_mixed_int4_dynk.sh     # [Default Frozen] Phase B4 Mixed-KV Dynamic-K turnkey launcher
-│   ├── run_b4_mixed_int4_k6_256k.sh  # Phase B4 20x256K 566.75 TPS dense record launcher
-│   ├── run_b3_fp8_lossless.sh        # Preserved B3 FP8 conservative precision launcher
-│   ├── run_b3_int4_k6.sh             # Preserved B3 Pure INT4 K=6 launcher
-│   ├── run_b3_int4_dynk.sh           # Preserved B3 Pure INT4 Dynamic-K launcher
-│   └── run_b3_int4_k6_256k.sh        # Preserved B3 Pure INT4 20x256K launcher
+│   ├── prepare_draft_width_bridge.py                   # Non-destructive draft K-width config bridge helper
+│   ├── run_sparse_cr64_anchor_22k.sh                   # [v4] Causality-first Fixed-22K Anchor launcher
+│   ├── run_sparse_cr64_mean_22k.sh                     # [v4] Quality-priority Fixed-22K MeanPool launcher
+│   ├── run_sparse_cr64_mean_16k.sh                     # [v4] Throughput-priority Fixed-16K MeanPool launcher
+│   ├── run_b5_sparse_cr64_badak_{256k,office}.sh       # Optional Appendix B Batch-AdaK launchers
+│   ├── run_b4_mixed_int4_{dynk,k6_256k}.sh             # General-purpose Dense Mixed-KV launchers
+│   └── run_b3_{fp8_lossless,int4_k6,int4_dynk,int4_k6_256k}.sh # Preserved B3 baselines
 ├── docs/
-│   ├── architecture.md               # Optimization stack, Mixed-KV & Joint Sparse architecture map
-│   ├── benchmarks_b3.md              # Full audited B3 + B4 throughput & quality report
-│   └── reproduction_config.md        # Default vs Modified parameter checklist (CN)
+│   ├── architecture.md                                 # Engine stack, Mixed-KV & Calibrated Joint Sparse architecture map
+│   ├── benchmarks_b3.md                                # Historical B3 + B4 audited tables & profiling
+│   └── reproduction_config.md                          # Default vs. Modified parameter checklist
+├── results/
+│   ├── README.md                                       # Index mapping every JSON artifact to paper tables/figures
+│   └── *.json                                          # Sanitized raw experimental JSONs (GB10, RTX PRO 6000, A100)
 ├── src/evolveengine_spark/
-│   ├── builder.py                    # Self-contained SGLang 0.5.20 overlay builder
-│   ├── cli.py                        # `ee-spark` CLI (list-presets / build-overlay / launch / doctor)
-│   ├── presets.py                    # Certified B2 / B3 / B4 / B5-Sparse presets & env vars
-│   ├── probe_hooks.py                # Pre-sampler & verify-logit verification hooks
-│   ├── patchers/                     # SGLang patchers (Dynamic K, 7L INT4/Mixed KV, Sparse + Dual-CG Bypass)
-│   └── runtime/                      # Verbatim certified GPU kernels & runtime modules (13 modules)
-└── tests/
-    ├── test_repo_and_presets.py      # CPU-safe packaging, syntax, preset, hygiene & V3-exclusion tests
-    ├── test_fast_accept_unit.py      # GPU exact accept/residual sampling parity & microbench
-    └── test_fused_markov_and_accept.py # GPU fused Markov + CUDA-Graph parity & microbench
+│   ├── builder.py, cli.py, presets.py, probe_hooks.py  # Packaging, CLI & certified presets
+│   ├── patchers/                                       # SGLang 0.5.20 patchers (Dynamic K, 7L INT4/Mixed KV, Sparse + Dual-CG Bypass)
+│   └── runtime/                                        # Certified GPU kernels & runtime modules (13 modules)
+├── tests/
+│   ├── test_repo_and_presets.py                        # CPU-safe packaging, preset, benchmark import & hygiene tests
+│   └── test_{fast_accept_unit,fused_markov_and_accept}.py # GPU kernel parity tests
+├── CITATION.cff                                        # Academic citation metadata
+├── REPRODUCE.md                                        # Step-by-step paper reproduction guide
+└── requirements-pinned.txt                             # Pinned software stack
 ```
 
-## License
+## Citation & License
 
-Apache-2.0. See [LICENSE](LICENSE).
+See [CITATION.cff](CITATION.cff) for citation metadata. Licensed under Apache-2.0 ([LICENSE](LICENSE)).

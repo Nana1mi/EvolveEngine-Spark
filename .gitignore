@@ -7,7 +7,8 @@ dist/
 .venv/
 .ee-spark-overlay/
 overlays*/
-results/
+results/my_gpu_*.json
+results/tmp_*.json
 *.pt
 *.safetensors
 *.gguf

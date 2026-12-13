@@ -24,6 +24,7 @@ Parts:
 """
 from __future__ import annotations
 
+import argparse
 import gc
 import gzip
 import json
@@ -40,21 +41,25 @@ import triton
 import triton.language as tl
 from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer
 
-ROOT = Path(os.environ.get("EE_WORKSPACE_ROOT", "."))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(ROOT / "harness"))
-sys.path.insert(0, "/tmp")
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
 
-from ee_qwen_fast_prefill import prefill_chunked_kv_fast, triton_chunked_causal_gqa_attn
-from run_208_b8_cross_model_qwen import DRAFT_DIR, TARGET_DIR, apply_rope, build_block_summaries
-from run_208_b9_s1_2x3_ablation_and_far import eval_skive_far_frr
-from run_216_sparse_a2_fixed import filter_top_p
-from run_216_stage_a_p1_correctness import BANKS
-from step2_common import load_jsonl
-import run_colab_h100_cross_hw_e2e as base
-import run_b10_s6_presubmission_audit as s6
+from _bench_helpers import (  # noqa: E402
+    apply_rope,
+    build_block_summaries,
+    eval_skive_far_frr,
+    filter_top_p,
+    load_eval_prompts_or_fallback,
+    prefill_chunked_kv_fast,
+    triton_chunked_causal_gqa_attn,
+)
+import run_colab_h100_cross_hw_e2e as base  # noqa: E402
+import run_b10_s6_presubmission_audit as s6  # noqa: E402
 
-OUT = Path("/tmp/gb10_208_b10_s7_anchor_calibration_ablation.json")
+DEFAULT_TARGET_MODEL = os.environ.get("EE_QWEN_TARGET_MODEL", "Qwen/Qwen2.5-3B-Instruct")
+DEFAULT_DRAFT_MODEL = os.environ.get("EE_QWEN_DRAFT_MODEL", "Qwen/Qwen2.5-0.5B-Instruct")
+OUT = Path("results/b10_s7_anchor_calibration_ablation.json")
 
 
 def _mean_std(vals: list[float]) -> dict:
@@ -189,12 +194,17 @@ def compute_jaccard_and_cos(sel_a, sel_b, pool_a, pool_b) -> tuple[float, float]
 
 
 @torch.no_grad()
-def run_part1_whitebox(target, draft, tok, dev: torch.device) -> dict:
+def run_part1_whitebox(
+    target,
+    draft,
+    tok,
+    dev: torch.device,
+    *,
+    prompts_jsonl: str | Path | None = None,
+    banks_dir: str | Path | None = None,
+) -> dict:
     print("\n=== [PART 1] Controlled 4-Way Anchor x Calibration White-Box (N=10, 32K-64K, CR64 & Quest) ===", flush=True)
-    w4 = load_jsonl(BANKS / "W4_long_20x64k_baseline_cert.jsonl.gz")
-    cert480 = load_jsonl(BANKS / "Q_tasks_baseline_cert.jsonl.gz")
-    lbv2 = [t for t in cert480 if t.get("task_domain") == "long_context_qa"]
-    prompts_raw = [w4[i]["messages"][-1]["content"] for i in range(5)] + [lbv2[i]["messages"][-1]["content"] for i in range(5)]
+    prompts_raw = load_eval_prompts_or_fallback(prompts_jsonl=prompts_jsonl, banks_dir=banks_dir, n_prompts=10)
 
     prompts = []
     for idx, txt in enumerate(prompts_raw):
@@ -787,39 +797,53 @@ def run_part3_online_and_needle(target, draft, tok, dev: torch.device, n_sms: in
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Controlled 4-Way Anchor x Calibration Ablation (B10-S7)")
+    parser.add_argument("--target-model", default=DEFAULT_TARGET_MODEL, help="HF repo ID or local path for Qwen2.5-3B-Instruct")
+    parser.add_argument("--draft-model", default=DEFAULT_DRAFT_MODEL, help="HF repo ID or local path for Qwen2.5-0.5B-Instruct")
+    parser.add_argument("--prompts-jsonl", default=None, help="Optional JSONL(.gz) of long-context prompts")
+    parser.add_argument("--banks-dir", default=os.environ.get("EE_BANKS_DIR"), help="Optional benchmark bank directory")
+    parser.add_argument("--out", default=str(OUT), help="Output JSON path")
+    parser.add_argument("--resume-p3", action="store_true", help="Resume Part 3 from saved Part 1+2 JSON")
+    args = parser.parse_args()
+
+    out_fp = Path(args.out)
+    out_fp.parent.mkdir(parents=True, exist_ok=True)
+
     t0 = time.monotonic()
     dev = torch.device("cuda")
     n_sms = torch.cuda.get_device_properties(0).multi_processor_count
-    tok = AutoTokenizer.from_pretrained(str(TARGET_DIR))
-    cfg_t = AutoConfig.from_pretrained(str(TARGET_DIR))
+    tok = AutoTokenizer.from_pretrained(str(args.target_model))
+    cfg_t = AutoConfig.from_pretrained(str(args.target_model))
     rp = dict(getattr(cfg_t, "rope_parameters", None) or {})
     rp.update({"rope_type": "yarn", "rope_theta": float(rp.get("rope_theta") or 1000000.0), "factor": 4.0, "original_max_position_embeddings": 32768})
     cfg_t.rope_parameters = rp
     cfg_t.max_position_embeddings = 131072
 
-    if OUT.exists() and "--resume-p3" in sys.argv:
-        out = json.loads(OUT.read_text(encoding="utf-8"))
+    if out_fp.exists() and args.resume_p3:
+        out = json.loads(out_fp.read_text(encoding="utf-8"))
         print("RESUMING PART 3 FROM SAVED PART 1+2 JSON", flush=True)
     else:
         out = {
-            "entry_id": "B10_S7_ANCHOR_CALIBRATION_4WAY_ABLATION_208",
-            "node": ".208 (GB10 SM121)",
+            "entry_id": "B10_S7_ANCHOR_CALIBRATION_4WAY_ABLATION",
+            "gpu": torch.cuda.get_device_name(0),
             "started_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
         out["part2_stage1_latency_36l"] = run_part2_stage1_latency(dev)
-        OUT.write_text(json.dumps(out, indent=2), encoding="utf-8")
+        out_fp.write_text(json.dumps(out, indent=2), encoding="utf-8")
 
-    target = AutoModelForCausalLM.from_pretrained(str(TARGET_DIR), config=cfg_t, dtype=torch.bfloat16).to(dev).eval()
-    draft = AutoModelForCausalLM.from_pretrained(str(DRAFT_DIR), dtype=torch.bfloat16).to(dev).eval()
+    target = AutoModelForCausalLM.from_pretrained(str(args.target_model), config=cfg_t, dtype=torch.bfloat16).to(dev).eval()
+    draft = AutoModelForCausalLM.from_pretrained(str(args.draft_model), dtype=torch.bfloat16).to(dev).eval()
 
     if "part1_whitebox_anchor_cal_n10" not in out:
-        out["part1_whitebox_anchor_cal_n10"] = run_part1_whitebox(target, draft, tok, dev)
-        OUT.write_text(json.dumps(out, indent=2), encoding="utf-8")
+        out["part1_whitebox_anchor_cal_n10"] = run_part1_whitebox(
+            target, draft, tok, dev, prompts_jsonl=args.prompts_jsonl, banks_dir=args.banks_dir
+        )
+        out_fp.write_text(json.dumps(out, indent=2), encoding="utf-8")
 
     out["part3_online_and_needle"] = run_part3_online_and_needle(target, draft, tok, dev, n_sms)
     out["wall_sec"] = round(time.monotonic() - t0, 1)
-    OUT.write_text(json.dumps(out, indent=2), encoding="utf-8")
-    print(f"\nALL_B10_S7_DONE in {out['wall_sec']}s -> {OUT}", flush=True)
+    out_fp.write_text(json.dumps(out, indent=2), encoding="utf-8")
+    print(f"\nALL_B10_S7_DONE in {out['wall_sec']}s -> {out_fp}", flush=True)
 
 
 if __name__ == "__main__":

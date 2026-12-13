@@ -83,15 +83,162 @@ def _common_sglang_args(
 
 
 PRESETS: dict[str, EnginePreset] = {
+    "sparse-cr64-anchor-22k": EnginePreset(
+        name="sparse-cr64-anchor-22k",
+        description=(
+            "v4 Paper Causality-First Fixed-Budget Long-Context Preset (default zero-training Official Spark DSpark): "
+            "7L Full Mixed BF16(Sink-128+Rec-256) + Sparse INT4-G64+FWHT with Single-Pass Sampled-Moment Z-Score (S=128), "
+            "FP8 CR-Bound (alpha=0.65), strictly window-conditional causal Anchor pooling (0.000000 future-draft leakage), "
+            "fixed 22K budget (22,528 tok, Batch-AdaK disabled), per-block boundary page-verified summary cache, "
+            "and zero-overhead short-context dense bypass (seq_len<=budget)."
+        ),
+        target_kv_precision="7L Full Sparse Mixed (Sink-128+Rec-256 BF16 + CR64 Anchor Fixed-22K INT4) / 21L SWA FP8",
+        max_spec_width=7,
+        builder_kwargs={
+            **_B2_BASE_KWARGS,
+            "enable_dynamic_k": True,
+            "enable_draft_int4_opt": True,
+            "enable_int4_full_kv": True,
+            "int4_full_group_size": 64,
+            "int4_full_fwht_k": True,
+            "int4_full_sink_tokens": 128,
+            "int4_full_recent_tokens": 256,
+            "enable_sparse_full_kv": True,
+        },
+        env={
+            **DEFAULT_SCHED_ENV,
+            "EE_DYNK_POLICY": "fixed_6",
+            "EE_DYNK_HIGH_BS_K": "6",
+            "EE_INT4_SINK_TOKENS": "128",
+            "EE_INT4_RECENT_TOKENS": "256",
+            "EE_INT4_SINK_CAP": "16384",
+            "EE_INT4_REC_CAP": "32768",
+            "EE_SPARSE_BUDGET": "22528",
+            "EE_SPARSE_MAX_BUDGET": "65536",
+            "EE_SPARSE_B_BLK": "64",
+            "EE_SPARSE_SCORER": "cr",
+            "EE_SPARSE_ALPHA_RAD": "0.65",
+            "EE_SPARSE_CAL_MODE": "zscore",
+            "EE_SPARSE_POOL": "anchor",
+            "EE_SPARSE_FUSED_STAGE1": "1",
+            "EE_SPARSE_SUM_FP8": "1",
+            "EE_SPARSE_VAR_MODE": "sub128",
+            "EE_SPARSE_ADA_MODE": "batch",
+            "EE_SPARSE_ADA_THRESH": "0.0",
+            "EE_SPARSE_ADA_HIGH_BUDGET": "32768",
+            "EE_SPARSE_SHORT_BYPASS": "1",
+            "EE_SPARSE_MAX_REQ": "44",
+            "EE_SPARSE_MAX_CTX": "266240",
+        },
+        recommended_sglang_args=_common_sglang_args(7, swa_ratio=0.08, mem_fraction=0.84, cuda_graph_max_bs=40),
+    ),
+    "sparse-cr64-mean-22k": EnginePreset(
+        name="sparse-cr64-mean-22k",
+        description=(
+            "v4 Paper Long-Context Quality-Priority Preset (Fixed-22K, default zero-training Official Spark DSpark): "
+            "7L Full Mixed BF16(Sink-128+Rec-256) + Sparse INT4-G64+FWHT with Single-Pass Sampled-Moment Z-Score (S=128), "
+            "FP8 CR-Bound (alpha=0.65), Shared Multi-Query MeanPool, fixed 22K budget (22,528 tok, Batch-AdaK disabled), "
+            "per-block boundary page-verified summary cache, and zero-overhead short-context dense bypass. "
+            "Official DSpark 20x256K: 1,406.9 whole TPS, 20/20 unseen Needle (fix256 & natEOS), top long-ZH >=64K recall/F1."
+        ),
+        target_kv_precision="7L Full Sparse Mixed (Sink-128+Rec-256 BF16 + CR64 MeanPool Fixed-22K INT4) / 21L SWA FP8",
+        max_spec_width=7,
+        builder_kwargs={
+            **_B2_BASE_KWARGS,
+            "enable_dynamic_k": True,
+            "enable_draft_int4_opt": True,
+            "enable_int4_full_kv": True,
+            "int4_full_group_size": 64,
+            "int4_full_fwht_k": True,
+            "int4_full_sink_tokens": 128,
+            "int4_full_recent_tokens": 256,
+            "enable_sparse_full_kv": True,
+        },
+        env={
+            **DEFAULT_SCHED_ENV,
+            "EE_DYNK_POLICY": "fixed_6",
+            "EE_DYNK_HIGH_BS_K": "6",
+            "EE_INT4_SINK_TOKENS": "128",
+            "EE_INT4_RECENT_TOKENS": "256",
+            "EE_INT4_SINK_CAP": "16384",
+            "EE_INT4_REC_CAP": "32768",
+            "EE_SPARSE_BUDGET": "22528",
+            "EE_SPARSE_MAX_BUDGET": "65536",
+            "EE_SPARSE_B_BLK": "64",
+            "EE_SPARSE_SCORER": "cr",
+            "EE_SPARSE_ALPHA_RAD": "0.65",
+            "EE_SPARSE_CAL_MODE": "zscore",
+            "EE_SPARSE_POOL": "mean",
+            "EE_SPARSE_FUSED_STAGE1": "1",
+            "EE_SPARSE_SUM_FP8": "1",
+            "EE_SPARSE_VAR_MODE": "sub128",
+            "EE_SPARSE_ADA_MODE": "batch",
+            "EE_SPARSE_ADA_THRESH": "0.0",
+            "EE_SPARSE_ADA_HIGH_BUDGET": "32768",
+            "EE_SPARSE_SHORT_BYPASS": "1",
+            "EE_SPARSE_MAX_REQ": "44",
+            "EE_SPARSE_MAX_CTX": "266240",
+        },
+        recommended_sglang_args=_common_sglang_args(7, swa_ratio=0.08, mem_fraction=0.84, cuda_graph_max_bs=40),
+    ),
+    "sparse-cr64-mean-16k": EnginePreset(
+        name="sparse-cr64-mean-16k",
+        description=(
+            "v4 Paper Long-Context Throughput-Priority Preset (Fixed-16K, default zero-training Official Spark DSpark): "
+            "7L Full Mixed BF16(Sink-128+Rec-256) + Sparse INT4-G64+FWHT with Single-Pass Sampled-Moment Z-Score (S=128), "
+            "FP8 CR-Bound (alpha=0.65), Shared Multi-Query MeanPool, fixed 16K budget (16,384 tok, Batch-AdaK disabled), "
+            "per-block boundary page-verified summary cache, and zero-overhead short-context dense bypass. "
+            "Official DSpark 20x256K: 1,596.4 whole TPS; passes -1.5 pp NI on overall sealed Q480 (42.08% vs 40.42% dense, "
+            "LCB95=-1.12pp, ~26% sparse steps) and achieves 20/20 unseen 256K Needle (fix256 & natEOS)."
+        ),
+        target_kv_precision="7L Full Sparse Mixed (Sink-128+Rec-256 BF16 + CR64 MeanPool Fixed-16K INT4) / 21L SWA FP8",
+        max_spec_width=7,
+        builder_kwargs={
+            **_B2_BASE_KWARGS,
+            "enable_dynamic_k": True,
+            "enable_draft_int4_opt": True,
+            "enable_int4_full_kv": True,
+            "int4_full_group_size": 64,
+            "int4_full_fwht_k": True,
+            "int4_full_sink_tokens": 128,
+            "int4_full_recent_tokens": 256,
+            "enable_sparse_full_kv": True,
+        },
+        env={
+            **DEFAULT_SCHED_ENV,
+            "EE_DYNK_POLICY": "fixed_6",
+            "EE_DYNK_HIGH_BS_K": "6",
+            "EE_INT4_SINK_TOKENS": "128",
+            "EE_INT4_RECENT_TOKENS": "256",
+            "EE_INT4_SINK_CAP": "16384",
+            "EE_INT4_REC_CAP": "32768",
+            "EE_SPARSE_BUDGET": "16384",
+            "EE_SPARSE_MAX_BUDGET": "65536",
+            "EE_SPARSE_B_BLK": "64",
+            "EE_SPARSE_SCORER": "cr",
+            "EE_SPARSE_ALPHA_RAD": "0.65",
+            "EE_SPARSE_CAL_MODE": "zscore",
+            "EE_SPARSE_POOL": "mean",
+            "EE_SPARSE_FUSED_STAGE1": "1",
+            "EE_SPARSE_SUM_FP8": "1",
+            "EE_SPARSE_VAR_MODE": "sub128",
+            "EE_SPARSE_ADA_MODE": "batch",
+            "EE_SPARSE_ADA_THRESH": "0.0",
+            "EE_SPARSE_ADA_HIGH_BUDGET": "32768",
+            "EE_SPARSE_SHORT_BYPASS": "1",
+            "EE_SPARSE_MAX_REQ": "44",
+            "EE_SPARSE_MAX_CTX": "266240",
+        },
+        recommended_sglang_args=_common_sglang_args(7, swa_ratio=0.08, mem_fraction=0.84, cuda_graph_max_bs=40),
+    ),
     "b5-sparse-cr64-badak-256k": EnginePreset(
         name="b5-sparse-cr64-badak-256k",
         description=(
-            "Phase B5-B7 Long-Context Acceleration Tier (20-40 x 256K independent users, 0% cross-user sharing, "
+            "Optional Adaptive-Budget Long-Context Tier (Appendix B Batch-AdaK 16K<->32K, 20-40 x 256K independent users, "
             "default zero-training Official Spark DSpark): 7L Full Mixed BF16(Sink-128+Rec-256)+Sparse INT4-G64+FWHT "
-            "with 0-pass FP32-centered Z-Score, FP8 CR-Bound (alpha=0.65), Shared Multi-Query MeanPool, "
-            "Batch-AdaK (16K<->32K, delta_Q>0.33), and zero-overhead short-context dense bypass (seq_len<=budget). "
-            "40x256K: 1,783.2 whole / 2,568.7 steady TPS, P20=64.8, Gap95=70.9ms, 0 retractions. "
-            "Quality caveat: 480-task NI INCONCLUSIVE (199/480 vs BF16 196/480, LCB95=-2.10pp); use for >=32K-256K tier."
+            "with Single-Pass Sampled-Moment FP32-centered Z-Score (S=128), FP8 CR-Bound (alpha=0.65), Shared Multi-Query "
+            "MeanPool, Batch-AdaK (delta_Q>0.33), per-block boundary page-verified summary cache, and short-context dense bypass. "
+            "Note: Batch-AdaK trades strict window-conditional causality and fixed-budget consistency for dynamic budget expansion."
         ),
         target_kv_precision="7L Full Sparse Mixed (Sink-128+Rec-256 BF16 + CR64 Batch-AdaK 16K<->32K INT4) / 21L SWA FP8",
         max_spec_width=7,
