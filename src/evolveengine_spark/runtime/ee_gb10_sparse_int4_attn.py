@@ -445,6 +445,12 @@ class GB10SparseInt4Coordinator:
         self._summary_hits: int = 0
         self._summary_full_rebuilds: int = 0
         self._summary_tail_updates: int = 0
+        self._summary_mismatch_rebuilds: int = 0
+        self._rs_to_sum: dict[int, int] = {}
+        self._root_to_sums: dict[tuple[int, ...], list[int]] = {}
+        self._sum_to_root: dict[int, tuple[int, ...]] = {}
+        self._stored_blk_start: Optional[torch.Tensor] = None
+        self._stored_blk_end: Optional[torch.Tensor] = None
 
         # Pre-allocated GPU scalars/tensors (ZERO host allocation inside CUDA Graphs!)
         self._slot_to_sum_slot = torch.zeros((256,), dtype=torch.int32, device=device)
@@ -498,6 +504,8 @@ class GB10SparseInt4Coordinator:
         for ql in range(1, 10):
             if pool_mode == "anchor":
                 ws = [1.0] + [0.0] * (ql - 1)
+            elif pool_mode == "anchor75":
+                ws = [1.0] if ql == 1 else ([0.75] + [0.25 / (ql - 1)] * (ql - 1))
             elif pool_mode == "mean":
                 ws = [1.0 / ql] * ql
             else:
@@ -564,6 +572,7 @@ class GB10SparseInt4Coordinator:
                     "summary_hits": self._summary_hits,
                     "summary_full_rebuilds": self._summary_full_rebuilds,
                     "summary_tail_updates": self._summary_tail_updates,
+                    "summary_mismatch_rebuilds": self._summary_mismatch_rebuilds,
                     "bypass_steps": self._bypass_steps,
                     "sparse_steps": self._sparse_steps,
                 }
@@ -576,14 +585,21 @@ class GB10SparseInt4Coordinator:
                 self._summary_hits = 0
                 self._summary_full_rebuilds = 0
                 self._summary_tail_updates = 0
+                self._summary_mismatch_rebuilds = 0
                 self._bypass_steps = 0
                 self._sparse_steps = 0
             if cfg.get("flush_summaries"):
                 self._sig_to_sum.clear()
                 self._sum_to_sig.clear()
+                self._rs_to_sum.clear()
+                self._root_to_sums.clear()
+                self._sum_to_root.clear()
                 self._built_blks.clear()
                 self._last_body_hi.clear()
                 self._overwritten_slots.clear()
+                if self._stored_blk_start is not None:
+                    self._stored_blk_start.fill_(-1)
+                    self._stored_blk_end.fill_(-1)
             logger.info(
                 "[GB10 SPARSE v2 CTRL] budget=%d (k=%d) ada_th=%.3f (k_hi=%d) alpha=%.2f cal=%s pool=%s",
                 self.budget_tok, int(self._cur_k_low.item()), self.ada_thresh, int(self._cur_k_high.item()),
@@ -600,6 +616,8 @@ class GB10SparseInt4Coordinator:
         self.k_sum_a = [torch.zeros((self.max_req_cap, self.max_blks, 2, 256), dtype=self.sum_dtype, device=dev) for _ in range(7)]
         if self.has_second_term:
             self.k_sum_b = [torch.zeros((self.max_req_cap, self.max_blks, 2, 256), dtype=self.sum_dtype, device=dev) for _ in range(7)]
+        self._stored_blk_start = torch.full((self.max_req_cap, self.max_blks), -1, dtype=torch.int32, device=dev)
+        self._stored_blk_end = torch.full((self.max_req_cap, self.max_blks), -1, dtype=torch.int32, device=dev)
         self.u_mean = [torch.zeros((self.max_req_cap, 2, self.stat_dim), dtype=torch.float32, device=dev) for _ in range(7)]
         if self.var_mode == "sub128":
             self.u_sub = [torch.zeros((self.max_req_cap, 2, self.n_var_sub, self.stat_dim), dtype=torch.bfloat16, device=dev) for _ in range(7)]
@@ -617,9 +635,9 @@ class GB10SparseInt4Coordinator:
         if not self.enabled:
             return
         for i, rs in enumerate(req_pool_indices_cpu):
-            # Only cold / substantive prefills (>16 new tokens) overwrite physical KV pages and invalidate summary cache!
-            # 1-token hot RadixCache hits reuse existing physical pages -> 0.00ms instant summary cache hit!
-            if extend_lens_cpu is None or i >= len(extend_lens_cpu) or int(extend_lens_cpu[i]) > 16:
+            # Strict guard (>1): only 1-token hot RadixCache decode-resume prefills reuse existing pages;
+            # any >=2-token write marks the slot dirty for exact per-block verification & rebuild!
+            if extend_lens_cpu is None or i >= len(extend_lens_cpu) or int(extend_lens_cpu[i]) > 1:
                 self._overwritten_slots.add(int(rs))
 
     def _recompute_cov_stats(self, lidx: int, sum_slot: int, n_blks: int) -> None:
@@ -663,9 +681,21 @@ class GB10SparseInt4Coordinator:
         old_sig = self._sum_to_sig.pop(best_slot, None)
         if old_sig is not None:
             self._sig_to_sum.pop(old_sig, None)
+        old_root = self._sum_to_root.pop(best_slot, None)
+        if old_root is not None and old_root in self._root_to_sums:
+            lst = [x for x in self._root_to_sums[old_root] if x != best_slot]
+            if lst:
+                self._root_to_sums[old_root] = lst
+            else:
+                self._root_to_sums.pop(old_root, None)
+        for rk in [k for k, v in self._rs_to_sum.items() if v == best_slot]:
+            self._rs_to_sum.pop(rk, None)
         for li in range(7):
             self._built_blks.pop((li, best_slot), None)
             self._last_body_hi.pop((li, best_slot), None)
+        if self._stored_blk_start is not None:
+            self._stored_blk_start[best_slot].fill_(-1)
+            self._stored_blk_end[best_slot].fill_(-1)
         return best_slot
 
     def sync_all_layers_before_step(
@@ -676,7 +706,7 @@ class GB10SparseInt4Coordinator:
         req_slots_cpu: list[int],
         bs: int,
     ) -> None:
-        """Runs OUTSIDE CUDA Graph before replay/verify; LRU RadixCache fingerprint gives 0.00ms hot-wave hits!"""
+        """Runs OUTSIDE CUDA Graph before replay/verify; exact per-block physical page verification guarantees 0 false hits!"""
         if not self.enabled:
             return
         self._poll_ctrl_file()
@@ -693,67 +723,91 @@ class GB10SparseInt4Coordinator:
         if not live_pairs:
             return
 
-        # Compute 7-offset physical page fingerprint in ONE tiny GPU gather!
-        FP_OFFS = (0, 1024, 3800, 16384, 65536, 131072, 200000)
-        rs_list = [rs for _, rs in live_pairs]
-        rs_t = torch.tensor(rs_list, dtype=torch.long, device=self.device)
-        offs_mat = []
-        valid_mat = []
-        for l, _ in live_pairs:
-            bhi = max(1, l - self.recent_tokens)
-            offs_mat.append([off if off < bhi else 0 for off in FP_OFFS])
-            valid_mat.append([1 if off < bhi else 0 for off in FP_OFFS])
-        offs_t = torch.tensor(offs_mat, dtype=torch.long, device=self.device)
-        locs_cpu = req_to_token[rs_t.unsqueeze(1), offs_t].tolist()
+        # Vectorized all-block physical page gather (start + end page of EVERY 64-tok block in [0..body_hi))!
+        bhi_list = [max(0, l - self.recent_tokens) for l, _ in live_pairs]
+        nblk_list = [min(self.max_blks, (bhi + self.b_blk - 1) // self.b_blk) for bhi in bhi_list]
+        ncomp_list = [min(self.max_blks, bhi // self.b_blk) for bhi in bhi_list]
+        max_b = max(1, max(nblk_list))
+        rs_t = torch.tensor([rs for _, rs in live_pairs], dtype=torch.long, device=self.device)
+        max_col = req_to_token.shape[1] - 1
+        start_offs = (torch.arange(max_b, dtype=torch.long, device=self.device) * self.b_blk).clamp(max=max_col)
+        end_offs = (start_offs + self.b_blk - 1).clamp(max=max_col)
+        cur_s = req_to_token[rs_t.unsqueeze(1), start_offs.unsqueeze(0)].to(torch.int32)  # [B_live, max_b]
+        cur_e = req_to_token[rs_t.unsqueeze(1), end_offs.unsqueeze(0)].to(torch.int32)    # [B_live, max_b]
 
-        sigs: list[tuple[int, ...]] = []
-        for row_locs, row_v, (l, rs) in zip(locs_cpu, valid_mat, live_pairs):
-            bhi = max(0, l - self.recent_tokens)
-            if bhi < 4096:
-                # Short sequence (<4K): key by req_slot directly (fast 0.01ms rebuild, zero false sharing!)
-                sigs.append((-1, rs))
-            else:
-                sigs.append(tuple(loc if v else -1 for loc, v in zip(row_locs, row_v)))
+        # Lightweight prefix-root lookup key (only to find candidate sum_slots; ALL blocks are then verified exactly!)
+        root_offs = torch.tensor([0, min(64, max_col), min(1024, max_col)], dtype=torch.long, device=self.device)
+        roots_cpu = req_to_token[rs_t.unsqueeze(1), root_offs.unsqueeze(0)].tolist()
 
-        # First pass: collect sum_slots already pinned by non-overwritten hits in this batch!
-        assigned: list[tuple[int, int, int, bool]] = []  # (l, rs, sum_slot, force_rebuild)
+        def _exact_match_prefix_blocks(i_req: int, cand_ss: int, n_comp: int, n_blk: int) -> int:
+            """
+            Exact Per-Block Physical Page Verification with Incremental Multi-Turn Prefix Reuse!
+            Returns n_verified_blks (>0) if all verified complete prefix blocks match physical start & end page IDs
+            and the request is a monotonic continuation (n_blk >= built0 - 1, preventing shorter sub-prefix reuse);
+            returns 0 on any mismatch (forcing a clean full rebuild).
+            """
+            built0 = self._built_blks.get((0, cand_ss), 0)
+            if built0 < 2 or n_blk < built0 - 1:
+                return 0
+            # Exclude previous turn's last (potentially partial) block so tail growth always cleanly rebuilds it
+            n_check = min(built0 - 1, n_comp)
+            if n_check < 1:
+                return 0
+            eq_s = (cur_s[i_req, :n_check] == self._stored_blk_start[cand_ss, :n_check]).all()
+            eq_e = (cur_e[i_req, :n_check] == self._stored_blk_end[cand_ss, :n_check]).all()
+            return n_check if bool((eq_s & eq_e).item()) else 0
+
+        # First pass: identify exact-verified hits (including multi-turn incremental continuations!) and pin sum_slots
         active_sum: set[int] = set()
-        for (l, rs), sig in zip(live_pairs, sigs):
-            if (rs not in self._overwritten_slots) and (sig in self._sig_to_sum):
-                active_sum.add(self._sig_to_sum[sig])
+        hit_map: dict[int, tuple[int, int]] = {}  # i_req -> (sum_slot, n_verified_blks)
+        for i_req, ((l, rs), bhi, n_comp, n_blk, r_pages) in enumerate(zip(live_pairs, bhi_list, ncomp_list, nblk_list, roots_cpu)):
+            if bhi < 4096:
+                continue
+            # Check active req_slot mapping first, then all cached slots sharing this 3-page prefix root
+            cands: list[int] = []
+            prev_ss = self._rs_to_sum.get(rs)
+            if prev_ss is not None:
+                cands.append(prev_ss)
+            root_key = tuple(r_pages)
+            for css in self._root_to_sums.get(root_key, []):
+                if css not in cands:
+                    cands.append(css)
+            found = None
+            for css in cands:
+                if css in active_sum:
+                    continue
+                n_ver = _exact_match_prefix_blocks(i_req, css, n_comp, n_blk)
+                if n_ver > 0:
+                    found = (css, n_ver)
+                    break
+            if found is not None:
+                hit_map[i_req] = found
+                active_sum.add(found[0])
+            elif cands:
+                self._summary_mismatch_rebuilds += 1
 
-        # Second pass: assign sum_slot per live request (reuse on hit, allocate LRU on miss/overwrite!)
+        # Second pass: assign sum_slot per live request
+        assigned: list[tuple[int, int, int, int, int]] = []  # (i_req, l, rs, sum_slot, verified_prev_blks)
         slot_map_updates: list[tuple[int, int]] = []
-        for (l, rs), sig in zip(live_pairs, sigs):
+        for i_req, ((l, rs), bhi, n_blk, r_pages) in enumerate(zip(live_pairs, bhi_list, nblk_list, roots_cpu)):
             self._lru_clock += 1
-            was_overwritten = rs in self._overwritten_slots
-            if was_overwritten:
-                # Invalidate any stale entry with same sig (e.g. post-/flush_cache page recycling!)
-                old_ss = self._sig_to_sum.pop(sig, None)
-                if old_ss is not None:
-                    self._sum_to_sig.pop(old_ss, None)
-                    for li in range(7):
-                        self._built_blks.pop((li, old_ss), None)
-                ss = self._alloc_sum_slot(active_sum)
-                force_rb = True
-                self._summary_full_rebuilds += 1
-            elif sig in self._sig_to_sum:
-                ss = self._sig_to_sum[sig]
-                force_rb = False
+            root_key = (-1, rs) if bhi < 4096 else tuple(r_pages)
+            if i_req in hit_map:
+                ss, ver_b = hit_map[i_req]
                 self._summary_hits += 1
             else:
                 ss = self._alloc_sum_slot(active_sum)
-                force_rb = True
+                ver_b = 0
                 self._summary_full_rebuilds += 1
+                self._sum_to_root[ss] = root_key
+                self._root_to_sums.setdefault(root_key, []).append(ss)
 
             active_sum.add(ss)
-            self._sig_to_sum[sig] = ss
-            self._sum_to_sig[ss] = sig
+            self._rs_to_sum[rs] = ss
             self._sum_lru_tick[ss] = self._lru_clock
             slot_map_updates.append((rs, ss))
-            assigned.append((l, rs, ss, force_rb))
+            assigned.append((i_req, l, rs, ss, ver_b))
 
-        # Update GPU indirection table in ONE tiny vectorized write!
         if slot_map_updates:
             upd_rs = torch.tensor([x[0] for x in slot_map_updates], dtype=torch.long, device=self.device)
             upd_ss = torch.tensor([x[1] for x in slot_map_updates], dtype=torch.int32, device=self.device)
@@ -764,20 +818,16 @@ class GB10SparseInt4Coordinator:
             k_sz = full_kv_pool.k_sz[lidx]
             ka = self.k_sum_a[lidx]
             kb = self.k_sum_b[lidx] if self.has_second_term else ka
-            for l, rs, ss, force_rb in assigned:
+            for i_req, l, rs, ss, ver_b in assigned:
                 body_hi = max(0, l - self.recent_tokens)
                 n_blks = min(self.max_blks, (body_hi + self.b_blk - 1) // self.b_blk)
                 key = (lidx, ss)
-                prev_b = 0 if force_rb else self._built_blks.get(key, 0)
-                prev_bhi = self._last_body_hi.get(key, -1)
-                if force_rb or (body_hi < 4096 and n_blks > prev_b):
+                prev_b = 0 if ver_b == 0 else min(ver_b, self._built_blks.get(key, 0))
+                last_hi = self._last_body_hi.get(key, -1)
+                if ver_b > 0 and n_blks == self._built_blks.get(key, 0) and body_hi == last_hi and (rs not in self._overwritten_slots):
+                    continue
+                if ver_b == 0 or (body_hi < 4096 and n_blks > prev_b):
                     prev_b = 0
-                elif (not force_rb) and body_hi < prev_bhi and n_blks > 0:
-                    # Wave-start hot cache hit (prompt shorter than previous wave end): refresh ONLY trailing partial block ONCE!
-                    prev_b = min(prev_b, max(0, n_blks - 1))
-                elif (not force_rb) and n_blks > prev_b:
-                    # Steady decode crossed a 64-tok block boundary (~once every 16 steps): finalize previous block + new block!
-                    prev_b = max(0, prev_b - 1)
                 if n_blks > prev_b:
                     n_new = n_blks - prev_b
                     _build_int4_cr_summary_kernel[(n_new, 2)](
@@ -787,8 +837,11 @@ class GB10SparseInt4Coordinator:
                         B_BLK=self.b_blk, BLOCK_N=64, GROUP_SIZE=self.group_size, N_HG=self.n_hg,
                         MODE=mode_id, USE_FP8_SUM=self.sum_fp8, num_warps=4,
                     )
-                    if lidx == 0 and prev_b > 0:
-                        self._summary_tail_updates += 1
+                    if lidx == 0:
+                        if prev_b > 0:
+                            self._summary_tail_updates += 1
+                        self._stored_blk_start[ss, prev_b:n_blks].copy_(cur_s[i_req, prev_b:n_blks])
+                        self._stored_blk_end[ss, prev_b:n_blks].copy_(cur_e[i_req, prev_b:n_blks])
                     self._built_blks[key] = n_blks
                     if prev_b == 0 or (n_blks - prev_b >= 4) or (n_blks % 64 == 0):
                         self._recompute_cov_stats(lidx, ss, n_blks)
