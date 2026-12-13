@@ -95,7 +95,14 @@ bash deploy/run_sparse_cr64_mean_22k.sh
 
 ---
 
-## 4. Paper Artifact-to-Result Mapping
+## 4. Paper Figures, LaTeX Build, & Artifact-to-Result Mapping
+
+Regenerate all paper figures directly from the sanitized JSONs in `results/` and recompile [`paper/manuscript.pdf`](paper/manuscript.pdf):
+
+```bash
+python paper/scripts/generate_figures.py
+(cd paper && pdflatex manuscript.tex && bibtex manuscript && pdflatex manuscript.tex && pdflatex manuscript.tex)
+```
 
 Every raw sanitized JSON artifact backing the paper's tables and figures is archived in [`results/`](results/README.md) with full SHA-256 bank provenance and per-seed breakdowns:
 - **Table 1 / Fig. 4**: `results/gb10_b9_s1_2x3_ablation_and_far.json`, `results/gb10_b10_s3_dense_eos_and_3seed_slo.json`

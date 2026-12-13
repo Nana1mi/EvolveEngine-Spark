@@ -1,0 +1,1728 @@
+{
+  "entry_id": "B8_CROSS_MODEL_QWEN25_3B_AND_STRONG_BASELINES_208",
+  "node": "gb10-node",
+  "started_at": "2026-12-11 10:01:05",
+  "architecture": {
+    "target": "Qwen/Qwen2.5-3B-Instruct",
+    "draft": "Qwen/Qwen2.5-0.5B-Instruct",
+    "num_layers": 36,
+    "all_full_attention": true,
+    "num_q_heads": 16,
+    "num_kv_heads": 2,
+    "gqa_ratio": 8,
+    "head_dim": 128,
+    "kv_dtype": "bfloat16",
+    "vocab_size": 151936
+  },
+  "part0_dense_parity_check": {
+    "rel_l2": 0.011703,
+    "max_abs": 0.2395,
+    "tv_mean": 0.00522,
+    "top1": 1.0
+  },
+  "part1_union_blowup_qwen25_7b": {
+    "mean_q_union_x": 1.528,
+    "mean_gqa7_q0_union_x": 1.854,
+    "mean_joint_q7_gqa7_union_x": 2.58,
+    "max_layer_joint_union_x": 4.319,
+    "by_prompt": [
+      {
+        "prompt": "32k_w4_0",
+        "L": 32768,
+        "q_union_x": 1.667,
+        "gqa_q0_union_x": 2.048,
+        "joint_q_gqa_union_x": 2.955,
+        "joint_max_layer_x": 3.647
+      },
+      {
+        "prompt": "32k_w4_1",
+        "L": 32768,
+        "q_union_x": 1.412,
+        "gqa_q0_union_x": 1.801,
+        "joint_q_gqa_union_x": 2.411,
+        "joint_max_layer_x": 3.569
+      },
+      {
+        "prompt": "32k_lbv2_0",
+        "L": 32768,
+        "q_union_x": 1.781,
+        "gqa_q0_union_x": 2.297,
+        "joint_q_gqa_union_x": 3.614,
+        "joint_max_layer_x": 4.319
+      },
+      {
+        "prompt": "32k_zh_0",
+        "L": 7318,
+        "q_union_x": 1.358,
+        "gqa_q0_union_x": 1.446,
+        "joint_q_gqa_union_x": 1.682,
+        "joint_max_layer_x": 1.784
+      },
+      {
+        "prompt": "32k_needle",
+        "L": 32763,
+        "q_union_x": 1.611,
+        "gqa_q0_union_x": 2.119,
+        "joint_q_gqa_union_x": 2.991,
+        "joint_max_layer_x": 3.793
+      },
+      {
+        "prompt": "64k_w4_2",
+        "L": 58411,
+        "q_union_x": 1.623,
+        "gqa_q0_union_x": 2.004,
+        "joint_q_gqa_union_x": 2.973,
+        "joint_max_layer_x": 3.787
+      },
+      {
+        "prompt": "64k_lbv2_1",
+        "L": 65536,
+        "q_union_x": 1.667,
+        "gqa_q0_union_x": 2.062,
+        "joint_q_gqa_union_x": 3.013,
+        "joint_max_layer_x": 3.898
+      },
+      {
+        "prompt": "64k_lbv2_2",
+        "L": 23829,
+        "q_union_x": 1.488,
+        "gqa_q0_union_x": 1.688,
+        "joint_q_gqa_union_x": 2.188,
+        "joint_max_layer_x": 2.582
+      },
+      {
+        "prompt": "64k_zh_1",
+        "L": 8291,
+        "q_union_x": 1.005,
+        "gqa_q0_union_x": 1.007,
+        "joint_q_gqa_union_x": 1.007,
+        "joint_max_layer_x": 1.008
+      },
+      {
+        "prompt": "64k_needle",
+        "L": 65531,
+        "q_union_x": 1.668,
+        "gqa_q0_union_x": 2.065,
+        "joint_q_gqa_union_x": 2.964,
+        "joint_max_layer_x": 3.668
+      }
+    ]
+  },
+  "part2_fidelity_152k_vocab": {
+    "aggregate": {
+      "streamingllm": {
+        "tv_mean": 0.12841,
+        "tv_max_prompt": 0.68373,
+        "top1_pct": 85.71,
+        "e_commit_ratio": 1.0769
+      },
+      "meank_cos_anchor": {
+        "tv_mean": 0.07604,
+        "tv_max_prompt": 0.39459,
+        "top1_pct": 87.14,
+        "e_commit_ratio": 0.9921
+      },
+      "meank_z_mean": {
+        "tv_mean": 0.09478,
+        "tv_max_prompt": 0.68503,
+        "top1_pct": 88.57,
+        "e_commit_ratio": 1.0234
+      },
+      "quest_cos_anchor": {
+        "tv_mean": 0.04775,
+        "tv_max_prompt": 0.16236,
+        "top1_pct": 92.86,
+        "e_commit_ratio": 1.0052
+      },
+      "quest_z_mean": {
+        "tv_mean": 0.04471,
+        "tv_max_prompt": 0.15732,
+        "top1_pct": 91.43,
+        "e_commit_ratio": 0.9917
+      },
+      "cr64_z_anchor": {
+        "tv_mean": 0.07194,
+        "tv_max_prompt": 0.42137,
+        "top1_pct": 91.43,
+        "e_commit_ratio": 1.0284
+      },
+      "cr64_z_mean": {
+        "tv_mean": 0.07553,
+        "tv_max_prompt": 0.41919,
+        "top1_pct": 90.0,
+        "e_commit_ratio": 0.9916
+      },
+      "cr64_z_surv": {
+        "tv_mean": 0.07477,
+        "tv_max_prompt": 0.3782,
+        "top1_pct": 90.0,
+        "e_commit_ratio": 1.0103
+      }
+    },
+    "rows": [
+      {
+        "prompt": "32k_w4_0",
+        "L": 32768,
+        "budget_tok": 4096,
+        "sparsity_pct": 87.5,
+        "methods": {
+          "streamingllm": {
+            "tv_mean": 0.009748770855367184,
+            "tv_max_slot": 0.04504955932497978,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.943569940887698,
+            "e_commit_sparse": 4.702647658991895,
+            "e_commit_ratio": 0.9512655257685013
+          },
+          "meank_cos_anchor": {
+            "tv_mean": 0.008229520171880722,
+            "tv_max_slot": 0.04384233057498932,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.943569940887698,
+            "e_commit_sparse": 4.688344669497983,
+            "e_commit_ratio": 0.9483722746028582
+          },
+          "meank_z_mean": {
+            "tv_mean": 0.0035375109873712063,
+            "tv_max_slot": 0.013438062742352486,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.943569940887698,
+            "e_commit_sparse": 4.918567823089724,
+            "e_commit_ratio": 0.9949424974063411
+          },
+          "quest_cos_anchor": {
+            "tv_mean": 0.0034789354540407658,
+            "tv_max_slot": 0.013579950667917728,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.943569940887698,
+            "e_commit_sparse": 4.927605085677346,
+            "e_commit_ratio": 0.9967705817048712
+          },
+          "quest_z_mean": {
+            "tv_mean": 0.007820971310138702,
+            "tv_max_slot": 0.040262192487716675,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.943569940887698,
+            "e_commit_sparse": 5.166139038449277,
+            "e_commit_ratio": 1.0450219376327088
+          },
+          "cr64_z_anchor": {
+            "tv_mean": 0.007738716900348663,
+            "tv_max_slot": 0.04023677855730057,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.943569940887698,
+            "e_commit_sparse": 5.168999736471877,
+            "e_commit_ratio": 1.0456006081191802
+          },
+          "cr64_z_mean": {
+            "tv_mean": 0.0028251318726688623,
+            "tv_max_slot": 0.008344832807779312,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.943569940887698,
+            "e_commit_sparse": 4.9177084215749165,
+            "e_commit_ratio": 0.9947686551172497
+          },
+          "cr64_z_surv": {
+            "tv_mean": 0.007389933802187443,
+            "tv_max_slot": 0.039588574320077896,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.943569940887698,
+            "e_commit_sparse": 5.153588669627308,
+            "e_commit_ratio": 1.0424832117783083
+          }
+        }
+      },
+      {
+        "prompt": "32k_w4_1",
+        "L": 32768,
+        "budget_tok": 4096,
+        "sparsity_pct": 87.5,
+        "methods": {
+          "streamingllm": {
+            "tv_mean": 0.08365314453840256,
+            "tv_max_slot": 0.22008520364761353,
+            "top1_rate": 0.7142857313156128,
+            "e_commit_dense": 1.0004659491914483,
+            "e_commit_sparse": 1.001073126802441,
+            "e_commit_ratio": 1.000606894828838
+          },
+          "meank_cos_anchor": {
+            "tv_mean": 0.04710327833890915,
+            "tv_max_slot": 0.1335148811340332,
+            "top1_rate": 0.7142857313156128,
+            "e_commit_dense": 1.0004659491914483,
+            "e_commit_sparse": 1.0009807650101286,
+            "e_commit_ratio": 1.0005145760523848
+          },
+          "meank_z_mean": {
+            "tv_mean": 0.04396771639585495,
+            "tv_max_slot": 0.13320329785346985,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 1.0004659491914483,
+            "e_commit_sparse": 1.000815770058776,
+            "e_commit_ratio": 1.0003496579444913
+          },
+          "quest_cos_anchor": {
+            "tv_mean": 0.07740326970815659,
+            "tv_max_slot": 0.1765076220035553,
+            "top1_rate": 0.5714285969734192,
+            "e_commit_dense": 1.0004659491914483,
+            "e_commit_sparse": 1.0010442837407807,
+            "e_commit_ratio": 1.0005780652003198
+          },
+          "quest_z_mean": {
+            "tv_mean": 0.05508428066968918,
+            "tv_max_slot": 0.17662785947322845,
+            "top1_rate": 0.5714285969734192,
+            "e_commit_dense": 1.0004659491914483,
+            "e_commit_sparse": 1.0009528975566808,
+            "e_commit_ratio": 1.000486721577707
+          },
+          "cr64_z_anchor": {
+            "tv_mean": 0.05215747281908989,
+            "tv_max_slot": 0.13291174173355103,
+            "top1_rate": 0.7142857313156128,
+            "e_commit_dense": 1.0004659491914483,
+            "e_commit_sparse": 1.000582625087718,
+            "e_commit_ratio": 1.0001166215565496
+          },
+          "cr64_z_mean": {
+            "tv_mean": 0.034013669937849045,
+            "tv_max_slot": 0.0887247771024704,
+            "top1_rate": 0.7142857313156128,
+            "e_commit_dense": 1.0004659491914483,
+            "e_commit_sparse": 1.0010186334984044,
+            "e_commit_ratio": 1.0005524269040869
+          },
+          "cr64_z_surv": {
+            "tv_mean": 0.04633269086480141,
+            "tv_max_slot": 0.13287441432476044,
+            "top1_rate": 0.7142857313156128,
+            "e_commit_dense": 1.0004659491914483,
+            "e_commit_sparse": 1.0007698002917205,
+            "e_commit_ratio": 1.0003037095870357
+          }
+        }
+      },
+      {
+        "prompt": "32k_lbv2_0",
+        "L": 32768,
+        "budget_tok": 4096,
+        "sparsity_pct": 87.5,
+        "methods": {
+          "streamingllm": {
+            "tv_mean": 0.03996535763144493,
+            "tv_max_slot": 0.09423525631427765,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.352930803076486,
+            "e_commit_sparse": 4.468548220573241,
+            "e_commit_ratio": 1.0265608213700619
+          },
+          "meank_cos_anchor": {
+            "tv_mean": 0.023068157956004143,
+            "tv_max_slot": 0.057014524936676025,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.352930803076486,
+            "e_commit_sparse": 4.4087061137727375,
+            "e_commit_ratio": 1.012813277586869
+          },
+          "meank_z_mean": {
+            "tv_mean": 0.02770053595304489,
+            "tv_max_slot": 0.07354386895895004,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.352930803076486,
+            "e_commit_sparse": 4.46377275374302,
+            "e_commit_ratio": 1.0254637520514214
+          },
+          "quest_cos_anchor": {
+            "tv_mean": 0.05000225827097893,
+            "tv_max_slot": 0.1604953408241272,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.352930803076486,
+            "e_commit_sparse": 4.1592978194483115,
+            "e_commit_ratio": 0.9555166409970676
+          },
+          "quest_z_mean": {
+            "tv_mean": 0.020243598148226738,
+            "tv_max_slot": 0.06086440756917,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.352930803076486,
+            "e_commit_sparse": 4.344562846429438,
+            "e_commit_ratio": 0.9980776269999208
+          },
+          "cr64_z_anchor": {
+            "tv_mean": 0.025385577231645584,
+            "tv_max_slot": 0.07840506732463837,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.352930803076486,
+            "e_commit_sparse": 4.386823257937193,
+            "e_commit_ratio": 1.0077861230499583
+          },
+          "cr64_z_mean": {
+            "tv_mean": 0.022360019385814667,
+            "tv_max_slot": 0.0752129927277565,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.352930803076486,
+            "e_commit_sparse": 4.347577964784533,
+            "e_commit_ratio": 0.9987702909754115
+          },
+          "cr64_z_surv": {
+            "tv_mean": 0.028900031000375748,
+            "tv_max_slot": 0.08299846947193146,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.352930803076486,
+            "e_commit_sparse": 4.338411856560787,
+            "e_commit_ratio": 0.9966645583923739
+          }
+        }
+      },
+      {
+        "prompt": "32k_zh_0",
+        "L": 7318,
+        "budget_tok": 4096,
+        "sparsity_pct": 44.03,
+        "methods": {
+          "streamingllm": {
+            "tv_mean": 0.0630296841263771,
+            "tv_max_slot": 0.232749342918396,
+            "top1_rate": 1.0,
+            "e_commit_dense": 1.9999956032804542,
+            "e_commit_sparse": 2.0000006603675784,
+            "e_commit_ratio": 1.0000025285491208
+          },
+          "meank_cos_anchor": {
+            "tv_mean": 0.11460105329751968,
+            "tv_max_slot": 0.7155135273933411,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 1.9999956032804542,
+            "e_commit_sparse": 1.9999992236172446,
+            "e_commit_ratio": 1.0000018101723747
+          },
+          "meank_z_mean": {
+            "tv_mean": 0.02724328078329563,
+            "tv_max_slot": 0.10435599088668823,
+            "top1_rate": 1.0,
+            "e_commit_dense": 1.9999956032804542,
+            "e_commit_sparse": 2.000000195446334,
+            "e_commit_ratio": 1.0000022960879873
+          },
+          "quest_cos_anchor": {
+            "tv_mean": 0.16236011683940887,
+            "tv_max_slot": 0.8552563786506653,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 1.9999956032804542,
+            "e_commit_sparse": 1.9999976557506935,
+            "e_commit_ratio": 1.0000010262373757
+          },
+          "quest_z_mean": {
+            "tv_mean": 0.09069729596376419,
+            "tv_max_slot": 0.48664310574531555,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 1.9999956032804542,
+            "e_commit_sparse": 2.000000280764617,
+            "e_commit_ratio": 1.0000023387472228
+          },
+          "cr64_z_anchor": {
+            "tv_mean": 0.0661148875951767,
+            "tv_max_slot": 0.3436283767223358,
+            "top1_rate": 1.0,
+            "e_commit_dense": 1.9999956032804542,
+            "e_commit_sparse": 1.9999976540011677,
+            "e_commit_ratio": 1.0000010253626108
+          },
+          "cr64_z_mean": {
+            "tv_mean": 0.0639965683221817,
+            "tv_max_slot": 0.32460474967956543,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 1.9999956032804542,
+            "e_commit_sparse": 1.9999960005906583,
+            "e_commit_ratio": 1.0000001986555387
+          },
+          "cr64_z_surv": {
+            "tv_mean": 0.035321518778800964,
+            "tv_max_slot": 0.14391839504241943,
+            "top1_rate": 1.0,
+            "e_commit_dense": 1.9999956032804542,
+            "e_commit_sparse": 1.9999970030571073,
+            "e_commit_ratio": 1.0000006998898652
+          }
+        }
+      },
+      {
+        "prompt": "32k_needle",
+        "L": 32763,
+        "budget_tok": 4096,
+        "sparsity_pct": 87.5,
+        "methods": {
+          "streamingllm": {
+            "tv_mean": 0.3212994337081909,
+            "tv_max_slot": 0.999998927116394,
+            "top1_rate": 0.7142857313156128,
+            "e_commit_dense": 1.0000000000000941,
+            "e_commit_sparse": 1.0151200521400794,
+            "e_commit_ratio": 1.015120052139984
+          },
+          "meank_cos_anchor": {
+            "tv_mean": 0.12187938392162323,
+            "tv_max_slot": 0.7759842872619629,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 1.0000000000000941,
+            "e_commit_sparse": 1.0000000000000189,
+            "e_commit_ratio": 0.9999999999999247
+          },
+          "meank_z_mean": {
+            "tv_mean": 0.09857536852359772,
+            "tv_max_slot": 0.5121815204620361,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 1.0000000000000941,
+            "e_commit_sparse": 1.000000000000055,
+            "e_commit_ratio": 0.9999999999999609
+          },
+          "quest_cos_anchor": {
+            "tv_mean": 0.02732144296169281,
+            "tv_max_slot": 0.16466327011585236,
+            "top1_rate": 1.0,
+            "e_commit_dense": 1.0000000000000941,
+            "e_commit_sparse": 1.0000000000000462,
+            "e_commit_ratio": 0.999999999999952
+          },
+          "quest_z_mean": {
+            "tv_mean": 0.0693671926856041,
+            "tv_max_slot": 0.2549314796924591,
+            "top1_rate": 1.0,
+            "e_commit_dense": 1.0000000000000941,
+            "e_commit_sparse": 1.0000000000000504,
+            "e_commit_ratio": 0.9999999999999563
+          },
+          "cr64_z_anchor": {
+            "tv_mean": 0.06935923546552658,
+            "tv_max_slot": 0.2997996211051941,
+            "top1_rate": 1.0,
+            "e_commit_dense": 1.0000000000000941,
+            "e_commit_sparse": 1.0000000000000422,
+            "e_commit_ratio": 0.999999999999948
+          },
+          "cr64_z_mean": {
+            "tv_mean": 0.12601232528686523,
+            "tv_max_slot": 0.5102810263633728,
+            "top1_rate": 1.0,
+            "e_commit_dense": 1.0000000000000941,
+            "e_commit_sparse": 1.000000000000055,
+            "e_commit_ratio": 0.9999999999999609
+          },
+          "cr64_z_surv": {
+            "tv_mean": 0.17581364512443542,
+            "tv_max_slot": 0.8812234401702881,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 1.0000000000000941,
+            "e_commit_sparse": 1.0000000000000462,
+            "e_commit_ratio": 0.999999999999952
+          }
+        }
+      },
+      {
+        "prompt": "64k_w4_2",
+        "L": 58411,
+        "budget_tok": 8192,
+        "sparsity_pct": 85.98,
+        "methods": {
+          "streamingllm": {
+            "tv_mean": 0.023920869454741478,
+            "tv_max_slot": 0.10213766992092133,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.277778435306046,
+            "e_commit_sparse": 4.182677255256998,
+            "e_commit_ratio": 0.9777685587303578
+          },
+          "meank_cos_anchor": {
+            "tv_mean": 0.020569682121276855,
+            "tv_max_slot": 0.07069183886051178,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 4.277778435306046,
+            "e_commit_sparse": 4.194419167451798,
+            "e_commit_ratio": 0.980513420899443
+          },
+          "meank_z_mean": {
+            "tv_mean": 0.015251582488417625,
+            "tv_max_slot": 0.043826211243867874,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.277778435306046,
+            "e_commit_sparse": 4.257657848492806,
+            "e_commit_ratio": 0.9952964869224694
+          },
+          "quest_cos_anchor": {
+            "tv_mean": 0.012351629324257374,
+            "tv_max_slot": 0.06915286183357239,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.277778435306046,
+            "e_commit_sparse": 4.204409176853077,
+            "e_commit_ratio": 0.9828487474135112
+          },
+          "quest_z_mean": {
+            "tv_mean": 0.0101811233907938,
+            "tv_max_slot": 0.04452468082308769,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 4.277778435306046,
+            "e_commit_sparse": 4.302328966561216,
+            "e_commit_ratio": 1.0057390843463387
+          },
+          "cr64_z_anchor": {
+            "tv_mean": 0.007144225761294365,
+            "tv_max_slot": 0.036134280264377594,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.277778435306046,
+            "e_commit_sparse": 4.242422674472623,
+            "e_commit_ratio": 0.991735018218424
+          },
+          "cr64_z_mean": {
+            "tv_mean": 0.014879723079502583,
+            "tv_max_slot": 0.07051131129264832,
+            "top1_rate": 1.0,
+            "e_commit_dense": 4.277778435306046,
+            "e_commit_sparse": 4.2290922865375,
+            "e_commit_ratio": 0.9886188241151712
+          },
+          "cr64_z_surv": {
+            "tv_mean": 0.01275335531681776,
+            "tv_max_slot": 0.044524211436510086,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 4.277778435306046,
+            "e_commit_sparse": 4.2382895253587884,
+            "e_commit_ratio": 0.9907688276649999
+          }
+        }
+      },
+      {
+        "prompt": "64k_lbv2_1",
+        "L": 65536,
+        "budget_tok": 8192,
+        "sparsity_pct": 87.5,
+        "methods": {
+          "streamingllm": {
+            "tv_mean": 0.006798697169870138,
+            "tv_max_slot": 0.016772035509347916,
+            "top1_rate": 1.0,
+            "e_commit_dense": 7.0,
+            "e_commit_sparse": 6.99815884818851,
+            "e_commit_ratio": 0.9997369783126443
+          },
+          "meank_cos_anchor": {
+            "tv_mean": 0.004189115017652512,
+            "tv_max_slot": 0.0139324851334095,
+            "top1_rate": 1.0,
+            "e_commit_dense": 7.0,
+            "e_commit_sparse": 7.0,
+            "e_commit_ratio": 1.0
+          },
+          "meank_z_mean": {
+            "tv_mean": 0.003204511245712638,
+            "tv_max_slot": 0.009656279347836971,
+            "top1_rate": 1.0,
+            "e_commit_dense": 7.0,
+            "e_commit_sparse": 7.0,
+            "e_commit_ratio": 1.0
+          },
+          "quest_cos_anchor": {
+            "tv_mean": 0.004321381449699402,
+            "tv_max_slot": 0.012694724835455418,
+            "top1_rate": 1.0,
+            "e_commit_dense": 7.0,
+            "e_commit_sparse": 6.999992132172821,
+            "e_commit_ratio": 0.9999988760246887
+          },
+          "quest_z_mean": {
+            "tv_mean": 0.003882582765072584,
+            "tv_max_slot": 0.010120606981217861,
+            "top1_rate": 1.0,
+            "e_commit_dense": 7.0,
+            "e_commit_sparse": 6.971732883005522,
+            "e_commit_ratio": 0.9959618404293603
+          },
+          "cr64_z_anchor": {
+            "tv_mean": 0.004596039652824402,
+            "tv_max_slot": 0.013881200924515724,
+            "top1_rate": 1.0,
+            "e_commit_dense": 7.0,
+            "e_commit_sparse": 6.963191241940917,
+            "e_commit_ratio": 0.9947416059915596
+          },
+          "cr64_z_mean": {
+            "tv_mean": 0.0045829396694898605,
+            "tv_max_slot": 0.01397781353443861,
+            "top1_rate": 1.0,
+            "e_commit_dense": 7.0,
+            "e_commit_sparse": 6.989365325547784,
+            "e_commit_ratio": 0.9984807607925406
+          },
+          "cr64_z_surv": {
+            "tv_mean": 0.004145083017647266,
+            "tv_max_slot": 0.012809406965970993,
+            "top1_rate": 1.0,
+            "e_commit_dense": 7.0,
+            "e_commit_sparse": 7.0,
+            "e_commit_ratio": 1.0
+          }
+        }
+      },
+      {
+        "prompt": "64k_lbv2_2",
+        "L": 23829,
+        "budget_tok": 8192,
+        "sparsity_pct": 65.62,
+        "methods": {
+          "streamingllm": {
+            "tv_mean": 0.016133762896060944,
+            "tv_max_slot": 0.04933571070432663,
+            "top1_rate": 1.0,
+            "e_commit_dense": 3.090135279324601,
+            "e_commit_sparse": 2.891380979670263,
+            "e_commit_ratio": 0.9356810360426101
+          },
+          "meank_cos_anchor": {
+            "tv_mean": 0.012771605513989925,
+            "tv_max_slot": 0.045965079218149185,
+            "top1_rate": 1.0,
+            "e_commit_dense": 3.090135279324601,
+            "e_commit_sparse": 3.023669410897193,
+            "e_commit_ratio": 0.9784909518777006
+          },
+          "meank_z_mean": {
+            "tv_mean": 0.00836437288671732,
+            "tv_max_slot": 0.044628486037254333,
+            "top1_rate": 1.0,
+            "e_commit_dense": 3.090135279324601,
+            "e_commit_sparse": 3.022091826825243,
+            "e_commit_ratio": 0.9779804292211344
+          },
+          "quest_cos_anchor": {
+            "tv_mean": 0.012806911021471024,
+            "tv_max_slot": 0.04607336223125458,
+            "top1_rate": 1.0,
+            "e_commit_dense": 3.090135279324601,
+            "e_commit_sparse": 3.023774603991723,
+            "e_commit_ratio": 0.9785249934600332
+          },
+          "quest_z_mean": {
+            "tv_mean": 0.0071027809754014015,
+            "tv_max_slot": 0.04737900197505951,
+            "top1_rate": 1.0,
+            "e_commit_dense": 3.090135279324601,
+            "e_commit_sparse": 3.0253526461841544,
+            "e_commit_ratio": 0.9790356643691646
+          },
+          "cr64_z_anchor": {
+            "tv_mean": 0.028057338669896126,
+            "tv_max_slot": 0.1324727088212967,
+            "top1_rate": 1.0,
+            "e_commit_dense": 3.090135279324601,
+            "e_commit_sparse": 2.8911140596493285,
+            "e_commit_ratio": 0.9355946579404214
+          },
+          "cr64_z_mean": {
+            "tv_mean": 0.02424130216240883,
+            "tv_max_slot": 0.13111364841461182,
+            "top1_rate": 1.0,
+            "e_commit_dense": 3.090135279324601,
+            "e_commit_sparse": 2.8899424304537162,
+            "e_commit_ratio": 0.9352155065150934
+          },
+          "cr64_z_surv": {
+            "tv_mean": 0.02291758917272091,
+            "tv_max_slot": 0.13240577280521393,
+            "top1_rate": 1.0,
+            "e_commit_dense": 3.090135279324601,
+            "e_commit_sparse": 2.8907771392866213,
+            "e_commit_ratio": 0.9354856269976787
+          }
+        }
+      },
+      {
+        "prompt": "64k_zh_1",
+        "L": 8291,
+        "budget_tok": 8192,
+        "sparsity_pct": 1.19,
+        "methods": {
+          "streamingllm": {
+            "tv_mean": 0.035825856029987335,
+            "tv_max_slot": 0.16203758120536804,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 1.659927480406999,
+            "e_commit_sparse": 1.6599272018805022,
+            "e_commit_ratio": 0.9999998322056234
+          },
+          "meank_cos_anchor": {
+            "tv_mean": 0.013385217636823654,
+            "tv_max_slot": 0.05159226804971695,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 1.659927480406999,
+            "e_commit_sparse": 1.6599271613649687,
+            "e_commit_ratio": 0.9999998077976091
+          },
+          "meank_z_mean": {
+            "tv_mean": 0.03493295982480049,
+            "tv_max_slot": 0.14868104457855225,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 1.659927480406999,
+            "e_commit_sparse": 1.8884335726798323,
+            "e_commit_ratio": 1.1376602863498626
+          },
+          "quest_cos_anchor": {
+            "tv_mean": 0.03825995326042175,
+            "tv_max_slot": 0.1363784372806549,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 1.659927480406999,
+            "e_commit_sparse": 1.8884331777661587,
+            "e_commit_ratio": 1.1376600484396657
+          },
+          "quest_z_mean": {
+            "tv_mean": 0.025420842692255974,
+            "tv_max_slot": 0.0906803160905838,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 1.659927480406999,
+            "e_commit_sparse": 1.482543343360475,
+            "e_commit_ratio": 0.8931374176641554
+          },
+          "cr64_z_anchor": {
+            "tv_mean": 0.0374915711581707,
+            "tv_max_slot": 0.11153271794319153,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 1.659927480406999,
+            "e_commit_sparse": 2.1724905208322625,
+            "e_commit_ratio": 1.308786405716705
+          },
+          "cr64_z_mean": {
+            "tv_mean": 0.043151985853910446,
+            "tv_max_slot": 0.16955459117889404,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 1.659927480406999,
+            "e_commit_sparse": 1.6599272276940757,
+            "e_commit_ratio": 0.9999998477566483
+          },
+          "cr64_z_surv": {
+            "tv_mean": 0.0359300896525383,
+            "tv_max_slot": 0.15440580248832703,
+            "top1_rate": 0.8571429252624512,
+            "e_commit_dense": 1.659927480406999,
+            "e_commit_sparse": 1.888433338766209,
+            "e_commit_ratio": 1.1376601454318849
+          }
+        }
+      },
+      {
+        "prompt": "64k_needle",
+        "L": 65531,
+        "budget_tok": 8192,
+        "sparsity_pct": 87.5,
+        "methods": {
+          "streamingllm": {
+            "tv_mean": 0.6837250590324402,
+            "tv_max_slot": 0.9998136162757874,
+            "top1_rate": 0.2857142984867096,
+            "e_commit_dense": 1.0000000032400036,
+            "e_commit_sparse": 1.8624441460669021,
+            "e_commit_ratio": 1.8624441400325764
+          },
+          "meank_cos_anchor": {
+            "tv_mean": 0.39458587765693665,
+            "tv_max_slot": 0.9999945163726807,
+            "top1_rate": 0.5714285969734192,
+            "e_commit_dense": 1.0000000032400036,
+            "e_commit_sparse": 1.0000000394288457,
+            "e_commit_ratio": 1.000000036188842
+          },
+          "meank_z_mean": {
+            "tv_mean": 0.6850345134735107,
+            "tv_max_slot": 0.9999164342880249,
+            "top1_rate": 0.2857142984867096,
+            "e_commit_dense": 1.0000000032400036,
+            "e_commit_sparse": 1.1022840784274215,
+            "e_commit_ratio": 1.1022840748560172
+          },
+          "quest_cos_anchor": {
+            "tv_mean": 0.08920816332101822,
+            "tv_max_slot": 0.2579614818096161,
+            "top1_rate": 1.0,
+            "e_commit_dense": 1.0000000032400036,
+            "e_commit_sparse": 1.000000004629939,
+            "e_commit_ratio": 1.0000000013899355
+          },
+          "quest_z_mean": {
+            "tv_mean": 0.15731924772262573,
+            "tv_max_slot": 0.5798034071922302,
+            "top1_rate": 1.0,
+            "e_commit_dense": 1.0000000032400036,
+            "e_commit_sparse": 1.0000000013267796,
+            "e_commit_ratio": 0.999999998086776
+          },
+          "cr64_z_anchor": {
+            "tv_mean": 0.42137208580970764,
+            "tv_max_slot": 0.9999979734420776,
+            "top1_rate": 0.5714285969734192,
+            "e_commit_dense": 1.0000000032400036,
+            "e_commit_sparse": 1.0000000112965528,
+            "e_commit_ratio": 1.0000000080565492
+          },
+          "cr64_z_mean": {
+            "tv_mean": 0.41919127106666565,
+            "tv_max_slot": 0.9999949336051941,
+            "top1_rate": 0.5714285969734192,
+            "e_commit_dense": 1.0000000032400036,
+            "e_commit_sparse": 1.0000000079075835,
+            "e_commit_ratio": 1.0000000046675799
+          },
+          "cr64_z_surv": {
+            "tv_mean": 0.3782011568546295,
+            "tv_max_slot": 0.9999980330467224,
+            "top1_rate": 0.7142857313156128,
+            "e_commit_dense": 1.0000000032400036,
+            "e_commit_sparse": 1.0000000032386747,
+            "e_commit_ratio": 0.9999999999986711
+          }
+        }
+      }
+    ]
+  },
+  "part3_live_needle_spec_verify": {
+    "dense": {
+      "hits": "12/12",
+      "acc_pct": 100.0,
+      "hits_32k": "6/6",
+      "hits_64k": "6/6",
+      "mean_tok_per_verify": 1.377,
+      "details": [
+        {
+          "idx": 0,
+          "L": 32768,
+          "depth": 0.12,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1000-QWEN"
+        },
+        {
+          "idx": 1,
+          "L": 32768,
+          "depth": 0.28,
+          "hit": true,
+          "tok_v": 1.125,
+          "out": "KEY-1137-QWEN"
+        },
+        {
+          "idx": 2,
+          "L": 32768,
+          "depth": 0.44,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1274-QWEN"
+        },
+        {
+          "idx": 3,
+          "L": 32768,
+          "depth": 0.6,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1411-QWEN"
+        },
+        {
+          "idx": 4,
+          "L": 32768,
+          "depth": 0.76,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1548-QWEN"
+        },
+        {
+          "idx": 5,
+          "L": 32768,
+          "depth": 0.9,
+          "hit": true,
+          "tok_v": 3,
+          "out": "KEY-1685-QWEN"
+        },
+        {
+          "idx": 6,
+          "L": 65536,
+          "depth": 0.12,
+          "hit": true,
+          "tok_v": 1,
+          "out": "PASS-4000-SPARK"
+        },
+        {
+          "idx": 7,
+          "L": 65536,
+          "depth": 0.28,
+          "hit": true,
+          "tok_v": 1.625,
+          "out": "PASS-4211-SPARK\nHuman:"
+        },
+        {
+          "idx": 8,
+          "L": 65536,
+          "depth": 0.44,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-4422-SPARK\nHuman:"
+        },
+        {
+          "idx": 9,
+          "L": 65536,
+          "depth": 0.6,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-4633-SPARK\nHuman:"
+        },
+        {
+          "idx": 10,
+          "L": 65536,
+          "depth": 0.76,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-4844-SPARK\nHuman:"
+        },
+        {
+          "idx": 11,
+          "L": 65536,
+          "depth": 0.9,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-5055-SPARK\nHuman:"
+        }
+      ]
+    },
+    "streamingllm": {
+      "hits": "2/12",
+      "acc_pct": 16.7,
+      "hits_32k": "1/6",
+      "hits_64k": "1/6",
+      "mean_tok_per_verify": 1.719,
+      "details": [
+        {
+          "idx": 0,
+          "L": 32768,
+          "depth": 0.12,
+          "hit": false,
+          "tok_v": 1,
+          "out": "KEYSECRET"
+        },
+        {
+          "idx": 1,
+          "L": 32768,
+          "depth": 0.28,
+          "hit": false,
+          "tok_v": 1.333,
+          "out": "KEY123"
+        },
+        {
+          "idx": 2,
+          "L": 32768,
+          "depth": 0.44,
+          "hit": false,
+          "tok_v": 1,
+          "out": "KEY"
+        },
+        {
+          "idx": 3,
+          "L": 32768,
+          "depth": 0.6,
+          "hit": false,
+          "tok_v": 1,
+          "out": "KEY327"
+        },
+        {
+          "idx": 4,
+          "L": 32768,
+          "depth": 0.76,
+          "hit": false,
+          "tok_v": 1,
+          "out": "KEY335"
+        },
+        {
+          "idx": 5,
+          "L": 32768,
+          "depth": 0.9,
+          "hit": true,
+          "tok_v": 3,
+          "out": "KEY-1685-QWEN"
+        },
+        {
+          "idx": 6,
+          "L": 65536,
+          "depth": 0.12,
+          "hit": false,
+          "tok_v": 2.25,
+          "out": "PASSKEY: 78912"
+        },
+        {
+          "idx": 7,
+          "L": 65536,
+          "depth": 0.28,
+          "hit": false,
+          "tok_v": 3,
+          "out": "PASSKEY: 789F2A3B4C5D6E"
+        },
+        {
+          "idx": 8,
+          "L": 65536,
+          "depth": 0.44,
+          "hit": false,
+          "tok_v": 2,
+          "out": "PASSKEY: 3425"
+        },
+        {
+          "idx": 9,
+          "L": 65536,
+          "depth": 0.6,
+          "hit": false,
+          "tok_v": 1.6,
+          "out": "PASSKEY: 7782"
+        },
+        {
+          "idx": 10,
+          "L": 65536,
+          "depth": 0.76,
+          "hit": false,
+          "tok_v": 2,
+          "out": "PASSKEY: CONFIDENTIAL_RECORD_PASS:uncertainty_theory_2023"
+        },
+        {
+          "idx": 11,
+          "L": 65536,
+          "depth": 0.9,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-5055-SPARK\nHuman:"
+        }
+      ]
+    },
+    "meank_cos_anchor": {
+      "hits": "9/12",
+      "acc_pct": 75.0,
+      "hits_32k": "4/6",
+      "hits_64k": "5/6",
+      "mean_tok_per_verify": 1.368,
+      "details": [
+        {
+          "idx": 0,
+          "L": 32768,
+          "depth": 0.12,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1000-QWEN"
+        },
+        {
+          "idx": 1,
+          "L": 32768,
+          "depth": 0.28,
+          "hit": true,
+          "tok_v": 1.125,
+          "out": "KEY-1137-QWEN"
+        },
+        {
+          "idx": 2,
+          "L": 32768,
+          "depth": 0.44,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1274-QWEN"
+        },
+        {
+          "idx": 3,
+          "L": 32768,
+          "depth": 0.6,
+          "hit": false,
+          "tok_v": 1.333,
+          "out": "KEY113"
+        },
+        {
+          "idx": 4,
+          "L": 32768,
+          "depth": 0.76,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1548-QWEN"
+        },
+        {
+          "idx": 5,
+          "L": 32768,
+          "depth": 0.9,
+          "hit": false,
+          "tok_v": 3,
+          "out": "KEY-1684-QWEN"
+        },
+        {
+          "idx": 6,
+          "L": 65536,
+          "depth": 0.12,
+          "hit": true,
+          "tok_v": 1,
+          "out": "PASS-4000-SPARK"
+        },
+        {
+          "idx": 7,
+          "L": 65536,
+          "depth": 0.28,
+          "hit": true,
+          "tok_v": 1.625,
+          "out": "PASS-4211-SPARK\nHuman:"
+        },
+        {
+          "idx": 8,
+          "L": 65536,
+          "depth": 0.44,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-4422-SPARK\nHuman:"
+        },
+        {
+          "idx": 9,
+          "L": 65536,
+          "depth": 0.6,
+          "hit": false,
+          "tok_v": 1,
+          "out": "PASS-4633"
+        },
+        {
+          "idx": 10,
+          "L": 65536,
+          "depth": 0.76,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-4844-SPARK\nHuman:"
+        },
+        {
+          "idx": 11,
+          "L": 65536,
+          "depth": 0.9,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-5055-SPARK\nHuman resources"
+        }
+      ]
+    },
+    "meank_z_mean": {
+      "hits": "9/12",
+      "acc_pct": 75.0,
+      "hits_32k": "5/6",
+      "hits_64k": "4/6",
+      "mean_tok_per_verify": 1.427,
+      "details": [
+        {
+          "idx": 0,
+          "L": 32768,
+          "depth": 0.12,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1000-QWEN"
+        },
+        {
+          "idx": 1,
+          "L": 32768,
+          "depth": 0.28,
+          "hit": true,
+          "tok_v": 1.125,
+          "out": "KEY-1137-QWEN"
+        },
+        {
+          "idx": 2,
+          "L": 32768,
+          "depth": 0.44,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1274-QWEN"
+        },
+        {
+          "idx": 3,
+          "L": 32768,
+          "depth": 0.6,
+          "hit": false,
+          "tok_v": 1.333,
+          "out": "KEY113"
+        },
+        {
+          "idx": 4,
+          "L": 32768,
+          "depth": 0.76,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1548-QWEN"
+        },
+        {
+          "idx": 5,
+          "L": 32768,
+          "depth": 0.9,
+          "hit": true,
+          "tok_v": 3,
+          "out": "KEY-1685-QWEN"
+        },
+        {
+          "idx": 6,
+          "L": 65536,
+          "depth": 0.12,
+          "hit": true,
+          "tok_v": 1,
+          "out": "PASS-4000-SPARK"
+        },
+        {
+          "idx": 7,
+          "L": 65536,
+          "depth": 0.28,
+          "hit": false,
+          "tok_v": 2.333,
+          "out": "PASS-KEY: PASS-4210\nHuman:"
+        },
+        {
+          "idx": 8,
+          "L": 65536,
+          "depth": 0.44,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-4422-SPARK\nHuman:"
+        },
+        {
+          "idx": 9,
+          "L": 65536,
+          "depth": 0.6,
+          "hit": false,
+          "tok_v": 1,
+          "out": "PASS-4633"
+        },
+        {
+          "idx": 10,
+          "L": 65536,
+          "depth": 0.76,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-4844-SPARK\nHuman:"
+        },
+        {
+          "idx": 11,
+          "L": 65536,
+          "depth": 0.9,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-5055-SPARK\nHuman resources"
+        }
+      ]
+    },
+    "quest_cos_anchor": {
+      "hits": "8/12",
+      "acc_pct": 66.7,
+      "hits_32k": "4/6",
+      "hits_64k": "4/6",
+      "mean_tok_per_verify": 1.248,
+      "details": [
+        {
+          "idx": 0,
+          "L": 32768,
+          "depth": 0.12,
+          "hit": false,
+          "tok_v": 1,
+          "out": "KEY-1000-Qwen"
+        },
+        {
+          "idx": 1,
+          "L": 32768,
+          "depth": 0.28,
+          "hit": true,
+          "tok_v": 1.125,
+          "out": "KEY-1137-QWEN"
+        },
+        {
+          "idx": 2,
+          "L": 32768,
+          "depth": 0.44,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1274-QWEN"
+        },
+        {
+          "idx": 3,
+          "L": 32768,
+          "depth": 0.6,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1411-QWEN"
+        },
+        {
+          "idx": 4,
+          "L": 32768,
+          "depth": 0.76,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1548-QWEN"
+        },
+        {
+          "idx": 5,
+          "L": 32768,
+          "depth": 0.9,
+          "hit": false,
+          "tok_v": 1.333,
+          "out": "KEY-1132-Qwen"
+        },
+        {
+          "idx": 6,
+          "L": 65536,
+          "depth": 0.12,
+          "hit": true,
+          "tok_v": 1,
+          "out": "PASS-4000-SPARK"
+        },
+        {
+          "idx": 7,
+          "L": 65536,
+          "depth": 0.28,
+          "hit": true,
+          "tok_v": 1.625,
+          "out": "PASS-4211-SPARK\nHuman:"
+        },
+        {
+          "idx": 8,
+          "L": 65536,
+          "depth": 0.44,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-4422-SPARK\nHuman:"
+        },
+        {
+          "idx": 9,
+          "L": 65536,
+          "depth": 0.6,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-4633-SPARK\nHuman:"
+        },
+        {
+          "idx": 10,
+          "L": 65536,
+          "depth": 0.76,
+          "hit": false,
+          "tok_v": 1,
+          "out": "PASS-4844-Spark"
+        },
+        {
+          "idx": 11,
+          "L": 65536,
+          "depth": 0.9,
+          "hit": false,
+          "tok_v": 2,
+          "out": "PASS: 4321UNDETERMINED\n"
+        }
+      ]
+    },
+    "quest_z_mean": {
+      "hits": "9/12",
+      "acc_pct": 75.0,
+      "hits_32k": "5/6",
+      "hits_64k": "4/6",
+      "mean_tok_per_verify": 1.333,
+      "details": [
+        {
+          "idx": 0,
+          "L": 32768,
+          "depth": 0.12,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1000-QWEN"
+        },
+        {
+          "idx": 1,
+          "L": 32768,
+          "depth": 0.28,
+          "hit": true,
+          "tok_v": 1.125,
+          "out": "KEY-1137-QWEN"
+        },
+        {
+          "idx": 2,
+          "L": 32768,
+          "depth": 0.44,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1274-QWEN"
+        },
+        {
+          "idx": 3,
+          "L": 32768,
+          "depth": 0.6,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1411-QWEN"
+        },
+        {
+          "idx": 4,
+          "L": 32768,
+          "depth": 0.76,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1548-QWEN"
+        },
+        {
+          "idx": 5,
+          "L": 32768,
+          "depth": 0.9,
+          "hit": false,
+          "tok_v": 2.25,
+          "out": "KEY-1623-QWEN"
+        },
+        {
+          "idx": 6,
+          "L": 65536,
+          "depth": 0.12,
+          "hit": true,
+          "tok_v": 1,
+          "out": "PASS-4000-SPARK"
+        },
+        {
+          "idx": 7,
+          "L": 65536,
+          "depth": 0.28,
+          "hit": true,
+          "tok_v": 1.625,
+          "out": "PASS-4211-SPARK\nHuman:"
+        },
+        {
+          "idx": 8,
+          "L": 65536,
+          "depth": 0.44,
+          "hit": false,
+          "tok_v": 1.111,
+          "out": "PASS-4422-SEALEVEL"
+        },
+        {
+          "idx": 9,
+          "L": 65536,
+          "depth": 0.6,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-4633-SPARK\nHuman:"
+        },
+        {
+          "idx": 10,
+          "L": 65536,
+          "depth": 0.76,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-4844-SPARK\nHuman:"
+        },
+        {
+          "idx": 11,
+          "L": 65536,
+          "depth": 0.9,
+          "hit": false,
+          "tok_v": 2,
+          "out": "PASS-4321\n"
+        }
+      ]
+    },
+    "cr64_z_mean": {
+      "hits": "12/12",
+      "acc_pct": 100.0,
+      "hits_32k": "6/6",
+      "hits_64k": "6/6",
+      "mean_tok_per_verify": 1.377,
+      "details": [
+        {
+          "idx": 0,
+          "L": 32768,
+          "depth": 0.12,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1000-QWEN"
+        },
+        {
+          "idx": 1,
+          "L": 32768,
+          "depth": 0.28,
+          "hit": true,
+          "tok_v": 1.125,
+          "out": "KEY-1137-QWEN"
+        },
+        {
+          "idx": 2,
+          "L": 32768,
+          "depth": 0.44,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1274-QWEN"
+        },
+        {
+          "idx": 3,
+          "L": 32768,
+          "depth": 0.6,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1411-QWEN"
+        },
+        {
+          "idx": 4,
+          "L": 32768,
+          "depth": 0.76,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1548-QWEN"
+        },
+        {
+          "idx": 5,
+          "L": 32768,
+          "depth": 0.9,
+          "hit": true,
+          "tok_v": 3,
+          "out": "KEY-1685-QWEN"
+        },
+        {
+          "idx": 6,
+          "L": 65536,
+          "depth": 0.12,
+          "hit": true,
+          "tok_v": 1,
+          "out": "PASS-4000-SPARK"
+        },
+        {
+          "idx": 7,
+          "L": 65536,
+          "depth": 0.28,
+          "hit": true,
+          "tok_v": 1.625,
+          "out": "PASS-4211-SPARK\nHuman:"
+        },
+        {
+          "idx": 8,
+          "L": 65536,
+          "depth": 0.44,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-4422-SPARK\nHuman:"
+        },
+        {
+          "idx": 9,
+          "L": 65536,
+          "depth": 0.6,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-4633-SPARK\nHuman:"
+        },
+        {
+          "idx": 10,
+          "L": 65536,
+          "depth": 0.76,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-4844-SPARK\nHuman:"
+        },
+        {
+          "idx": 11,
+          "L": 65536,
+          "depth": 0.9,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-5055-SPARK\nHuman:"
+        }
+      ]
+    },
+    "cr64_z_surv": {
+      "hits": "11/12",
+      "acc_pct": 91.7,
+      "hits_32k": "5/6",
+      "hits_64k": "6/6",
+      "mean_tok_per_verify": 1.294,
+      "details": [
+        {
+          "idx": 0,
+          "L": 32768,
+          "depth": 0.12,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1000-QWEN"
+        },
+        {
+          "idx": 1,
+          "L": 32768,
+          "depth": 0.28,
+          "hit": true,
+          "tok_v": 1.125,
+          "out": "KEY-1137-QWEN"
+        },
+        {
+          "idx": 2,
+          "L": 32768,
+          "depth": 0.44,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1274-QWEN"
+        },
+        {
+          "idx": 3,
+          "L": 32768,
+          "depth": 0.6,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1411-QWEN"
+        },
+        {
+          "idx": 4,
+          "L": 32768,
+          "depth": 0.76,
+          "hit": true,
+          "tok_v": 1,
+          "out": "KEY-1548-QWEN"
+        },
+        {
+          "idx": 5,
+          "L": 32768,
+          "depth": 0.9,
+          "hit": false,
+          "tok_v": 2,
+          "out": "KEY-1684-Qwen"
+        },
+        {
+          "idx": 6,
+          "L": 65536,
+          "depth": 0.12,
+          "hit": true,
+          "tok_v": 1,
+          "out": "PASS-4000-SPARK"
+        },
+        {
+          "idx": 7,
+          "L": 65536,
+          "depth": 0.28,
+          "hit": true,
+          "tok_v": 1.625,
+          "out": "PASS-4211-SPARK\nHuman:"
+        },
+        {
+          "idx": 8,
+          "L": 65536,
+          "depth": 0.44,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-4422-SPARK\nHuman:"
+        },
+        {
+          "idx": 9,
+          "L": 65536,
+          "depth": 0.6,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-4633-SPARK\nHuman:"
+        },
+        {
+          "idx": 10,
+          "L": 65536,
+          "depth": 0.76,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-4844-SPARK\nHuman:"
+        },
+        {
+          "idx": 11,
+          "L": 65536,
+          "depth": 0.9,
+          "hit": true,
+          "tok_v": 1.444,
+          "out": "PASS-5055-SPARK\nHuman:"
+        }
+      ]
+    }
+  },
+  "wall_sec": 4461.5
+}

@@ -1,0 +1,3743 @@
+{
+  "entry_id": "B5_SPARSE_KV_FEASIBILITY_PART_A_216",
+  "node": "gb10-node",
+  "started_at": "2026-12-10 11:34:19",
+  "n_layer_records": 147,
+  "part_a1_summary": {
+    "64K": {
+      "n_layer_blocks": 56,
+      "by_blk": {
+        "64": {
+          "2048": {
+            "mass_oracle": 0.75833,
+            "mass_perq_quest": 0.64993,
+            "mass_perq_meank": 0.70508,
+            "mass_shared_anchor": 0.61226,
+            "mass_shared_qmax": 0.62658,
+            "mass_shared_qmean": 0.63686,
+            "mass_shared_gqa4_max": 0.61107,
+            "jacc_by_slot": [
+              1.0,
+              0.566,
+              0.5172,
+              0.5015,
+              0.4882,
+              0.4667,
+              0.4235,
+              0.4184
+            ],
+            "union_blowup_K4": 1.602,
+            "union_blowup_K6": 1.794,
+            "union_blowup_K7": 1.882,
+            "gqa4_head_blowup_q0": 1.59261,
+            "joint_q_gqa4_blowup": 2.91514
+          },
+          "4096": {
+            "mass_oracle": 0.82731,
+            "mass_perq_quest": 0.72673,
+            "mass_perq_meank": 0.77707,
+            "mass_shared_anchor": 0.68758,
+            "mass_shared_qmax": 0.70238,
+            "mass_shared_qmean": 0.71425,
+            "mass_shared_gqa4_max": 0.68026,
+            "jacc_by_slot": [
+              1.0,
+              0.6229,
+              0.5771,
+              0.5551,
+              0.5416,
+              0.5298,
+              0.4923,
+              0.484
+            ],
+            "union_blowup_K4": 1.539,
+            "union_blowup_K6": 1.693,
+            "union_blowup_K7": 1.765,
+            "gqa4_head_blowup_q0": 1.54754,
+            "joint_q_gqa4_blowup": 2.57157
+          },
+          "8192": {
+            "mass_oracle": 0.88969,
+            "mass_perq_quest": 0.80464,
+            "mass_perq_meank": 0.84853,
+            "mass_shared_anchor": 0.77373,
+            "mass_shared_qmax": 0.78226,
+            "mass_shared_qmean": 0.79476,
+            "mass_shared_gqa4_max": 0.76465,
+            "jacc_by_slot": [
+              1.0,
+              0.6839,
+              0.6437,
+              0.6225,
+              0.6116,
+              0.6032,
+              0.5646,
+              0.557
+            ],
+            "union_blowup_K4": 1.443,
+            "union_blowup_K6": 1.563,
+            "union_blowup_K7": 1.619,
+            "gqa4_head_blowup_q0": 1.44905,
+            "joint_q_gqa4_blowup": 2.2018
+          },
+          "16384": {
+            "mass_oracle": 0.94351,
+            "mass_perq_quest": 0.88283,
+            "mass_perq_meank": 0.91426,
+            "mass_shared_anchor": 0.86398,
+            "mass_shared_qmax": 0.86586,
+            "mass_shared_qmean": 0.87381,
+            "mass_shared_gqa4_max": 0.85142,
+            "jacc_by_slot": [
+              1.0,
+              0.762,
+              0.7249,
+              0.7039,
+              0.6962,
+              0.6929,
+              0.6591,
+              0.6512
+            ],
+            "union_blowup_K4": 1.322,
+            "union_blowup_K6": 1.401,
+            "union_blowup_K7": 1.438,
+            "gqa4_head_blowup_q0": 1.31755,
+            "joint_q_gqa4_blowup": 1.7713
+          },
+          "32768": {
+            "mass_oracle": 0.98329,
+            "mass_perq_quest": 0.95781,
+            "mass_perq_meank": 0.96991,
+            "mass_shared_anchor": 0.95206,
+            "mass_shared_qmax": 0.94923,
+            "mass_shared_qmean": 0.95366,
+            "mass_shared_gqa4_max": 0.94271,
+            "jacc_by_slot": [
+              1.0,
+              0.8828,
+              0.8627,
+              0.8488,
+              0.8432,
+              0.8434,
+              0.8234,
+              0.8147
+            ],
+            "union_blowup_K4": 1.148,
+            "union_blowup_K6": 1.18,
+            "union_blowup_K7": 1.195,
+            "gqa4_head_blowup_q0": 1.1467,
+            "joint_q_gqa4_blowup": 1.31193
+          },
+          "65536": {
+            "mass_oracle": 1.0,
+            "mass_perq_quest": 1.0,
+            "mass_perq_meank": 1.0,
+            "mass_shared_anchor": 1.0,
+            "mass_shared_qmax": 1.0,
+            "mass_shared_qmean": 1.0,
+            "mass_shared_gqa4_max": 1.0,
+            "jacc_by_slot": [
+              1.0,
+              0.999,
+              0.9989,
+              0.999,
+              0.9991,
+              0.9991,
+              0.9989,
+              0.999
+            ],
+            "union_blowup_K4": 1.001,
+            "union_blowup_K6": 1.001,
+            "union_blowup_K7": 1.001,
+            "gqa4_head_blowup_q0": 1.00048,
+            "joint_q_gqa4_blowup": 1.001
+          }
+        },
+        "128": {
+          "2048": {
+            "mass_oracle": 0.73192,
+            "mass_perq_quest": 0.6083,
+            "mass_perq_meank": 0.67506,
+            "mass_shared_anchor": 0.59216,
+            "mass_shared_qmax": 0.58826,
+            "mass_shared_qmean": 0.59973,
+            "mass_shared_gqa4_max": 0.57359,
+            "jacc_by_slot": [
+              1.0,
+              0.5845,
+              0.5424,
+              0.5219,
+              0.5107,
+              0.4901,
+              0.4524,
+              0.4447
+            ],
+            "union_blowup_K4": 1.601,
+            "union_blowup_K6": 1.785,
+            "union_blowup_K7": 1.872,
+            "gqa4_head_blowup_q0": 1.60766,
+            "joint_q_gqa4_blowup": 2.94862
+          },
+          "4096": {
+            "mass_oracle": 0.80657,
+            "mass_perq_quest": 0.69451,
+            "mass_perq_meank": 0.7549,
+            "mass_shared_anchor": 0.66663,
+            "mass_shared_qmax": 0.67091,
+            "mass_shared_qmean": 0.68417,
+            "mass_shared_gqa4_max": 0.64442,
+            "jacc_by_slot": [
+              1.0,
+              0.6131,
+              0.5713,
+              0.5496,
+              0.5379,
+              0.5248,
+              0.4846,
+              0.4817
+            ],
+            "union_blowup_K4": 1.56,
+            "union_blowup_K6": 1.716,
+            "union_blowup_K7": 1.791,
+            "gqa4_head_blowup_q0": 1.57891,
+            "joint_q_gqa4_blowup": 2.63782,
+            "rel_l2_mean": {
+              "PerQ_Oracle": 0.12895,
+              "PerQ_Quest": 0.21103,
+              "Shared_Anchor": 0.23868,
+              "Shared_MaxPool": 0.23601,
+              "Shared_MeanPool": 0.22122,
+              "Shared_GQA4_Max": 0.25663
+            }
+          },
+          "8192": {
+            "mass_oracle": 0.87441,
+            "mass_perq_quest": 0.78458,
+            "mass_perq_meank": 0.82828,
+            "mass_shared_anchor": 0.75721,
+            "mass_shared_qmax": 0.763,
+            "mass_shared_qmean": 0.77493,
+            "mass_shared_gqa4_max": 0.73867,
+            "jacc_by_slot": [
+              1.0,
+              0.6884,
+              0.6458,
+              0.6254,
+              0.6117,
+              0.6021,
+              0.5666,
+              0.5588
+            ],
+            "union_blowup_K4": 1.442,
+            "union_blowup_K6": 1.563,
+            "union_blowup_K7": 1.62,
+            "gqa4_head_blowup_q0": 1.45454,
+            "joint_q_gqa4_blowup": 2.19525,
+            "rel_l2_mean": {
+              "PerQ_Oracle": 0.08355,
+              "PerQ_Quest": 0.13692,
+              "Shared_Anchor": 0.1593,
+              "Shared_MaxPool": 0.15678,
+              "Shared_MeanPool": 0.14543,
+              "Shared_GQA4_Max": 0.17035
+            }
+          },
+          "16384": {
+            "mass_oracle": 0.93359,
+            "mass_perq_quest": 0.87065,
+            "mass_perq_meank": 0.90124,
+            "mass_shared_anchor": 0.85466,
+            "mass_shared_qmax": 0.8531,
+            "mass_shared_qmean": 0.86479,
+            "mass_shared_gqa4_max": 0.83676,
+            "jacc_by_slot": [
+              1.0,
+              0.7681,
+              0.7309,
+              0.7125,
+              0.7068,
+              0.7008,
+              0.6658,
+              0.6587
+            ],
+            "union_blowup_K4": 1.313,
+            "union_blowup_K6": 1.389,
+            "union_blowup_K7": 1.425,
+            "gqa4_head_blowup_q0": 1.31662,
+            "joint_q_gqa4_blowup": 1.76804,
+            "rel_l2_mean": {
+              "PerQ_Oracle": 0.04593,
+              "PerQ_Quest": 0.08116,
+              "Shared_Anchor": 0.09079,
+              "Shared_MaxPool": 0.09207,
+              "Shared_MeanPool": 0.08373,
+              "Shared_GQA4_Max": 0.09998
+            }
+          },
+          "32768": {
+            "mass_oracle": 0.97909,
+            "mass_perq_quest": 0.95054,
+            "mass_perq_meank": 0.96577,
+            "mass_shared_anchor": 0.94672,
+            "mass_shared_qmax": 0.94271,
+            "mass_shared_qmean": 0.9467,
+            "mass_shared_gqa4_max": 0.93613,
+            "jacc_by_slot": [
+              1.0,
+              0.8788,
+              0.8582,
+              0.8463,
+              0.841,
+              0.8416,
+              0.8222,
+              0.8119
+            ],
+            "union_blowup_K4": 1.153,
+            "union_blowup_K6": 1.185,
+            "union_blowup_K7": 1.201,
+            "gqa4_head_blowup_q0": 1.15596,
+            "joint_q_gqa4_blowup": 1.32607,
+            "rel_l2_mean": {
+              "PerQ_Oracle": 0.01568,
+              "PerQ_Quest": 0.0356,
+              "Shared_Anchor": 0.03772,
+              "Shared_MaxPool": 0.0396,
+              "Shared_MeanPool": 0.03747,
+              "Shared_GQA4_Max": 0.04279
+            }
+          },
+          "65536": {
+            "mass_oracle": 1.0,
+            "mass_perq_quest": 1.0,
+            "mass_perq_meank": 0.99999,
+            "mass_shared_anchor": 1.0,
+            "mass_shared_qmax": 1.0,
+            "mass_shared_qmean": 1.0,
+            "mass_shared_gqa4_max": 1.0,
+            "jacc_by_slot": [
+              1.0,
+              0.9989,
+              0.9986,
+              0.9987,
+              0.9988,
+              0.9988,
+              0.9987,
+              0.9986
+            ],
+            "union_blowup_K4": 1.001,
+            "union_blowup_K6": 1.001,
+            "union_blowup_K7": 1.001,
+            "gqa4_head_blowup_q0": 1.00095,
+            "joint_q_gqa4_blowup": 1.00143
+          }
+        },
+        "256": {
+          "2048": {
+            "mass_oracle": 0.69115,
+            "mass_perq_quest": 0.55014,
+            "mass_perq_meank": 0.54358,
+            "mass_shared_anchor": 0.54158,
+            "mass_shared_qmax": 0.53461,
+            "mass_shared_qmean": 0.54834,
+            "mass_shared_gqa4_max": 0.51404,
+            "jacc_by_slot": [
+              1.0,
+              0.592,
+              0.5397,
+              0.5272,
+              0.5161,
+              0.4957,
+              0.4604,
+              0.4564
+            ],
+            "union_blowup_K4": 1.554,
+            "union_blowup_K6": 1.721,
+            "union_blowup_K7": 1.803,
+            "gqa4_head_blowup_q0": 1.5792,
+            "joint_q_gqa4_blowup": 2.79352
+          },
+          "4096": {
+            "mass_oracle": 0.77684,
+            "mass_perq_quest": 0.63269,
+            "mass_perq_meank": 0.63697,
+            "mass_shared_anchor": 0.62075,
+            "mass_shared_qmax": 0.60942,
+            "mass_shared_qmean": 0.62757,
+            "mass_shared_gqa4_max": 0.58632,
+            "jacc_by_slot": [
+              1.0,
+              0.633,
+              0.5926,
+              0.5703,
+              0.5544,
+              0.5288,
+              0.4982,
+              0.4898
+            ],
+            "union_blowup_K4": 1.524,
+            "union_blowup_K6": 1.68,
+            "union_blowup_K7": 1.759,
+            "gqa4_head_blowup_q0": 1.52627,
+            "joint_q_gqa4_blowup": 2.59654
+          },
+          "8192": {
+            "mass_oracle": 0.85403,
+            "mass_perq_quest": 0.72478,
+            "mass_perq_meank": 0.73799,
+            "mass_shared_anchor": 0.71083,
+            "mass_shared_qmax": 0.69914,
+            "mass_shared_qmean": 0.71385,
+            "mass_shared_gqa4_max": 0.67062,
+            "jacc_by_slot": [
+              1.0,
+              0.6808,
+              0.6409,
+              0.6243,
+              0.6054,
+              0.6034,
+              0.5605,
+              0.5641
+            ],
+            "union_blowup_K4": 1.45,
+            "union_blowup_K6": 1.567,
+            "union_blowup_K7": 1.619,
+            "gqa4_head_blowup_q0": 1.47379,
+            "joint_q_gqa4_blowup": 2.21011
+          },
+          "16384": {
+            "mass_oracle": 0.92142,
+            "mass_perq_quest": 0.83049,
+            "mass_perq_meank": 0.85781,
+            "mass_shared_anchor": 0.81938,
+            "mass_shared_qmax": 0.80676,
+            "mass_shared_qmean": 0.82199,
+            "mass_shared_gqa4_max": 0.78254,
+            "jacc_by_slot": [
+              1.0,
+              0.7654,
+              0.7255,
+              0.7069,
+              0.6986,
+              0.6938,
+              0.6597,
+              0.6562
+            ],
+            "union_blowup_K4": 1.318,
+            "union_blowup_K6": 1.397,
+            "union_blowup_K7": 1.434,
+            "gqa4_head_blowup_q0": 1.32307,
+            "joint_q_gqa4_blowup": 1.76955
+          },
+          "32768": {
+            "mass_oracle": 0.97438,
+            "mass_perq_quest": 0.93993,
+            "mass_perq_meank": 0.95102,
+            "mass_shared_anchor": 0.93698,
+            "mass_shared_qmax": 0.93155,
+            "mass_shared_qmean": 0.93633,
+            "mass_shared_gqa4_max": 0.92532,
+            "jacc_by_slot": [
+              1.0,
+              0.8753,
+              0.8567,
+              0.8431,
+              0.8403,
+              0.8416,
+              0.8177,
+              0.8084
+            ],
+            "union_blowup_K4": 1.155,
+            "union_blowup_K6": 1.188,
+            "union_blowup_K7": 1.205,
+            "gqa4_head_blowup_q0": 1.15836,
+            "joint_q_gqa4_blowup": 1.33179
+          },
+          "65536": {
+            "mass_oracle": 1.0,
+            "mass_perq_quest": 0.99999,
+            "mass_perq_meank": 0.99998,
+            "mass_shared_anchor": 0.99998,
+            "mass_shared_qmax": 0.99999,
+            "mass_shared_qmean": 0.99999,
+            "mass_shared_gqa4_max": 0.99998,
+            "jacc_by_slot": [
+              1.0,
+              0.9971,
+              0.9967,
+              0.997,
+              0.9972,
+              0.9958,
+              0.9963,
+              0.9966
+            ],
+            "union_blowup_K4": 1.002,
+            "union_blowup_K6": 1.003,
+            "union_blowup_K7": 1.003,
+            "gqa4_head_blowup_q0": 1.00229,
+            "joint_q_gqa4_blowup": 1.00305
+          }
+        }
+      }
+    },
+    "128K": {
+      "n_layer_blocks": 49,
+      "by_blk": {
+        "64": {
+          "2048": {
+            "mass_oracle": 0.86802,
+            "mass_perq_quest": 0.83502,
+            "mass_perq_meank": 0.84501,
+            "mass_shared_anchor": 0.83151,
+            "mass_shared_qmax": 0.82975,
+            "mass_shared_qmean": 0.83226,
+            "mass_shared_gqa4_max": 0.82557,
+            "jacc_by_slot": [
+              1.0,
+              0.5374,
+              0.4948,
+              0.4959,
+              0.469,
+              0.4348,
+              0.3935,
+              0.4066
+            ],
+            "union_blowup_K4": 1.708,
+            "union_blowup_K6": 1.962,
+            "union_blowup_K7": 2.062,
+            "gqa4_head_blowup_q0": 1.68398,
+            "joint_q_gqa4_blowup": 3.44167
+          },
+          "4096": {
+            "mass_oracle": 0.88989,
+            "mass_perq_quest": 0.85297,
+            "mass_perq_meank": 0.86879,
+            "mass_shared_anchor": 0.84717,
+            "mass_shared_qmax": 0.84552,
+            "mass_shared_qmean": 0.84881,
+            "mass_shared_gqa4_max": 0.83965,
+            "jacc_by_slot": [
+              1.0,
+              0.572,
+              0.5289,
+              0.5277,
+              0.4956,
+              0.4721,
+              0.4216,
+              0.4374
+            ],
+            "union_blowup_K4": 1.695,
+            "union_blowup_K6": 1.936,
+            "union_blowup_K7": 2.024,
+            "gqa4_head_blowup_q0": 1.69014,
+            "joint_q_gqa4_blowup": 3.23471
+          },
+          "8192": {
+            "mass_oracle": 0.9142,
+            "mass_perq_quest": 0.87577,
+            "mass_perq_meank": 0.89352,
+            "mass_shared_anchor": 0.86773,
+            "mass_shared_qmax": 0.86755,
+            "mass_shared_qmean": 0.87057,
+            "mass_shared_gqa4_max": 0.86057,
+            "jacc_by_slot": [
+              1.0,
+              0.6095,
+              0.5731,
+              0.5675,
+              0.5387,
+              0.5134,
+              0.4725,
+              0.4867
+            ],
+            "union_blowup_K4": 1.624,
+            "union_blowup_K6": 1.824,
+            "union_blowup_K7": 1.896,
+            "gqa4_head_blowup_q0": 1.61743,
+            "joint_q_gqa4_blowup": 2.83661
+          },
+          "16384": {
+            "mass_oracle": 0.94097,
+            "mass_perq_quest": 0.90533,
+            "mass_perq_meank": 0.92135,
+            "mass_shared_anchor": 0.89655,
+            "mass_shared_qmax": 0.89618,
+            "mass_shared_qmean": 0.89972,
+            "mass_shared_gqa4_max": 0.88912,
+            "jacc_by_slot": [
+              1.0,
+              0.6688,
+              0.6316,
+              0.6289,
+              0.6016,
+              0.5806,
+              0.5461,
+              0.555
+            ],
+            "union_blowup_K4": 1.504,
+            "union_blowup_K6": 1.652,
+            "union_blowup_K7": 1.703,
+            "gqa4_head_blowup_q0": 1.50051,
+            "joint_q_gqa4_blowup": 2.33884
+          },
+          "32768": {
+            "mass_oracle": 0.96798,
+            "mass_perq_quest": 0.9406,
+            "mass_perq_meank": 0.95139,
+            "mass_shared_anchor": 0.93437,
+            "mass_shared_qmax": 0.93271,
+            "mass_shared_qmean": 0.93619,
+            "mass_shared_gqa4_max": 0.92614,
+            "jacc_by_slot": [
+              1.0,
+              0.7489,
+              0.7221,
+              0.7189,
+              0.6962,
+              0.6818,
+              0.6505,
+              0.6602
+            ],
+            "union_blowup_K4": 1.351,
+            "union_blowup_K6": 1.444,
+            "union_blowup_K7": 1.475,
+            "gqa4_head_blowup_q0": 1.34365,
+            "joint_q_gqa4_blowup": 1.84229
+          },
+          "65536": {
+            "mass_oracle": 0.98994,
+            "mass_perq_quest": 0.97519,
+            "mass_perq_meank": 0.97885,
+            "mass_shared_anchor": 0.97295,
+            "mass_shared_qmax": 0.97182,
+            "mass_shared_qmean": 0.97374,
+            "mass_shared_gqa4_max": 0.96775,
+            "jacc_by_slot": [
+              1.0,
+              0.854,
+              0.8399,
+              0.8415,
+              0.8287,
+              0.8184,
+              0.7995,
+              0.8067
+            ],
+            "union_blowup_K4": 1.178,
+            "union_blowup_K6": 1.219,
+            "union_blowup_K7": 1.232,
+            "gqa4_head_blowup_q0": 1.17731,
+            "joint_q_gqa4_blowup": 1.37902
+          }
+        },
+        "128": {
+          "2048": {
+            "mass_oracle": 0.86026,
+            "mass_perq_quest": 0.8274,
+            "mass_perq_meank": 0.80164,
+            "mass_shared_anchor": 0.82475,
+            "mass_shared_qmax": 0.82454,
+            "mass_shared_qmean": 0.82694,
+            "mass_shared_gqa4_max": 0.82138,
+            "jacc_by_slot": [
+              1.0,
+              0.5289,
+              0.4767,
+              0.4833,
+              0.466,
+              0.4411,
+              0.3939,
+              0.4079
+            ],
+            "union_blowup_K4": 1.731,
+            "union_blowup_K6": 1.977,
+            "union_blowup_K7": 2.074,
+            "gqa4_head_blowup_q0": 1.69261,
+            "joint_q_gqa4_blowup": 3.50259
+          },
+          "4096": {
+            "mass_oracle": 0.88154,
+            "mass_perq_quest": 0.84436,
+            "mass_perq_meank": 0.82872,
+            "mass_shared_anchor": 0.83981,
+            "mass_shared_qmax": 0.83928,
+            "mass_shared_qmean": 0.84257,
+            "mass_shared_gqa4_max": 0.83489,
+            "jacc_by_slot": [
+              1.0,
+              0.5648,
+              0.5228,
+              0.5242,
+              0.4991,
+              0.4728,
+              0.424,
+              0.4393
+            ],
+            "union_blowup_K4": 1.71,
+            "union_blowup_K6": 1.95,
+            "union_blowup_K7": 2.037,
+            "gqa4_head_blowup_q0": 1.71457,
+            "joint_q_gqa4_blowup": 3.30163,
+            "rel_l2_mean": {
+              "PerQ_Oracle": 0.11369,
+              "PerQ_Quest": 0.15379,
+              "Shared_Anchor": 0.15967,
+              "Shared_MaxPool": 0.16088,
+              "Shared_MeanPool": 0.15724,
+              "Shared_GQA4_Max": 0.16555
+            }
+          },
+          "8192": {
+            "mass_oracle": 0.90547,
+            "mass_perq_quest": 0.86576,
+            "mass_perq_meank": 0.85901,
+            "mass_shared_anchor": 0.85944,
+            "mass_shared_qmax": 0.85873,
+            "mass_shared_qmean": 0.86285,
+            "mass_shared_gqa4_max": 0.85273,
+            "jacc_by_slot": [
+              1.0,
+              0.612,
+              0.5738,
+              0.5646,
+              0.5406,
+              0.5192,
+              0.4739,
+              0.4904
+            ],
+            "union_blowup_K4": 1.63,
+            "union_blowup_K6": 1.835,
+            "union_blowup_K7": 1.907,
+            "gqa4_head_blowup_q0": 1.63957,
+            "joint_q_gqa4_blowup": 2.86914,
+            "rel_l2_mean": {
+              "PerQ_Oracle": 0.08909,
+              "PerQ_Quest": 0.12931,
+              "Shared_Anchor": 0.13605,
+              "Shared_MaxPool": 0.13731,
+              "Shared_MeanPool": 0.13277,
+              "Shared_GQA4_Max": 0.14263
+            }
+          },
+          "16384": {
+            "mass_oracle": 0.93259,
+            "mass_perq_quest": 0.89544,
+            "mass_perq_meank": 0.8962,
+            "mass_shared_anchor": 0.88837,
+            "mass_shared_qmax": 0.88694,
+            "mass_shared_qmean": 0.89081,
+            "mass_shared_gqa4_max": 0.87876,
+            "jacc_by_slot": [
+              1.0,
+              0.6638,
+              0.6301,
+              0.626,
+              0.6014,
+              0.5781,
+              0.5419,
+              0.5564
+            ],
+            "union_blowup_K4": 1.514,
+            "union_blowup_K6": 1.666,
+            "union_blowup_K7": 1.719,
+            "gqa4_head_blowup_q0": 1.52039,
+            "joint_q_gqa4_blowup": 2.38694,
+            "rel_l2_mean": {
+              "PerQ_Oracle": 0.06333,
+              "PerQ_Quest": 0.09908,
+              "Shared_Anchor": 0.1053,
+              "Shared_MaxPool": 0.10749,
+              "Shared_MeanPool": 0.10377,
+              "Shared_GQA4_Max": 0.11412
+            }
+          },
+          "32768": {
+            "mass_oracle": 0.9613,
+            "mass_perq_quest": 0.93205,
+            "mass_perq_meank": 0.93515,
+            "mass_shared_anchor": 0.92623,
+            "mass_shared_qmax": 0.92472,
+            "mass_shared_qmean": 0.92847,
+            "mass_shared_gqa4_max": 0.91783,
+            "jacc_by_slot": [
+              1.0,
+              0.7387,
+              0.7127,
+              0.7125,
+              0.6911,
+              0.6737,
+              0.6431,
+              0.6548
+            ],
+            "union_blowup_K4": 1.364,
+            "union_blowup_K6": 1.461,
+            "union_blowup_K7": 1.493,
+            "gqa4_head_blowup_q0": 1.3642,
+            "joint_q_gqa4_blowup": 1.87796,
+            "rel_l2_mean": {
+              "PerQ_Oracle": 0.03758,
+              "PerQ_Quest": 0.06612,
+              "Shared_Anchor": 0.07052,
+              "Shared_MaxPool": 0.0727,
+              "Shared_MeanPool": 0.06929,
+              "Shared_GQA4_Max": 0.07772
+            }
+          },
+          "65536": {
+            "mass_oracle": 0.98655,
+            "mass_perq_quest": 0.96981,
+            "mass_perq_meank": 0.97238,
+            "mass_shared_anchor": 0.968,
+            "mass_shared_qmax": 0.96599,
+            "mass_shared_qmean": 0.96875,
+            "mass_shared_gqa4_max": 0.96155,
+            "jacc_by_slot": [
+              1.0,
+              0.8486,
+              0.8327,
+              0.8356,
+              0.8221,
+              0.8108,
+              0.7938,
+              0.8018
+            ],
+            "union_blowup_K4": 1.186,
+            "union_blowup_K6": 1.228,
+            "union_blowup_K7": 1.242,
+            "gqa4_head_blowup_q0": 1.1868,
+            "joint_q_gqa4_blowup": 1.39604
+          }
+        },
+        "256": {
+          "2048": {
+            "mass_oracle": 0.85259,
+            "mass_perq_quest": 0.8236,
+            "mass_perq_meank": 0.68445,
+            "mass_shared_anchor": 0.81851,
+            "mass_shared_qmax": 0.81825,
+            "mass_shared_qmean": 0.82489,
+            "mass_shared_gqa4_max": 0.80783,
+            "jacc_by_slot": [
+              1.0,
+              0.5403,
+              0.4958,
+              0.4863,
+              0.4604,
+              0.4414,
+              0.4156,
+              0.4086
+            ],
+            "union_blowup_K4": 1.695,
+            "union_blowup_K6": 1.925,
+            "union_blowup_K7": 2.017,
+            "gqa4_head_blowup_q0": 1.6518,
+            "joint_q_gqa4_blowup": 3.40045
+          },
+          "4096": {
+            "mass_oracle": 0.87373,
+            "mass_perq_quest": 0.84164,
+            "mass_perq_meank": 0.72033,
+            "mass_shared_anchor": 0.83926,
+            "mass_shared_qmax": 0.83804,
+            "mass_shared_qmean": 0.84097,
+            "mass_shared_gqa4_max": 0.835,
+            "jacc_by_slot": [
+              1.0,
+              0.5578,
+              0.5185,
+              0.518,
+              0.4936,
+              0.4753,
+              0.432,
+              0.4423
+            ],
+            "union_blowup_K4": 1.711,
+            "union_blowup_K6": 1.951,
+            "union_blowup_K7": 2.04,
+            "gqa4_head_blowup_q0": 1.72322,
+            "joint_q_gqa4_blowup": 3.33096
+          },
+          "8192": {
+            "mass_oracle": 0.89748,
+            "mass_perq_quest": 0.86126,
+            "mass_perq_meank": 0.76451,
+            "mass_shared_anchor": 0.8572,
+            "mass_shared_qmax": 0.85571,
+            "mass_shared_qmean": 0.85948,
+            "mass_shared_gqa4_max": 0.85002,
+            "jacc_by_slot": [
+              1.0,
+              0.5994,
+              0.5577,
+              0.5594,
+              0.5325,
+              0.5079,
+              0.4671,
+              0.489
+            ],
+            "union_blowup_K4": 1.651,
+            "union_blowup_K6": 1.857,
+            "union_blowup_K7": 1.933,
+            "gqa4_head_blowup_q0": 1.64445,
+            "joint_q_gqa4_blowup": 2.95286
+          },
+          "16384": {
+            "mass_oracle": 0.92473,
+            "mass_perq_quest": 0.88869,
+            "mass_perq_meank": 0.83656,
+            "mass_shared_anchor": 0.88293,
+            "mass_shared_qmax": 0.88199,
+            "mass_shared_qmean": 0.88537,
+            "mass_shared_gqa4_max": 0.87616,
+            "jacc_by_slot": [
+              1.0,
+              0.6623,
+              0.6231,
+              0.6202,
+              0.5968,
+              0.5727,
+              0.538,
+              0.5524
+            ],
+            "union_blowup_K4": 1.525,
+            "union_blowup_K6": 1.682,
+            "union_blowup_K7": 1.735,
+            "gqa4_head_blowup_q0": 1.52584,
+            "joint_q_gqa4_blowup": 2.42316
+          },
+          "32768": {
+            "mass_oracle": 0.95493,
+            "mass_perq_quest": 0.92485,
+            "mass_perq_meank": 0.91286,
+            "mass_shared_anchor": 0.9195,
+            "mass_shared_qmax": 0.91775,
+            "mass_shared_qmean": 0.92192,
+            "mass_shared_gqa4_max": 0.91271,
+            "jacc_by_slot": [
+              1.0,
+              0.7352,
+              0.7066,
+              0.7024,
+              0.6824,
+              0.6663,
+              0.6385,
+              0.6506
+            ],
+            "union_blowup_K4": 1.374,
+            "union_blowup_K6": 1.473,
+            "union_blowup_K7": 1.506,
+            "gqa4_head_blowup_q0": 1.37255,
+            "joint_q_gqa4_blowup": 1.90035
+          },
+          "65536": {
+            "mass_oracle": 0.98315,
+            "mass_perq_quest": 0.96522,
+            "mass_perq_meank": 0.96364,
+            "mass_shared_anchor": 0.96365,
+            "mass_shared_qmax": 0.96156,
+            "mass_shared_qmean": 0.96414,
+            "mass_shared_gqa4_max": 0.95837,
+            "jacc_by_slot": [
+              1.0,
+              0.8435,
+              0.8273,
+              0.8311,
+              0.8185,
+              0.8076,
+              0.7895,
+              0.799
+            ],
+            "union_blowup_K4": 1.194,
+            "union_blowup_K6": 1.237,
+            "union_blowup_K7": 1.25,
+            "gqa4_head_blowup_q0": 1.19624,
+            "joint_q_gqa4_blowup": 1.40963
+          }
+        }
+      }
+    },
+    "256K": {
+      "n_layer_blocks": 42,
+      "by_blk": {
+        "64": {
+          "2048": {
+            "mass_oracle": 0.74501,
+            "mass_perq_quest": 0.69116,
+            "mass_perq_meank": 0.69776,
+            "mass_shared_anchor": 0.68351,
+            "mass_shared_qmax": 0.68121,
+            "mass_shared_qmean": 0.68724,
+            "mass_shared_gqa4_max": 0.6811,
+            "jacc_by_slot": [
+              1.0,
+              0.4863,
+              0.4194,
+              0.3603,
+              0.3552,
+              0.3969,
+              0.3887,
+              0.3752
+            ],
+            "union_blowup_K4": 1.94,
+            "union_blowup_K6": 2.172,
+            "union_blowup_K7": 2.26,
+            "gqa4_head_blowup_q0": 1.78236,
+            "joint_q_gqa4_blowup": 4.03757
+          },
+          "4096": {
+            "mass_oracle": 0.77623,
+            "mass_perq_quest": 0.71742,
+            "mass_perq_meank": 0.74333,
+            "mass_shared_anchor": 0.70712,
+            "mass_shared_qmax": 0.70559,
+            "mass_shared_qmean": 0.71059,
+            "mass_shared_gqa4_max": 0.702,
+            "jacc_by_slot": [
+              1.0,
+              0.5187,
+              0.4485,
+              0.3955,
+              0.3942,
+              0.4297,
+              0.4232,
+              0.4115
+            ],
+            "union_blowup_K4": 1.937,
+            "union_blowup_K6": 2.151,
+            "union_blowup_K7": 2.235,
+            "gqa4_head_blowup_q0": 1.77188,
+            "joint_q_gqa4_blowup": 3.8199
+          },
+          "8192": {
+            "mass_oracle": 0.81125,
+            "mass_perq_quest": 0.74922,
+            "mass_perq_meank": 0.78142,
+            "mass_shared_anchor": 0.73529,
+            "mass_shared_qmax": 0.73247,
+            "mass_shared_qmean": 0.73943,
+            "mass_shared_gqa4_max": 0.72713,
+            "jacc_by_slot": [
+              1.0,
+              0.5597,
+              0.4864,
+              0.434,
+              0.4357,
+              0.4741,
+              0.4707,
+              0.4532
+            ],
+            "union_blowup_K4": 1.869,
+            "union_blowup_K6": 2.053,
+            "union_blowup_K7": 2.123,
+            "gqa4_head_blowup_q0": 1.7095,
+            "joint_q_gqa4_blowup": 3.4301
+          },
+          "16384": {
+            "mass_oracle": 0.85081,
+            "mass_perq_quest": 0.79007,
+            "mass_perq_meank": 0.82067,
+            "mass_shared_anchor": 0.77333,
+            "mass_shared_qmax": 0.77089,
+            "mass_shared_qmean": 0.77851,
+            "mass_shared_gqa4_max": 0.76138,
+            "jacc_by_slot": [
+              1.0,
+              0.6085,
+              0.5387,
+              0.4856,
+              0.488,
+              0.5307,
+              0.5208,
+              0.5074
+            ],
+            "union_blowup_K4": 1.755,
+            "union_blowup_K6": 1.902,
+            "union_blowup_K7": 1.959,
+            "gqa4_head_blowup_q0": 1.60169,
+            "joint_q_gqa4_blowup": 2.93807
+          },
+          "32768": {
+            "mass_oracle": 0.89428,
+            "mass_perq_quest": 0.83967,
+            "mass_perq_meank": 0.86518,
+            "mass_shared_anchor": 0.82156,
+            "mass_shared_qmax": 0.81923,
+            "mass_shared_qmean": 0.82827,
+            "mass_shared_gqa4_max": 0.80704,
+            "jacc_by_slot": [
+              1.0,
+              0.6662,
+              0.6028,
+              0.554,
+              0.5562,
+              0.5995,
+              0.5866,
+              0.5732
+            ],
+            "union_blowup_K4": 1.613,
+            "union_blowup_K6": 1.722,
+            "union_blowup_K7": 1.762,
+            "gqa4_head_blowup_q0": 1.48733,
+            "joint_q_gqa4_blowup": 2.44469
+          },
+          "65536": {
+            "mass_oracle": 0.93908,
+            "mass_perq_quest": 0.89759,
+            "mass_perq_meank": 0.91463,
+            "mass_shared_anchor": 0.88264,
+            "mass_shared_qmax": 0.88075,
+            "mass_shared_qmean": 0.88748,
+            "mass_shared_gqa4_max": 0.86814,
+            "jacc_by_slot": [
+              1.0,
+              0.7363,
+              0.6853,
+              0.639,
+              0.6452,
+              0.6827,
+              0.6717,
+              0.6602
+            ],
+            "union_blowup_K4": 1.446,
+            "union_blowup_K6": 1.516,
+            "union_blowup_K7": 1.542,
+            "gqa4_head_blowup_q0": 1.35662,
+            "joint_q_gqa4_blowup": 1.95129
+          }
+        },
+        "128": {
+          "2048": {
+            "mass_oracle": 0.73475,
+            "mass_perq_quest": 0.64768,
+            "mass_perq_meank": 0.62018,
+            "mass_shared_anchor": 0.64909,
+            "mass_shared_qmax": 0.63599,
+            "mass_shared_qmean": 0.64631,
+            "mass_shared_gqa4_max": 0.62993,
+            "jacc_by_slot": [
+              1.0,
+              0.5061,
+              0.4301,
+              0.3852,
+              0.3809,
+              0.4243,
+              0.4099,
+              0.4021
+            ],
+            "union_blowup_K4": 1.902,
+            "union_blowup_K6": 2.116,
+            "union_blowup_K7": 2.202,
+            "gqa4_head_blowup_q0": 1.75971,
+            "joint_q_gqa4_blowup": 3.8749
+          },
+          "4096": {
+            "mass_oracle": 0.76471,
+            "mass_perq_quest": 0.68494,
+            "mass_perq_meank": 0.6541,
+            "mass_shared_anchor": 0.68071,
+            "mass_shared_qmax": 0.67176,
+            "mass_shared_qmean": 0.68379,
+            "mass_shared_gqa4_max": 0.66913,
+            "jacc_by_slot": [
+              1.0,
+              0.5341,
+              0.4585,
+              0.4086,
+              0.4103,
+              0.4587,
+              0.442,
+              0.4299
+            ],
+            "union_blowup_K4": 1.908,
+            "union_blowup_K6": 2.105,
+            "union_blowup_K7": 2.184,
+            "gqa4_head_blowup_q0": 1.7436,
+            "joint_q_gqa4_blowup": 3.71581,
+            "rel_l2_mean": {
+              "PerQ_Oracle": 0.19336,
+              "PerQ_Quest": 0.27665,
+              "Shared_Anchor": 0.29055,
+              "Shared_MaxPool": 0.29522,
+              "Shared_MeanPool": 0.28443,
+              "Shared_GQA4_Max": 0.3002
+            }
+          },
+          "8192": {
+            "mass_oracle": 0.79837,
+            "mass_perq_quest": 0.72861,
+            "mass_perq_meank": 0.69596,
+            "mass_shared_anchor": 0.71984,
+            "mass_shared_qmax": 0.71213,
+            "mass_shared_qmean": 0.72425,
+            "mass_shared_gqa4_max": 0.71456,
+            "jacc_by_slot": [
+              1.0,
+              0.5656,
+              0.498,
+              0.4499,
+              0.4481,
+              0.4935,
+              0.4837,
+              0.4686
+            ],
+            "union_blowup_K4": 1.847,
+            "union_blowup_K6": 2.017,
+            "union_blowup_K7": 2.083,
+            "gqa4_head_blowup_q0": 1.69667,
+            "joint_q_gqa4_blowup": 3.35324,
+            "rel_l2_mean": {
+              "PerQ_Oracle": 0.15486,
+              "PerQ_Quest": 0.22772,
+              "Shared_Anchor": 0.24613,
+              "Shared_MaxPool": 0.24794,
+              "Shared_MeanPool": 0.23908,
+              "Shared_GQA4_Max": 0.25057
+            }
+          },
+          "16384": {
+            "mass_oracle": 0.83715,
+            "mass_perq_quest": 0.77464,
+            "mass_perq_meank": 0.76294,
+            "mass_shared_anchor": 0.76116,
+            "mass_shared_qmax": 0.75225,
+            "mass_shared_qmean": 0.76779,
+            "mass_shared_gqa4_max": 0.75109,
+            "jacc_by_slot": [
+              1.0,
+              0.6141,
+              0.5473,
+              0.4949,
+              0.4929,
+              0.5398,
+              0.5311,
+              0.515
+            ],
+            "union_blowup_K4": 1.743,
+            "union_blowup_K6": 1.884,
+            "union_blowup_K7": 1.937,
+            "gqa4_head_blowup_q0": 1.60379,
+            "joint_q_gqa4_blowup": 2.91719,
+            "rel_l2_mean": {
+              "PerQ_Oracle": 0.11755,
+              "PerQ_Quest": 0.17927,
+              "Shared_Anchor": 0.19748,
+              "Shared_MaxPool": 0.2033,
+              "Shared_MeanPool": 0.18932,
+              "Shared_GQA4_Max": 0.20705
+            }
+          },
+          "32768": {
+            "mass_oracle": 0.88108,
+            "mass_perq_quest": 0.82514,
+            "mass_perq_meank": 0.84245,
+            "mass_shared_anchor": 0.81022,
+            "mass_shared_qmax": 0.80687,
+            "mass_shared_qmean": 0.81512,
+            "mass_shared_gqa4_max": 0.79587,
+            "jacc_by_slot": [
+              1.0,
+              0.6702,
+              0.6111,
+              0.5619,
+              0.5647,
+              0.6065,
+              0.5957,
+              0.5814
+            ],
+            "union_blowup_K4": 1.603,
+            "union_blowup_K6": 1.711,
+            "union_blowup_K7": 1.751,
+            "gqa4_head_blowup_q0": 1.48193,
+            "joint_q_gqa4_blowup": 2.43726,
+            "rel_l2_mean": {
+              "PerQ_Oracle": 0.08148,
+              "PerQ_Quest": 0.13084,
+              "Shared_Anchor": 0.14628,
+              "Shared_MaxPool": 0.1485,
+              "Shared_MeanPool": 0.14195,
+              "Shared_GQA4_Max": 0.15939
+            }
+          },
+          "65536": {
+            "mass_oracle": 0.92828,
+            "mass_perq_quest": 0.88303,
+            "mass_perq_meank": 0.90467,
+            "mass_shared_anchor": 0.86924,
+            "mass_shared_qmax": 0.86768,
+            "mass_shared_qmean": 0.87345,
+            "mass_shared_gqa4_max": 0.85658,
+            "jacc_by_slot": [
+              1.0,
+              0.7356,
+              0.6833,
+              0.6395,
+              0.646,
+              0.6832,
+              0.6734,
+              0.6622
+            ],
+            "union_blowup_K4": 1.449,
+            "union_blowup_K6": 1.521,
+            "union_blowup_K7": 1.546,
+            "gqa4_head_blowup_q0": 1.35917,
+            "joint_q_gqa4_blowup": 1.9636
+          }
+        },
+        "256": {
+          "2048": {
+            "mass_oracle": 0.72183,
+            "mass_perq_quest": 0.56798,
+            "mass_perq_meank": 0.45448,
+            "mass_shared_anchor": 0.57097,
+            "mass_shared_qmax": 0.54996,
+            "mass_shared_qmean": 0.57409,
+            "mass_shared_gqa4_max": 0.54111,
+            "jacc_by_slot": [
+              1.0,
+              0.5133,
+              0.4454,
+              0.3984,
+              0.3964,
+              0.4394,
+              0.4311,
+              0.4172
+            ],
+            "union_blowup_K4": 1.809,
+            "union_blowup_K6": 1.994,
+            "union_blowup_K7": 2.064,
+            "gqa4_head_blowup_q0": 1.689,
+            "joint_q_gqa4_blowup": 3.52976
+          },
+          "4096": {
+            "mass_oracle": 0.75291,
+            "mass_perq_quest": 0.65173,
+            "mass_perq_meank": 0.52194,
+            "mass_shared_anchor": 0.64886,
+            "mass_shared_qmax": 0.63824,
+            "mass_shared_qmean": 0.66304,
+            "mass_shared_gqa4_max": 0.63052,
+            "jacc_by_slot": [
+              1.0,
+              0.5413,
+              0.4736,
+              0.4229,
+              0.4302,
+              0.4688,
+              0.4644,
+              0.4559
+            ],
+            "union_blowup_K4": 1.845,
+            "union_blowup_K6": 2.033,
+            "union_blowup_K7": 2.1,
+            "gqa4_head_blowup_q0": 1.7455,
+            "joint_q_gqa4_blowup": 3.52233
+          },
+          "8192": {
+            "mass_oracle": 0.78622,
+            "mass_perq_quest": 0.71163,
+            "mass_perq_meank": 0.59274,
+            "mass_shared_anchor": 0.70864,
+            "mass_shared_qmax": 0.70152,
+            "mass_shared_qmean": 0.71808,
+            "mass_shared_gqa4_max": 0.69539,
+            "jacc_by_slot": [
+              1.0,
+              0.5836,
+              0.5069,
+              0.4687,
+              0.468,
+              0.5184,
+              0.505,
+              0.4954
+            ],
+            "union_blowup_K4": 1.799,
+            "union_blowup_K6": 1.954,
+            "union_blowup_K7": 2.017,
+            "gqa4_head_blowup_q0": 1.657,
+            "joint_q_gqa4_blowup": 3.22621
+          },
+          "16384": {
+            "mass_oracle": 0.82456,
+            "mass_perq_quest": 0.7606,
+            "mass_perq_meank": 0.64647,
+            "mass_shared_anchor": 0.75113,
+            "mass_shared_qmax": 0.74818,
+            "mass_shared_qmean": 0.75461,
+            "mass_shared_gqa4_max": 0.74254,
+            "jacc_by_slot": [
+              1.0,
+              0.6261,
+              0.5617,
+              0.5124,
+              0.5119,
+              0.5541,
+              0.5475,
+              0.5327
+            ],
+            "union_blowup_K4": 1.707,
+            "union_blowup_K6": 1.848,
+            "union_blowup_K7": 1.898,
+            "gqa4_head_blowup_q0": 1.5966,
+            "joint_q_gqa4_blowup": 2.859
+          },
+          "32768": {
+            "mass_oracle": 0.86894,
+            "mass_perq_quest": 0.81417,
+            "mass_perq_meank": 0.71851,
+            "mass_shared_anchor": 0.7998,
+            "mass_shared_qmax": 0.79815,
+            "mass_shared_qmean": 0.80454,
+            "mass_shared_gqa4_max": 0.7902,
+            "jacc_by_slot": [
+              1.0,
+              0.6727,
+              0.6109,
+              0.5654,
+              0.5667,
+              0.6105,
+              0.6025,
+              0.5873
+            ],
+            "union_blowup_K4": 1.598,
+            "union_blowup_K6": 1.703,
+            "union_blowup_K7": 1.742,
+            "gqa4_head_blowup_q0": 1.48969,
+            "joint_q_gqa4_blowup": 2.42033
+          },
+          "65536": {
+            "mass_oracle": 0.91822,
+            "mass_perq_quest": 0.87491,
+            "mass_perq_meank": 0.84474,
+            "mass_shared_anchor": 0.86281,
+            "mass_shared_qmax": 0.86162,
+            "mass_shared_qmean": 0.86713,
+            "mass_shared_gqa4_max": 0.85234,
+            "jacc_by_slot": [
+              1.0,
+              0.7409,
+              0.6902,
+              0.6465,
+              0.6501,
+              0.6906,
+              0.6811,
+              0.6676
+            ],
+            "union_blowup_K4": 1.44,
+            "union_blowup_K6": 1.508,
+            "union_blowup_K7": 1.533,
+            "gqa4_head_blowup_q0": 1.35536,
+            "joint_q_gqa4_blowup": 1.94381
+          }
+        }
+      }
+    }
+  },
+  "part_a2_e2e_logits": {
+    "64k_w4_doc": {
+      "L": 65537,
+      "by_budget": {
+        "4096": {
+          "PerQ_Quest_vs_Dense": {
+            "tv_mean": 2e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              0.00012,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_Dense": {
+            "tv_mean": 2e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              0.00014,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_PerQ_Drift": {
+            "tv_mean": 1e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              4e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_Dense": {
+            "tv_mean": 2e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              0.00015,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_PerQ_Drift": {
+            "tv_mean": 0.0,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              4e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_Dense": {
+            "tv_mean": 1e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              1e-05,
+              9e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_PerQ_Drift": {
+            "tv_mean": 1e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              5e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          }
+        },
+        "8192": {
+          "PerQ_Quest_vs_Dense": {
+            "tv_mean": 1e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              1e-05,
+              4e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_Dense": {
+            "tv_mean": 1e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              1e-05,
+              5e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_PerQ_Drift": {
+            "tv_mean": 0.0,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              1e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_Dense": {
+            "tv_mean": 1e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              1e-05,
+              5e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_PerQ_Drift": {
+            "tv_mean": 0.0,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              2e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_Dense": {
+            "tv_mean": 1e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              1e-05,
+              8e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_PerQ_Drift": {
+            "tv_mean": 1e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              4e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          }
+        },
+        "16384": {
+          "PerQ_Quest_vs_Dense": {
+            "tv_mean": 1e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              1e-05,
+              8e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_Dense": {
+            "tv_mean": 1e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              1e-05,
+              5e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_PerQ_Drift": {
+            "tv_mean": 1e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              1e-05,
+              4e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_Dense": {
+            "tv_mean": 0.0,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              1e-05,
+              2e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_PerQ_Drift": {
+            "tv_mean": 1e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              1e-05,
+              6e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_Dense": {
+            "tv_mean": 0.0,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              1e-05,
+              3e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_PerQ_Drift": {
+            "tv_mean": 1e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              1e-05,
+              6e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          }
+        },
+        "32768": {
+          "PerQ_Quest_vs_Dense": {
+            "tv_mean": 0.0,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              1e-05,
+              3e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_Dense": {
+            "tv_mean": 1e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              1e-05,
+              5e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_PerQ_Drift": {
+            "tv_mean": 0.0,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              2e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_Dense": {
+            "tv_mean": 1e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              1e-05,
+              5e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_PerQ_Drift": {
+            "tv_mean": 0.0,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              2e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_Dense": {
+            "tv_mean": 1e-05,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              1e-05,
+              4e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_PerQ_Drift": {
+            "tv_mean": 0.0,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.0,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              1e-05,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "top1_match_rate": 1.0,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "accept_retention": null
+          }
+        }
+      }
+    },
+    "128k_lbv2_en0": {
+      "L": 131050,
+      "by_budget": {
+        "4096": {
+          "PerQ_Quest_vs_Dense": {
+            "tv_mean": 0.6851,
+            "tv_slot0": 0.20143,
+            "tv_slot_last": 1.0,
+            "tv_by_slot": [
+              0.20143,
+              0.22369,
+              0.05948,
+              1.0,
+              0.99998,
+              0.99624,
+              1.0,
+              1.0
+            ],
+            "top1_match_rate": 0.25,
+            "top1_by_slot": [
+              1,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_Dense": {
+            "tv_mean": 0.99886,
+            "tv_slot0": 1.0,
+            "tv_slot_last": 1.0,
+            "tv_by_slot": [
+              1.0,
+              0.99976,
+              0.99678,
+              1.0,
+              1.0,
+              0.99605,
+              0.9983,
+              1.0
+            ],
+            "top1_match_rate": 0.0,
+            "top1_by_slot": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_PerQ_Drift": {
+            "tv_mean": 0.95021,
+            "tv_slot0": 1.0,
+            "tv_slot_last": 0.99999,
+            "tv_by_slot": [
+              1.0,
+              0.99963,
+              0.99461,
+              0.99985,
+              0.99941,
+              0.60815,
+              1.0,
+              0.99999
+            ],
+            "top1_match_rate": 0.0,
+            "top1_by_slot": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_Dense": {
+            "tv_mean": 0.96141,
+            "tv_slot0": 1.0,
+            "tv_slot_last": 1.0,
+            "tv_by_slot": [
+              1.0,
+              0.99978,
+              0.99671,
+              1.0,
+              1.0,
+              0.82302,
+              0.87179,
+              1.0
+            ],
+            "top1_match_rate": 0.0,
+            "top1_by_slot": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_PerQ_Drift": {
+            "tv_mean": 0.99879,
+            "tv_slot0": 1.0,
+            "tv_slot_last": 0.99996,
+            "tv_by_slot": [
+              1.0,
+              0.99965,
+              0.99432,
+              1.0,
+              0.99638,
+              0.99997,
+              1.0,
+              0.99996
+            ],
+            "top1_match_rate": 0.0,
+            "top1_by_slot": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_Dense": {
+            "tv_mean": 0.90256,
+            "tv_slot0": 0.99739,
+            "tv_slot_last": 1.0,
+            "tv_by_slot": [
+              0.99739,
+              0.86063,
+              0.99893,
+              0.38323,
+              1.0,
+              0.99961,
+              0.98066,
+              1.0
+            ],
+            "top1_match_rate": 0.0,
+            "top1_by_slot": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_PerQ_Drift": {
+            "tv_mean": 0.98375,
+            "tv_slot0": 0.98302,
+            "tv_slot_last": 0.99999,
+            "tv_by_slot": [
+              0.98302,
+              0.89162,
+              0.99632,
+              1.0,
+              0.99929,
+              0.99974,
+              1.0,
+              0.99999
+            ],
+            "top1_match_rate": 0.0,
+            "top1_by_slot": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          }
+        },
+        "8192": {
+          "PerQ_Quest_vs_Dense": {
+            "tv_mean": 0.67652,
+            "tv_slot0": 0.1949,
+            "tv_slot_last": 1.0,
+            "tv_by_slot": [
+              0.1949,
+              0.16296,
+              0.05428,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "top1_match_rate": 0.375,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_Dense": {
+            "tv_mean": 0.78373,
+            "tv_slot0": 0.1949,
+            "tv_slot_last": 1.00001,
+            "tv_by_slot": [
+              0.1949,
+              0.1623,
+              0.91873,
+              1.0,
+              0.99997,
+              0.99393,
+              1.0,
+              1.00001
+            ],
+            "top1_match_rate": 0.25,
+            "top1_by_slot": [
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_PerQ_Drift": {
+            "tv_mean": 0.76229,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.99993,
+            "tv_by_slot": [
+              0.0,
+              0.1263,
+              0.97211,
+              1.0,
+              1.0,
+              1.00001,
+              1.0,
+              0.99993
+            ],
+            "top1_match_rate": 0.25,
+            "top1_by_slot": [
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_Dense": {
+            "tv_mean": 0.99979,
+            "tv_slot0": 1.0,
+            "tv_slot_last": 1.0,
+            "tv_by_slot": [
+              1.0,
+              0.99973,
+              0.99949,
+              1.0,
+              0.99998,
+              0.99909,
+              0.99999,
+              1.0
+            ],
+            "top1_match_rate": 0.0,
+            "top1_by_slot": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_PerQ_Drift": {
+            "tv_mean": 0.99366,
+            "tv_slot0": 1.0,
+            "tv_slot_last": 0.95325,
+            "tv_by_slot": [
+              1.0,
+              0.99956,
+              0.99817,
+              0.99834,
+              1.0,
+              1.0,
+              1.0,
+              0.95325
+            ],
+            "top1_match_rate": 0.0,
+            "top1_by_slot": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_Dense": {
+            "tv_mean": 0.9995,
+            "tv_slot0": 1.0,
+            "tv_slot_last": 1.0,
+            "tv_by_slot": [
+              1.0,
+              0.99952,
+              0.99998,
+              0.99999,
+              1.0,
+              1.0,
+              0.99652,
+              1.0
+            ],
+            "top1_match_rate": 0.0,
+            "top1_by_slot": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_PerQ_Drift": {
+            "tv_mean": 0.99942,
+            "tv_slot0": 1.0,
+            "tv_slot_last": 0.9999,
+            "tv_by_slot": [
+              1.0,
+              0.99951,
+              0.99997,
+              0.99844,
+              1.0,
+              1.0,
+              0.99753,
+              0.9999
+            ],
+            "top1_match_rate": 0.0,
+            "top1_by_slot": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          }
+        },
+        "16384": {
+          "PerQ_Quest_vs_Dense": {
+            "tv_mean": 0.99935,
+            "tv_slot0": 1.0,
+            "tv_slot_last": 0.99993,
+            "tv_by_slot": [
+              1.0,
+              0.99976,
+              0.99693,
+              1.0,
+              1.0,
+              0.99997,
+              0.99823,
+              0.99993
+            ],
+            "top1_match_rate": 0.0,
+            "top1_by_slot": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_Dense": {
+            "tv_mean": 0.67036,
+            "tv_slot0": 0.15313,
+            "tv_slot_last": 1.0,
+            "tv_by_slot": [
+              0.15313,
+              0.16991,
+              0.03984,
+              1.0,
+              1.0,
+              1.0,
+              0.99999,
+              1.0
+            ],
+            "top1_match_rate": 0.25,
+            "top1_by_slot": [
+              1,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_PerQ_Drift": {
+            "tv_mean": 0.99885,
+            "tv_slot0": 1.0,
+            "tv_slot_last": 0.99986,
+            "tv_by_slot": [
+              1.0,
+              0.99976,
+              0.99515,
+              0.99599,
+              1.0,
+              1.0,
+              1.00001,
+              0.99986
+            ],
+            "top1_match_rate": 0.0,
+            "top1_by_slot": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_Dense": {
+            "tv_mean": 0.9963,
+            "tv_slot0": 0.97675,
+            "tv_slot_last": 1.0,
+            "tv_by_slot": [
+              0.97675,
+              0.99923,
+              1.0,
+              1.0,
+              0.99989,
+              0.99457,
+              1.0,
+              1.0
+            ],
+            "top1_match_rate": 0.0,
+            "top1_by_slot": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_PerQ_Drift": {
+            "tv_mean": 0.97895,
+            "tv_slot0": 1.0,
+            "tv_slot_last": 0.97149,
+            "tv_by_slot": [
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              0.86013,
+              1.0,
+              1.0,
+              0.97149
+            ],
+            "top1_match_rate": 0.0,
+            "top1_by_slot": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_Dense": {
+            "tv_mean": 0.96846,
+            "tv_slot0": 1.0,
+            "tv_slot_last": 1.0,
+            "tv_by_slot": [
+              1.0,
+              0.99933,
+              1.0,
+              1.0,
+              1.0,
+              0.74857,
+              0.99978,
+              1.0
+            ],
+            "top1_match_rate": 0.125,
+            "top1_by_slot": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_PerQ_Drift": {
+            "tv_mean": 0.79081,
+            "tv_slot0": 0.1516,
+            "tv_slot_last": 0.80519,
+            "tv_by_slot": [
+              0.1516,
+              1.0,
+              0.99997,
+              0.61389,
+              0.76291,
+              0.99997,
+              0.99299,
+              0.80519
+            ],
+            "top1_match_rate": 0.125,
+            "top1_by_slot": [
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          }
+        },
+        "32768": {
+          "PerQ_Quest_vs_Dense": {
+            "tv_mean": 0.70067,
+            "tv_slot0": 0.16329,
+            "tv_slot_last": 1.0,
+            "tv_by_slot": [
+              0.16329,
+              0.38119,
+              0.06088,
+              1.00001,
+              0.99999,
+              1.0,
+              0.99999,
+              1.0
+            ],
+            "top1_match_rate": 0.25,
+            "top1_by_slot": [
+              1,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_Dense": {
+            "tv_mean": 0.78323,
+            "tv_slot0": 0.16329,
+            "tv_slot_last": 1.0,
+            "tv_by_slot": [
+              0.16329,
+              0.18838,
+              0.91626,
+              1.0,
+              0.99999,
+              0.99969,
+              0.99822,
+              1.0
+            ],
+            "top1_match_rate": 0.125,
+            "top1_by_slot": [
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_PerQ_Drift": {
+            "tv_mean": 0.78251,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.99266,
+            "tv_by_slot": [
+              0.0,
+              0.3001,
+              0.97523,
+              0.99423,
+              0.99784,
+              1.00001,
+              1.0,
+              0.99266
+            ],
+            "top1_match_rate": 0.25,
+            "top1_by_slot": [
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_Dense": {
+            "tv_mean": 0.99703,
+            "tv_slot0": 0.97688,
+            "tv_slot_last": 1.0,
+            "tv_by_slot": [
+              0.97688,
+              0.99953,
+              1.0,
+              1.0,
+              0.99985,
+              1.0,
+              0.99999,
+              1.0
+            ],
+            "top1_match_rate": 0.0,
+            "top1_by_slot": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_PerQ_Drift": {
+            "tv_mean": 0.91733,
+            "tv_slot0": 0.95877,
+            "tv_slot_last": 0.58216,
+            "tv_by_slot": [
+              0.95877,
+              0.99856,
+              1.0,
+              0.99997,
+              0.96897,
+              0.93662,
+              0.89357,
+              0.58216
+            ],
+            "top1_match_rate": 0.0,
+            "top1_by_slot": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_Dense": {
+            "tv_mean": 0.64985,
+            "tv_slot0": 0.09093,
+            "tv_slot_last": 1.0,
+            "tv_by_slot": [
+              0.09093,
+              0.16219,
+              0.02196,
+              1.0,
+              1.0,
+              0.99982,
+              0.92385,
+              1.0
+            ],
+            "top1_match_rate": 0.375,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_PerQ_Drift": {
+            "tv_mean": 0.68058,
+            "tv_slot0": 0.13556,
+            "tv_slot_last": 0.98244,
+            "tv_by_slot": [
+              0.13556,
+              0.39731,
+              0.07978,
+              0.8598,
+              1.0,
+              1.0,
+              0.98978,
+              0.98244
+            ],
+            "top1_match_rate": 0.25,
+            "top1_by_slot": [
+              1,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          }
+        }
+      }
+    },
+    "256k_needle0": {
+      "L": 261368,
+      "by_budget": {
+        "4096": {
+          "PerQ_Quest_vs_Dense": {
+            "tv_mean": 0.52827,
+            "tv_slot0": 1e-05,
+            "tv_slot_last": 0.99887,
+            "tv_by_slot": [
+              1e-05,
+              1e-05,
+              4e-05,
+              0.2846,
+              0.94264,
+              1.0,
+              1.0,
+              0.99887
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_Dense": {
+            "tv_mean": 0.50746,
+            "tv_slot0": 1e-05,
+            "tv_slot_last": 0.99996,
+            "tv_by_slot": [
+              1e-05,
+              0.0,
+              0.00011,
+              0.1054,
+              0.95428,
+              1.0,
+              0.99993,
+              0.99996
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_PerQ_Drift": {
+            "tv_mean": 0.49647,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.99999,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              7e-05,
+              0.17921,
+              0.98896,
+              0.81011,
+              0.99341,
+              0.99999
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_Dense": {
+            "tv_mean": 0.53873,
+            "tv_slot0": 6e-05,
+            "tv_slot_last": 0.99951,
+            "tv_by_slot": [
+              6e-05,
+              1e-05,
+              0.0031,
+              0.35229,
+              0.95489,
+              1.0,
+              0.99996,
+              0.99951
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_PerQ_Drift": {
+            "tv_mean": 0.50668,
+            "tv_slot0": 5e-05,
+            "tv_slot_last": 0.99996,
+            "tv_by_slot": [
+              5e-05,
+              0.0,
+              0.00306,
+              0.06974,
+              0.98963,
+              0.99118,
+              0.99985,
+              0.99996
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_Dense": {
+            "tv_mean": 0.49651,
+            "tv_slot0": 3e-05,
+            "tv_slot_last": 0.99991,
+            "tv_by_slot": [
+              3e-05,
+              0.0,
+              0.00186,
+              0.03081,
+              0.93953,
+              1.0,
+              0.99991,
+              0.99991
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_PerQ_Drift": {
+            "tv_mean": 0.50347,
+            "tv_slot0": 2e-05,
+            "tv_slot_last": 0.99975,
+            "tv_by_slot": [
+              2e-05,
+              0.0,
+              0.00182,
+              0.25399,
+              0.97646,
+              0.80749,
+              0.98826,
+              0.99975
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          }
+        },
+        "8192": {
+          "PerQ_Quest_vs_Dense": {
+            "tv_mean": 0.49621,
+            "tv_slot0": 1e-05,
+            "tv_slot_last": 0.99883,
+            "tv_by_slot": [
+              1e-05,
+              0.0,
+              0.0,
+              0.01945,
+              0.95141,
+              1.0,
+              0.99996,
+              0.99883
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_Dense": {
+            "tv_mean": 0.51406,
+            "tv_slot0": 1e-05,
+            "tv_slot_last": 0.99979,
+            "tv_by_slot": [
+              1e-05,
+              0.0,
+              6e-05,
+              0.18659,
+              0.92604,
+              1.0,
+              1.0,
+              0.99979
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_PerQ_Drift": {
+            "tv_mean": 0.36738,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.99987,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              6e-05,
+              0.16772,
+              0.12238,
+              0.73093,
+              0.9181,
+              0.99987
+            ],
+            "top1_match_rate": 0.625,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_Dense": {
+            "tv_mean": 0.52632,
+            "tv_slot0": 6e-05,
+            "tv_slot_last": 0.99982,
+            "tv_by_slot": [
+              6e-05,
+              1e-05,
+              0.00058,
+              0.21026,
+              0.99999,
+              1.0,
+              0.99987,
+              0.99982
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_PerQ_Drift": {
+            "tv_mean": 0.46865,
+            "tv_slot0": 5e-05,
+            "tv_slot_last": 0.99973,
+            "tv_by_slot": [
+              5e-05,
+              1e-05,
+              0.00057,
+              0.19081,
+              0.99863,
+              0.72216,
+              0.83722,
+              0.99973
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_Dense": {
+            "tv_mean": 0.49419,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.9996,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              0.0,
+              0.00079,
+              0.95328,
+              1.0,
+              0.99988,
+              0.9996
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_PerQ_Drift": {
+            "tv_mean": 0.36708,
+            "tv_slot0": 1e-05,
+            "tv_slot_last": 0.99945,
+            "tv_by_slot": [
+              1e-05,
+              0.0,
+              0.0,
+              0.01896,
+              0.12674,
+              0.79428,
+              0.99721,
+              0.99945
+            ],
+            "top1_match_rate": 0.625,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          }
+        },
+        "16384": {
+          "PerQ_Quest_vs_Dense": {
+            "tv_mean": 0.49394,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.99999,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              1e-05,
+              0.00633,
+              0.94516,
+              1.0,
+              1.0,
+              0.99999
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_Dense": {
+            "tv_mean": 0.50054,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.99997,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              1e-05,
+              0.00438,
+              1.0,
+              1.0,
+              1.0,
+              0.99997
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_PerQ_Drift": {
+            "tv_mean": 0.39272,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.99989,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              0.0,
+              0.00347,
+              0.99998,
+              0.13961,
+              0.99877,
+              0.99989
+            ],
+            "top1_match_rate": 0.625,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              1,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_Dense": {
+            "tv_mean": 0.46977,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.99997,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              1e-05,
+              0.02145,
+              0.73672,
+              1.0,
+              1.0,
+              0.99997
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_PerQ_Drift": {
+            "tv_mean": 0.45251,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 1.0,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              0.0,
+              0.01779,
+              0.98462,
+              0.84754,
+              0.77015,
+              1.0
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_Dense": {
+            "tv_mean": 0.506,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.99953,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              0.0,
+              0.05272,
+              0.99571,
+              1.00001,
+              1.0,
+              0.99953
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_PerQ_Drift": {
+            "tv_mean": 0.4809,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.99996,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              0.0,
+              0.04655,
+              0.99212,
+              0.85848,
+              0.95008,
+              0.99996
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          }
+        },
+        "32768": {
+          "PerQ_Quest_vs_Dense": {
+            "tv_mean": 0.61946,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.99998,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              1e-05,
+              0.99713,
+              0.95858,
+              1.0,
+              0.99999,
+              0.99998
+            ],
+            "top1_match_rate": 0.375,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_Dense": {
+            "tv_mean": 0.49559,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.99997,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              1e-05,
+              0.00375,
+              0.96102,
+              1.0,
+              1.0,
+              0.99997
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_Anchor_vs_PerQ_Drift": {
+            "tv_mean": 0.62342,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.99999,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              0.0,
+              0.99343,
+              0.99779,
+              0.99627,
+              0.99988,
+              0.99999
+            ],
+            "top1_match_rate": 0.375,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_Dense": {
+            "tv_mean": 0.49172,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 0.99887,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              0.0,
+              0.00349,
+              0.93141,
+              1.0,
+              1.0,
+              0.99887
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_MaxPool_vs_PerQ_Drift": {
+            "tv_mean": 0.56229,
+            "tv_slot0": 0.0,
+            "tv_slot_last": 1.0,
+            "tv_by_slot": [
+              0.0,
+              0.0,
+              0.0,
+              0.99375,
+              0.53175,
+              0.97286,
+              0.99997,
+              1.0
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              0,
+              1,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_Dense": {
+            "tv_mean": 0.44893,
+            "tv_slot0": 1e-05,
+            "tv_slot_last": 0.99829,
+            "tv_by_slot": [
+              1e-05,
+              1e-05,
+              0.00015,
+              0.20494,
+              0.38806,
+              1.00001,
+              0.99999,
+              0.99829
+            ],
+            "top1_match_rate": 0.5,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          },
+          "Shared_GQA4_Max_vs_PerQ_Drift": {
+            "tv_mean": 0.59749,
+            "tv_slot0": 1e-05,
+            "tv_slot_last": 0.99969,
+            "tv_by_slot": [
+              1e-05,
+              1e-05,
+              0.00015,
+              0.79306,
+              0.99544,
+              0.99371,
+              0.99789,
+              0.99969
+            ],
+            "top1_match_rate": 0.375,
+            "top1_by_slot": [
+              1,
+              1,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "accept_retention": null
+          }
+        }
+      }
+    }
+  },
+  "wall_sec": 368.6
+}

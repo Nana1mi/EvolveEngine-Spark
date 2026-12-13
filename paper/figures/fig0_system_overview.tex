@@ -1,0 +1,134 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,fit,backgrounds}
+
+\definecolor{softblue}{HTML}{DCEAF7}
+\definecolor{deepblue}{HTML}{1E5AA8}
+\definecolor{peach}{HTML}{FCE4CB}
+\definecolor{deeppeach}{HTML}{B84B14}
+\definecolor{lavender}{HTML}{E6DDF5}
+\definecolor{deeplav}{HTML}{5E3AB2}
+\definecolor{mint}{HTML}{D4EFE1}
+\definecolor{deepmint}{HTML}{186E4B}
+\definecolor{warmgray}{HTML}{F4F2EE}
+\definecolor{medgray}{HTML}{4A4E54}
+\definecolor{bordergray}{HTML}{9E9A92}
+\definecolor{charcoal}{HTML}{1C2024}
+\definecolor{cream}{HTML}{FFF6E0}
+
+\tikzset{
+  box/.style={rounded corners=5pt, align=center, inner sep=6.5pt, font=\sffamily\small, text=charcoal, line width=0.9pt},
+  bluebox/.style={box, fill=softblue, draw=deepblue},
+  peachbox/.style={box, fill=peach, draw=deeppeach},
+  lavbox/.style={box, fill=lavender, draw=deeplav},
+  mintbox/.style={box, fill=mint, draw=deepmint},
+  graybox/.style={box, fill=warmgray, draw=bordergray},
+  creambox/.style={box, fill=cream, draw=deeppeach!85},
+  annot/.style={font=\sffamily\footnotesize, text=medgray},
+  arr/.style={-{Stealth[length=6pt,width=4.2pt]}, line width=1.05pt, color=charcoal!85},
+  arrdash/.style={-{Stealth[length=5.5pt,width=4pt]}, line width=0.95pt, dashed, color=deeplav},
+  arrmint/.style={-{Stealth[length=6pt,width=4.2pt]}, line width=1.05pt, color=deepmint},
+  arrblue/.style={-{Stealth[length=5.5pt,width=4pt]}, line width=1.0pt, color=deepblue},
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+  % LEFT: Batched Verify Queries + Host Bypass Gate
+  \node[bluebox, minimum width=3.35cm, minimum height=2.15cm] (input) at (0, 0) {
+    \textbf{Verify Queries}\\[3pt]
+    $Q \in \mathbb{R}^{B \times (K{+}1) \times H_Q \times D}$\\[2pt]
+    {\footnotesize GQA groups ($G{:}1$)}
+  };
+
+  \node[graybox, minimum width=3.35cm, minimum height=0.95cm] (router) at (0, 2.75) {
+    \textbf{Length Bypass Gate}\\[1pt]
+    {\footnotesize $\max_b L_b \le B_{\text{tok}}$?}
+  };
+
+  % TOP FAST PATH: Dual CUDA-Graph Short-Context Dense Bypass
+  \node[mintbox, minimum width=9.6cm, minimum height=0.95cm] (bypass) at (11.30, 2.75) {
+    \textbf{Dual CUDA-Graph Short-Context Dense Bypass}\\[1pt]
+    {\footnotesize Skips Stage 1--2 \& summary builds; runs native dense verify graph}
+  };
+
+  % MAIN 3-STAGE SPARSE PIPELINE
+  \node[peachbox, minimum width=4.95cm, minimum height=2.25cm] (s1) at (5.65, 0) {
+    \textbf{1. Single-Pass Calibrated Scoring}\\[3pt]
+    {\footnotesize Exact $\mu = v^\top \bar{u}$, sampled $\hat{\sigma}^2$ ($S{=}128$)}\\
+    {\footnotesize 1-pass FP32-centered BF16 TC}\\
+    {\footnotesize $\max_g$ (GQA) $\to$ \textbf{Anchor} (causal) or pool}
+  };
+
+  \node[lavbox, minimum width=4.15cm, minimum height=2.25cm] (s2) at (11.30, 0) {
+    \textbf{2. Shared Top-$k$ Index}\\[3pt]
+    {\footnotesize 1 unified index per $(b, h_{KV})$}\\
+    {\footnotesize Union factor $1.0\times$ (vs.\ $2.4$--$4.3\times$)}\\
+    {\footnotesize Fixed $k$ (causal) or optional AdaK}
+  };
+
+  \node[bluebox, minimum width=4.55cm, minimum height=2.25cm] (s3) at (16.75, 0) {
+    \textbf{3. Indirect KV Gather}\\[3pt]
+    {\footnotesize Branchless Split-K body gather}\\
+    {\footnotesize (INT4-G64 or BF16 KV)}\\
+    {\footnotesize $+$ Exact Sink-128 \& Recent-256}
+  };
+
+  \node[mintbox, minimum width=2.55cm, minimum height=2.25cm] (out) at (21.35, 0) {
+    \textbf{Target Logits}\\[3pt]
+    $[B, K{+}1, V]$\\[2pt]
+    {\footnotesize Rejection sample}\\
+    {\footnotesize \& KV commit}
+  };
+
+  % Optional Batch-AdaK Gate (dashed, inside CG)
+  \node[lavbox, fill=lavender!60, minimum width=4.15cm, minimum height=1.10cm] (badak) at (11.30, -2.45) {
+    \textbf{Optional \texttt{Batch-AdaK} (App.~B)}\\[1pt]
+    {\footnotesize $\overline{\delta_Q} > \tau \Rightarrow 16\text{K} \leftrightarrow 32\text{K}$ (off for causal)}
+  };
+
+  % BOTTOM MEMORY LAYER
+  \node[creambox, minimum width=4.95cm, minimum height=1.20cm] (sumcache) at (5.65, -4.50) {
+    \textbf{Page-Verified FP8 Summary Cache}\\[1pt]
+    {\footnotesize \texttt{CR-Bound} or \texttt{Quest} $+$ $(\bar{u}, U_{\text{sub}})$}\\
+    {\footnotesize Per-block boundary page ID check}
+  };
+
+  \node[graybox, minimum width=4.55cm, minimum height=1.20cm] (kvpool) at (16.75, -4.50) {
+    \textbf{Paged Full-Attention KV Pool}\\[1pt]
+    {\footnotesize Spark: FWHT INT4-G64 + BF16 sidecar}\\
+    {\footnotesize Qwen: Unrotated BF16 (36L)}
+  };
+
+  \coordinate (cg_top) at (11.30, 1.56);
+
+  \begin{scope}[on background layer]
+    \node[rounded corners=8pt, draw=deeppeach!75, dashed, line width=0.95pt,
+          fill=warmgray!35, inner sep=9pt,
+          fit=(s1)(s2)(s3)(badak)(cg_top)] (cgbox) {};
+    \node[font=\sffamily\footnotesize\bfseries, text=deeppeach, anchor=north west]
+          at ($(cgbox.north west)+(8pt,-4pt)$) {Static Sparse CUDA Graph (Zero Host Sync During Replay)};
+  \end{scope}
+
+  % ARROWS
+  \draw[arr] (input.north) -- (router.south);
+  \draw[arr] (input.east) -- node[annot, above, pos=0.32, yshift=2pt] {No} (s1.west);
+
+  \draw[arrmint] (router.east) -- node[annot, above, yshift=2pt, text=deepmint, font=\sffamily\footnotesize\bfseries] {Yes (Short)} (bypass.west);
+  \draw[arrmint] (bypass.east) -| node[annot, above, pos=0.25, yshift=2pt, text=deepmint, font=\sffamily\footnotesize\bfseries] {Dense Output} (out.north);
+
+  \draw[arr] (s1.east) -- (s2.west);
+  \draw[arr] (s2.east) -- (s3.west);
+  \draw[arr] (s3.east) -- (out.west);
+
+  \draw[arr] (sumcache.north) -- node[annot, right, xshift=2pt, pos=0.20] {FP8 $u_m$, $\bar{u}$, $U_{\text{sub}}$} (s1.south);
+  \draw[arrdash] (input.south) |- (badak.west);
+  \node[annot, text=deeplav] at (7.25, -2.14) {Dispersion $\delta_Q[b]$};
+  \draw[arrdash] (badak.north) -- node[annot, right, xshift=2pt, text=deeplav] {$k_{\text{req}}$} (s2.south);
+  \draw[arrblue] (kvpool.north) -- node[annot, right, xshift=2pt, pos=0.20, text=deepblue] {Block gather} (s3.south);
+
+\end{tikzpicture}
+\end{document}

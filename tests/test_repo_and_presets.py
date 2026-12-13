@@ -54,6 +54,8 @@ class TestRepoIntegrity(unittest.TestCase):
             + list((REPO_ROOT / "benchmarks").rglob("*.py"))
             + list((REPO_ROOT / "configs").rglob("*.json"))
             + list((REPO_ROOT / "results").rglob("*.json"))
+            + list((REPO_ROOT / "paper").rglob("*.py"))
+            + list((REPO_ROOT / "paper").rglob("*.tex"))
             + list((REPO_ROOT / "tests").rglob("*.py"))
         )
         for path in scan_paths:
@@ -80,10 +82,19 @@ class TestRepoIntegrity(unittest.TestCase):
                     self.assertIn(top, stdlib | allowed_3p | siblings, f"Missing import {node.module} in {p.name}:{node.lineno}")
 
     def test_reproducibility_docs_and_sanitized_results_valid(self) -> None:
-        for rel in ("REPRODUCE.md", "CITATION.cff", "results/README.md"):
+        for rel in (
+            "REPRODUCE.md",
+            "CITATION.cff",
+            "results/README.md",
+            "paper/README.md",
+            "paper/manuscript.pdf",
+            "paper/manuscript.tex",
+            "paper/references.bib",
+            "paper/scripts/generate_figures.py",
+        ):
             self.assertTrue((REPO_ROOT / rel).is_file(), f"Missing {rel}")
         json_files = sorted((REPO_ROOT / "results").glob("*.json"))
-        self.assertGreaterEqual(len(json_files), 15)
+        self.assertGreaterEqual(len(json_files), 21)
         for jf in json_files:
             data = json.loads(jf.read_text(encoding="utf-8"))
             self.assertIsInstance(data, dict)

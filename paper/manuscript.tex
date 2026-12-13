@@ -1,0 +1,596 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.66in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage[expansion=false]{microtype}
+
+\hypersetup{colorlinks=true, linkcolor=blue!60!black, citecolor=green!45!black, urlcolor=blue!65!black}
+
+\newtheorem{proposition}{Proposition}
+
+\title{\textbf{Calibrated Joint Sparse Attention for Batched Speculative Verification}}
+\author{
+  EvolveEngine-Spark Research Team\\
+  \texttt{https://github.com/Nana1mi/EvolveEngine-Spark}
+}
+\date{Revised Manuscript (v4) --- December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Long-context LLM serving under high concurrency is bounded by key--value (KV) cache memory bandwidth. When speculative decoding verifies $K+1$ tokens in parallel across $G$ grouped-query attention (GQA) heads, independent per-query/per-head block sparsity inflates unique KV block fetches by $2.44\times$--$3.72\times$ (4:1 GQA) and $2.58\times$--$3.10\times$ mean ($4.32\times$ peak, 8:1 GQA). Enforcing a shared block budget eliminates this union blowup, but exposes cross-head scale mismatch, future-draft counterfactual routing leakage, and batched serving overhead.
+
+We present \emph{calibrated joint sparse verification} and an open-source serving engine (\texttt{EvolveEngine-Spark v0.5.0}). First, \textbf{single-pass sampled-moment Z-score calibration} pairs exact summary means with $S=128$ strided centered projections ($8.00\times$ smaller than full covariance) via FP32-centered BF16 Tensor Cores. Second, we formalize \textbf{window-conditional causality} in shared selection, showing multi-slot pooling induces observed slot-0 drift under future-draft perturbations whereas \texttt{Calibrated Anchor} eliminates future-draft leakage ($0.000000$ $\Delta$TV) at comparable throughput. Third, we co-design tunable \texttt{CR-Bound} scoring, mixed-precision \texttt{BF16+FWHT-INT4} KV, boundary page-verified summary caching, and dual CUDA-Graph short-context bypassing.
+
+On one GB10 (241\,GB/s), our engine serves 40 independent 256K users at \textbf{1,720.7 whole / 2,568.7 steady tok/s} ($3.38\times$/$4.19\times$ vs.\ dense), lifts 3-seed TraceLab SLO goodput $1.47\times$--$1.86\times$, and passes overall sealed holdout non-inferiority (\texttt{Fixed-16K} \texttt{Q480}, \texttt{ZH-180}). Across three GPUs (GB10, RTX PRO 6000, A100-80GB), 3-seed online \texttt{Qwen2.5-3B+0.5B} verification pinpoints an exact $B=2$ crossover and achieves \textbf{$2.58\times$--$2.94\times$} (GB10), \textbf{$2.00\times$--$2.15\times$} (PRO 6000), and \textbf{$1.48\times$--$1.61\times$} (A100) $128\text{K}$ E2E speedups ($1.30\times$--$1.78\times$ vs.\ a BF16-TC \texttt{SSV-Merged} adaptation).
+\end{abstract}
+
+% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+% ============================================================================
+Enterprise agentic and document-analysis services increasingly run dozens of concurrent sessions with private 64K--256K contexts (repositories, filings, and multi-turn tool logs with 0\% cross-user prefix sharing). On bandwidth-constrained unified-memory accelerators such as NVIDIA DGX Spark GB10 (128\,GiB LPDDR5X, 241\,GB/s STREAM), even compressing Full-Attention KV caches from BF16 to 4-bit mixed-precision INT4 leaves dense attention pinned near memory bandwidth saturation ($210$--$238$\,GB/s), capping $20\times 256\text{K}$ serving at $529.5$--$547.1$\,tok/s and $40\times 256\text{K}$ at $508.7$--$555.0$\,tok/s ($13.7$--$15.7$\,tok/s/user, Gap95 $>250$\,ms).
+
+Speculative decoding~\cite{leviathan2023fast,chen2023accelerating} and query-aware block-sparse attention~\cite{tang2024quest,xiao2024streamingllm} are the two main runtime levers for overcoming KV memory bandwidth. Recent concurrent work shows that composing them is non-trivial: \texttt{SSV}~\cite{wang2026ssv} identifies cross-query sparse-layout mismatch during tree verification and investigates cross-query grouping, exact merge scheduling, representative-query shared indexing, cross-layer index reuse, and adaptive planning; \texttt{SKIVE}~\cite{anonymous2026skive} analyzes verification false rejections and false acceptances under sparse target attention using non-uniform per-layer dynamic-programming (DP) budgets. Yet enforcing a \emph{shared} KV read budget across all $K+1$ speculative slots and all $G$ GQA heads~\cite{ainslie2023gqa} exposes three core algorithmic and systems tensions:
+\begin{enumerate}
+  \item \textbf{Cross-Head Scale Mismatch \& Two-Pass Calibration Cost.} Uncalibrated pooling across $G(K+1)$ queries allows high-baseline GQA heads to dominate block selection, while uncalibrated anchor-only selection starves later speculative slots (raising coupled false rejections to $8.19\%$ on \texttt{Spark-X2.6}~\cite{iflytek2026spark} and $8.81\%$ on \texttt{Qwen2.5-3B}~\cite{yang2024qwen25}). Standard two-pass Z-score calibration forces an expensive bandwidth tradeoff: a \emph{score-materialization} pass writes and re-reads the $[B, H_Q, Q, M]$ FP32 score matrix ($244.6$\,MiB R+W on Spark 7L; $1.00$\,GiB R+W on Qwen 36L), whereas a \emph{recomputation} pass avoids materializing scores by streaming FP8 summaries a second time ($+554.9$\,MiB on Spark 7L; $+574$\,MiB on Qwen 36L).
+  \item \textbf{Shared Selection Causality vs.\ Multi-Slot Coverage.} Pooling across speculative slots $0..K$ improves multi-slot coverage, but introduces \emph{counterfactual routing coupling}: changing an unaccepted future draft suffix $d_{1..K}$ alters the shared top-$k$ block list and shifts slot-0 probabilities even under standard causal attention masks (up to $0.115$--$0.153$ adversarial $\Delta$TV and $16.7\%$ Top-1 flips on server GPUs). Conversely, restricting selection to slot $0$ (\texttt{Calibrated Anchor}) eliminates future-draft leakage within a verify window, making its calibration fidelity and speed--quality tradeoff central to deployment.
+  \item \textbf{Quantized Scoring \& Batched Serving Overheads.} Centroid summaries (\texttt{MeanK}) dilute isolated facts inside 64-token blocks ($16/20$ 256K needle recall), whereas strict upper bounds over-select high-variance distractors under rotated low-bit KV. In serving, short contexts suffer a $-17.8\%$ sparse tax unless bypassed, and naive offset-based summary fingerprinting suffers false hits under RadixCache~\cite{zheng2024sglang} prefix branching.
+\end{enumerate}
+
+We address these tensions with \textbf{Calibrated Joint Sparse Attention for Batched Speculative Verification} (\texttt{EvolveEngine-Spark v0.5.0}, Apache-2.0):
+\begin{enumerate}
+  \item \textbf{Single-Pass Sampled-Moment Z-Score Calibration (\S\ref{sec:zscore}):} Exploiting the linearity of block scorers in summary vectors, we pair exact per-request summary means $\bar{u}$ with $S=128$ strided centered projections ($U_{\text{sub}}$, $8.00\times$ smaller than exact covariance) executed in a single DRAM pass via FP32-centered BF16 Tensor Cores, matching exact two-pass Z-score rankings ($0.9997$ cosine) while eliminating both score materialization and summary re-reads.
+  \item \textbf{Formal Causality Analysis \& Tunable Scoring (\S\ref{sec:causality}--\S\ref{sec:crbound}):} We prove Proposition~\ref{prop:causality} characterizing window-conditional suffix-perturbation invariance (explicitly distinguishing window-conditional causality from dense autoregressive equivalence and noting \texttt{Batch-AdaK} budget coupling), audit counterfactual leakage across models and GPUs, and analyze tunable quantization-aware \texttt{CR-Bound} alongside Proposition~\ref{prop:quest_vs_cr}.
+  \item \textbf{Co-Designed Serving System \& Cross-Hardware Validation (\S\ref{sec:impl}--\S\ref{sec:eval}):} Integrating mixed-precision \texttt{BF16(Sink-128+Recent-256)+FWHT-INT4} KV, per-block boundary page-verified summary caching ($0/1,000$ observed adversarial false hits, $0.045$\,ms), and dual CUDA-Graph bypassing, we evaluate both hybrid \texttt{Spark-X2.6-1.7B} (zero-training \texttt{Official DSpark}) and pure Full-Attention \texttt{Qwen2.5-3B-Instruct} (\texttt{0.5B} AR draft) across three GPUs spanning two microarchitectures (Ampere SM80, Blackwell SM120/SM121) and three memory subsystems (LPDDR5X, GDDR7, HBM2e)---covering controlled 4-way \texttt{Anchor}$\times$\texttt{Calibration} ablations, same-kernel \texttt{SSV-Merged} and \texttt{SKIVE}-inspired comparisons, 3-seed TraceLab~\cite{zhu2026tracelab} agent SLOs, $N=365$ active-sparse quality, and a one-shot sealed holdout audit.
+\end{enumerate}
+
+% ============================================================================
+\section{Background and Problem Formulation}
+\label{sec:background}
+% ============================================================================
+\subsection{Batched Speculative Verification \& Metric Definitions}
+In batched speculative decoding~\cite{leviathan2023fast,chen2023accelerating}, a draft model proposes $K$ candidate tokens per active request, and the target LLM verifies all $Q = K+1$ query positions in parallel across batch size $B$. Let $H_Q$ be query heads, $H_{KV}$ KV heads, $G = H_Q / H_{KV}$ the GQA ratio, and $D$ the head dimension. We track three distinct acceptance metrics:
+(1)~\emph{mean committed tokens per verify step} $E[C] \in [1, K+1]$ (\texttt{tok/verify}, including the mandatory bonus/corrected token);
+(2)~\emph{true draft acceptance ratio} $\text{Acc}_{\text{draft}} = \text{accepted\_draft}/\text{proposed\_draft} = (E[C]-1)/K$; and
+(3)~\emph{coupled verification fidelity}~\cite{anonymous2026skive}, measuring false-accept (\texttt{cFA}), false-reject (\texttt{cFR}), and coupled prefix match (\texttt{PM}) under shared target-vs.-sparse rejection uniforms.
+
+\subsection{Logical Union Multiplier vs.\ Logical KV and Metadata Read Volume}
+Block-sparse attention partitions KV history $[N_{\text{sink}}, L - N_{\text{rec}})$ into $M$ blocks of $B_{\text{blk}}=64$ tokens and selects $k$ blocks per query. When each GQA head $g \in \{1..G\}$ and verify slot $q \in \{0..K\}$ selects its own top-$k$ set $\mathcal{S}_{g,q}$, the \emph{logical unique-block union multiplier} per KV head is:
+\begin{equation}
+  \rho_{\text{union}} = \frac{\left|\bigcup_{g=1}^{G}\bigcup_{q=0}^{K} \mathcal{S}_{g,q}\right|}{k} \in \big[1,\; \min(G(K+1),\, M/k)\big].
+\end{equation}
+Logical token sparsity ($M/k$) and $\rho_{\text{union}}$ differ from total logical read volume because sparse kernels also read block summaries, variance state, and dense sink/recent sidecars every step. Figure~\ref{fig:fig2} separates both quantities, reporting \emph{analytical logical KV and metadata read volumes} computed from accessed tensor shapes and empirical $\rho_{\text{union}}$ (rather than hardware performance counters) alongside \emph{measured GPU attention latencies}:
+\begin{itemize}
+  \item \textbf{Logical Union Multiplier (Figure~\ref{fig:fig2}a):} On \texttt{Spark-X2.6} ($G=4, K=6$), per-query union alone inflates unique blocks by $1.79\times$--$2.05\times$, and joint $(Q\times G)$ union inflates them by $2.92\times$--$3.43\times$ (up to $3.72\times$). On \texttt{Qwen2.5-3B-Instruct} (36 Full layers, $G=8, K=6$), static $(Q\times G)$ union averages $2.58\times$ ($4.32\times$ peak layer), and during live online \texttt{SSV-Merged} adaptation (\S\ref{sec:crossmodel}) empirical union reaches \textbf{$2.99\times$--$3.10\times$} at $12.5\%$ and \textbf{$4.40\times$} at $6.25\%$.
+  \item \textbf{Logical KV \& Metadata Read Volume (Figure~\ref{fig:fig2}b):} On \texttt{Spark} $20\times 260\text{K}$ (7L mixed-INT4), dense logical reads total $19.87$\,GiB/step ($94.65$\,ms measured). At $16\text{K}$ ($6.25\%$), our shared FP8 \texttt{CR-Bound} pipeline reads $1.90$\,GiB/step total ($1.32$\,GiB KV + $0.54$\,GiB FP8 summaries + $0.034$\,GiB $U_{\text{sub}}$)---a \textbf{$10.48\times$ logical read cut} ($13.57$\,ms, $6.97\times$ kernel speedup), vs.\ $5.64$\,GiB ($33.48$\,ms) at union-scale 64K. On \texttt{Qwen2.5-3B} $16\times 128\text{K}$ (36L BF16), dense logical reads total $72.00$\,GiB ($331.7$\,ms measured), our online \texttt{SSV-Merged} adaptation ($U=3.01\times$) reads $27.27$\,GiB ($192.5$\,ms), and our shared $12.5\%$ ($6.25\%$) selection reads $9.63$\,GiB ($5.13$\,GiB)---a \textbf{$7.48\times$ ($14.0\times$) logical read cut} and \textbf{$5.87\times$ ($9.53\times$) attention speedup} ($3.41\times$ faster attention than the \texttt{SSV-Merged} adaptation).
+\end{itemize}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig0_system_overview.pdf}
+  \caption{\textbf{End-to-End Architecture of Calibrated Joint Sparse Verification.} A host-side length check dispatches short batches ($\max_b L_b \le B_{\text{tok}}$) with zero GPU synchronization to the native dense verify graph. Long batches run a static sparse CUDA Graph: Stage~1 performs single-pass sampled-moment Z-score scoring (exact FP32 $\bar{u}$, $S=128$ strided $U_{\text{sub}}$) in FP32-centered BF16 Tensor Cores and pools across GQA heads ($\max_g$) with strictly causal \texttt{Anchor} or multi-slot pooling; Stage~2 selects one shared sorted top-$k$ index per $(b, h_{KV})$ ($\rho_{\text{union}}=1.0\times$); Stage~3 performs branchless Split-K indirect KV gather merged with exact Sink-128 and Recent-256 splits.}
+  \label{fig:overview}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_union_and_hw_dram.pdf}
+  \caption{\textbf{Logical Union Multiplier vs.\ Logical KV \& Metadata Read Volume.} \textbf{(a)} Logical unique-block union multiplier $\rho_{\text{union}}$ across $K=6$ verify slots and GQA heads on \texttt{Spark-X2.6} (4:1) and \texttt{Qwen2.5-3B} (8:1). \textbf{(b)} Analytical logical read volume per verify step (summing accessed KV, FP8 summaries, $U_{\text{sub}}$, and sidecars using empirical $\rho_{\text{union}}$) paired with measured GPU attention latency on both architectures.}
+  \label{fig:fig2}
+\end{figure*}
+
+% ============================================================================
+\section{Calibrated Joint Sparse Verification Design}
+\label{sec:design}
+% ============================================================================
+\subsection{Shared Multi-Query \texorpdfstring{$\times$}{x} GQA Block Pooling}
+\label{sec:pooling}
+To enforce $\rho_{\text{union}} = 1.0\times$, we compute one shared block relevance vector $P_{b,h_{KV}}[m]$ over $m \in \{1..M\}$ by applying $\max_g$ across GQA heads (preserving any head's evidence) followed by normalized slot aggregation over $q \in \{0..K\}$:
+\begin{equation}
+  P_{b,h_{KV}}[m] = \sum_{q=0}^{K} w_q \max_{g \in \{1..G\}} \tilde{s}_{b,h_{KV},g,q}[m].
+  \label{eq:pool}
+\end{equation}
+We analyze two families spanning the causality--coverage spectrum:
+(i)~strictly anchor-driven \texttt{Anchor} ($w_0=1, w_{q>0}=0$); and
+(ii)~multi-slot pooling schedules including \emph{score-weighted} \texttt{Anchor75} ($w_0=0.75, w_{q>0}=0.25/K$ inside our single-pass kernel), \emph{index-protected} \texttt{AP75} (locking $75\%$ of selected block indices strictly from slot $0$ and $25\%$ from calibrated \texttt{MeanPool} in white-box analysis), geometric survival \texttt{SurvPool} ($w_q \propto 0.72^q$), and uniform \texttt{MeanPool} ($w_q = 1/(K+1)$).
+
+\subsection{Single-Pass Sampled-Moment Z-Score Calibration}
+\label{sec:zscore}
+Taking $\max_g$ in Eq.~(\ref{eq:pool}) fails when GQA heads have disparate dot-product offsets or variances---even under \texttt{Anchor} ($Q=1$), an uncalibrated high-offset head crowds out selective retrieval heads. Standard two-pass Z-score normalization ($\tilde{s}=(s-\mu)/\sigma$) removes head dominance, but forces a choice between two costly DRAM patterns:
+(a)~\emph{Score-materialization two-pass} reads summaries once, writes the $[B, H_Q, Q, M]$ FP32 score tensor to DRAM, and re-reads it to normalize and pool ($244.6$\,MiB score R+W on Spark 7L at $B=20, Q=7, M=4,090$; $1.00$\,GiB R+W on Qwen 36L at $B=16, Q=7, M=2,042$, or $146.5$\,MiB even for $Q=1$ \texttt{Anchor});
+(b)~\emph{Recomputation two-pass} avoids materializing scores, but streams all FP8 block summaries twice per step ($+554.9$\,MiB extra reads on Spark 7L; $+574.3$\,MiB on Qwen 36L).
+
+Because \texttt{MeanK}, \texttt{CR-Bound}, and \texttt{Quest} are all linear in block summaries $s(q,m)=v(q)^\top u_m$ ($D'=D$ or $2D$), exact moments over all $M$ valid body blocks satisfy:
+\begin{equation}
+  \mu(q) = v(q)^\top \bar{u}, \qquad \sigma^2(q) = v(q)^\top \Sigma_u v(q),
+  \label{eq:exact_moments}
+\end{equation}
+with $\bar{u}=\frac{1}{M}\sum_m u_m$ and $\Sigma_u=\frac{1}{M}\sum_m (u_m-\bar{u})(u_m-\bar{u})^\top$. While $\mu(q)$ is mathematically exact from $\bar{u}$ ($<0.6$\,MiB), storing FP32 $\Sigma_u \in \mathbb{R}^{D'\times D'}$ consumes $280.0$\,MiB at $B=20, 7\text{L}$ ($D'=512$). We therefore approximate $\sigma^2(q)$ using $S=128$ uniformly strided centered summaries $U_{\text{sub}} \in \mathbb{R}^{S\times D'}$ in BF16:
+\begin{equation}
+  \widehat{\sigma}^2(q) = \frac{1}{S}\big\|U_{\text{sub}}\,v(q)\big\|_2^2 + \varepsilon, \qquad \tilde{s}(q,m) = \frac{v(q)^\top (u_m - \bar{u})}{\widehat{\sigma}(q)}.
+  \label{eq:sampled_zscore}
+\end{equation}
+This cuts variance state by exactly \textbf{$8.00\times$} ($280.0\to 35.0$\,MiB) and scores all active queries in a single DRAM pass over $u_m$, avoiding both score-tensor materialization and summary re-reads.
+
+\paragraph{Approximation, Numerical, \& L2-Aware Latency Audit.}
+Against exact two-pass FP32 Z-scoring on 64K--256K summaries ($M=1,018$--$4,090, k=250$), $S=128$ incurs $3.80\%$--$4.04\%$ median relative $\widehat{\sigma}$ error (P95 $10.8\%$--$12.0\%$), yielding \textbf{$0.9997$ pooled-score cosine similarity} and \textbf{$0.863$--$0.926$ top-$k$ Jaccard overlap} (and $0.9981$--$0.9994$ cosine / $0.908$--$0.938$ Jaccard on real \texttt{Qwen2.5-3B} \texttt{Anchor} heads, Table~\ref{tab:anchor_cal}). Inside Triton, naive expanded BF16 evaluation $(v/\widehat{\sigma})^\top u_m - (v/\widehat{\sigma})^\top \bar{u}$ suffers catastrophic cancellation ($\text{RelL2}=0.047$), whereas FP32 IEEE dots inflate Stage~1 by $27\times$ ($71$--$288$\,ms/7L). Centering $(u_m^{\text{fp32}}-\bar{u}^{\text{fp32}})$ in FP32 registers before casting the $O(1)$ residual to BF16 Tensor Core \texttt{tl.dot} matches FP32 scoring \emph{given} $\widehat{\sigma}$ within BF16 rounding (measured kernel $\text{RelL2} < 10^{-6}$) in $4.45$\,ms/7L ($2.65$\,ms for \texttt{MeanK}) on Spark.
+
+Benchmarking CUDA-Graphed Stage~1 on GB10 (24\,MiB L2) across both two-pass strategies reveals a sharp \emph{L2-residency boundary}: when per-layer FP8 summaries fit inside L2 (\texttt{Qwen} $16\times 128\text{K}$, $16.0$\,MiB/layer), \emph{score-materialization} two-pass balloons to $20.40$\,ms at $Q=7$ ($1,005$\,MiB R+W, $3.65\times$ slower than our $5.59$\,ms single-pass \texttt{Sampled-Z}), whereas \emph{recomputation} two-pass benefits from intra-layer L2 reuse ($3.85$\,ms at $Q=1$, $6.49$\,ms at $Q=7$ vs.\ our $4.08$/$5.59$\,ms). Once per-layer summaries overflow L2 ($32\times 256\text{K}$, $63.9$\,MiB/layer, 7L), \emph{both} two-pass strategies spill to DRAM, and single-pass \texttt{Sampled-Z} decisively outperforms \emph{both}: \textbf{$2.56$\,ms} vs.\ $3.97$\,ms score-mat ($1.55\times$) and $3.90$\,ms recomputation ($1.52\times$) for \texttt{Anchor} ($Q=1$), and \textbf{$3.45$\,ms} vs.\ $24.25$\,ms ($7.03\times$) and $4.67$\,ms ($1.35\times$) for multi-slot ($Q=7$).
+
+\subsection{Causality--Fidelity Tradeoff in Shared Sparse Verification}
+\label{sec:causality}
+A subtle theoretical consequence of multi-slot shared pooling (Eq.~\ref{eq:pool}) is \emph{counterfactual routing coupling}: whenever $w_q > 0$ for $q \ge 1$, unaccepted future draft proposals $d_1..d_K$ influence the shared top-$k$ block list $\mathcal{S}$, indirectly shifting earlier slot $i$'s target distribution $p_{\text{sp}}(\cdot \mid x_{\le i};\, d_{>i})$ even when attention itself applies a standard causal mask. We distinguish three strictly nested correctness levels:
+(L1)~slot-0 invariance under suffix perturbation for a fixed verify window;
+(L2)~all-slot causal invariance within a fixed verify window; and
+(L3)~distributional equivalence to the original dense autoregressive model.
+
+\begin{proposition}[Window-Conditional Suffix-Perturbation Invariance]
+\label{prop:causality}
+Fix a verified KV history $\mathcal{H}$ and a verification window beginning at anchor token $x_0$ with candidate suffix $d_{1..K}$. Suppose that at every sparse layer $\ell$:
+(i)~the shared block set $\mathcal{S}^{(\ell)} = \mathcal{F}^{(\ell)}(q_0^{(\ell)}, \mathcal{H}^{(\ell)}, k^{(\ell)})$ depends solely on slot-0 query $q_0^{(\ell)}$ and history summaries (\texttt{Anchor} pooling, $w_{q>0}=0$);
+(ii)~the block budget $k^{(\ell)}$ does not depend on future queries $q_{1..K}$; and
+(iii)~attention over $\mathcal{S}^{(\ell)} \cup \text{Sink} \cup \text{Recent} \cup \{0..K\}$ applies a standard causal mask restricting position $i$ to $\{0..i\}$.
+Then for every verify position $i \in \{0..K\}$, the sparse target logits $z_i$ and distribution $p_{\text{sp}}(\cdot \mid \mathcal{H}, x_0, d_{1..i})$ are strictly invariant to arbitrary perturbations of future candidates $d_{i+1..K}$.
+\end{proposition}
+\begin{proof}
+By induction on layer $\ell=1..L$: at $\ell=1$, hidden states $h_{0..i}^{(0)}$ depend only on $(x_0, d_{1..i})$. At layer $\ell$, by (i)--(ii) both $k^{(\ell)}$ and $\mathcal{S}^{(\ell)}$ depend only on $h_0^{(\ell-1)}$ and $\mathcal{H}^{(\ell)}$, hence are invariant to $d_{i+1..K}$. By (iii), the causal attention output for position $i$ attends strictly to $\mathcal{H}^{(\ell)}[\mathcal{S}^{(\ell)} \cup \text{Sink} \cup \text{Recent}]$ and $\{h_{0..i}^{(\ell-1)}\}$, which are all independent of $d_{i+1..K}$. Pointwise projections and MLPs preserve this independence through the final logits $z_i$.
+\end{proof}
+
+\paragraph{Scope Boundaries of Proposition~\ref{prop:causality}.}
+Two caveats follow immediately. First, \textbf{eliminating future-draft leakage (L2) is necessary but not sufficient for dense equivalence (L3)}: sparse KV pruning still approximates dense attention, and different speculative commit boundaries select different anchors $x_0$ for the same token history, so block indices depend on prior window segmentation. Second, \textbf{dynamic budget gating (\texttt{Batch-AdaK}, Appendix~\ref{app:straggler}) violates condition (ii)}: because $\overline{\delta_Q}$ averages query dispersion across slots $0..K$, enabling \texttt{Batch-AdaK} re-introduces indirect future-draft dependence through $k^{(\ell)}$ even under \texttt{Anchor} pooling. Strict window-conditional causality therefore requires fixed $k$ (or strictly anchor-only gating).
+
+\paragraph{Cross-Model Counterfactual Causality Audit.}
+We directly test L1/L2 on both \texttt{Qwen2.5-3B} (36L, $12.5\%$ budget) and \texttt{Spark-X2.6} (28L, $16\text{K}$ budget) across 10 real 32K--128K prompts and $K\in\{1,2,4,6\}$, fixing prefix $\mathcal{H}$ and anchor $x_0$ while perturbing \emph{only} future slots $1..K$ across: (i)~a realistic alternative draft ($D_1$ vs.\ $D_2$, $T=0.7$), and (ii)~adversarial random tokens ($D_1$ vs.\ $D_{\text{adv}}$). Table~\ref{tab:ssv_causality} (bottom) and \S\ref{sec:crosshw} confirm:
+\begin{itemize}
+  \item \textbf{\texttt{Calibrated Anchor} (0\% Leakage):} Both \texttt{Dense} and \texttt{CR64+Z+Anchor} achieve strictly \textbf{$0.000000$ slot-0 $\Delta$TV, $0.0\%$ Top-1 flips, $0.00000$ $\Delta\text{Acc}$, and $1.000$ block Jaccard} across all prompts, $K$, and all three GPUs, verifying that single-pass Z-score calibration introduces zero future-draft leakage.
+  \item \textbf{Observed Drift Under Multi-Slot Pooling (\texttt{MeanPool} / \texttt{AP75}):} Under \texttt{MeanPool} ($K=6$), realistic future perturbations induce observed slot-0 drift of $\Delta\text{TV}=0.0101$--$0.0291$ ($0.0\%$ Top-1 flips); however, under adversarial random tails on server GPUs (\S\ref{sec:crosshw}), \texttt{MeanPool} exhibits $\Delta\text{TV}=0.1152$--$0.1530$ and \textbf{$16.7\%$ Top-1 flips} (Jaccard $0.613$). Index-protected \texttt{AP75} halves Qwen realistic $\Delta\text{TV}$ ($0.0101\to 0.0052$) and lifts adversarial Jaccard ($0.667\to 0.784$).
+  \item \textbf{Acceptance Tradeoff:} On \texttt{Qwen2.5-3B} (3-seed E2E, \S\ref{sec:crosshw}), strictly causal \texttt{Anchor 12.5\%} achieves comparable mean throughput to \texttt{MeanPool 12.5\%} while hitting $12/12$ server-GPU $6.25\%$ Needle (vs.\ $11/12$ for \texttt{MeanPool}). On hybrid \texttt{Spark} $W6$ $16\text{K}$ (Table~\ref{tab:live_w6}), \texttt{Anchor} reduces whole-round TPS from $1,508.4$ to $1,332.5$, whereas score-weighted \texttt{Anchor75} recovers $1,537.8$\,TPS ($20/20$ Needle) and $22\text{K}$ \texttt{Anchor} narrows the gap ($1,436.0$ vs.\ $1,411.4$\,TPS).
+\end{itemize}
+
+\subsection{Auxiliary Quantization-Aware Scoring (\texttt{CR-Bound})}
+\label{sec:crbound}
+To prevent mean-key dilution ($16/20$ 256K needle recall) while keeping summaries compact in FP8 E4M3, we optionally pair our calibration framework with \texttt{CR-Bound}, storing each block's centroid $k_{\text{mean},m}$ and coordinate-wise $\ell_\infty$ radius $k_{\text{rad},m}=\max_{t\in m}|k_t-k_{\text{mean},m}|$:
+\begin{equation}
+  s_{\text{CR}}(q, m; \alpha) = q^\top k_{\text{mean},m} + \alpha\, |q|^\top k_{\text{rad},m}, \qquad \alpha \in [0, 1].
+  \label{eq:crbound}
+\end{equation}
+
+\begin{proposition}[Exact-Arithmetic Ordering vs.\ \texttt{Quest}]
+\label{prop:quest_vs_cr}
+Let $s_{\text{Quest}}(q,m) = q_-^\top k_{\min,m} + q_+^\top k_{\max,m}$~\cite{tang2024quest}. In exact real arithmetic, for every block $m$ and query $q \in \mathbb{R}^D$:
+$\max_{t\in m} q^\top k_t \;\le\; s_{\text{Quest}}(q,m) \;\le\; s_{\text{CR}}(q,m; \alpha=1).$
+\end{proposition}
+\begin{proof}
+For each coordinate $i$, $[k_{\min,m,i}, k_{\max,m,i}] \subseteq [k_{\text{mean},m,i}-k_{\text{rad},m,i},\; k_{\text{mean},m,i}+k_{\text{rad},m,i}]$; maximizing $q_i x_i$ over a superset interval cannot decrease the optimum.
+\end{proof}
+
+Empirically, $s_{\text{Quest}}\le s_{\text{CR},\alpha=1}$ holds on $100.00\%$ of FP32 blocks, and FP8 storage adds finite rounding ($\text{RelL2}=0.0025$--$0.0029$) unless conservative outward rounding is used. Thus \texttt{CR-Bound} is not a tighter mathematical upper bound than \texttt{Quest}, but a \textbf{tunable, quantization-aware estimator}: $\alpha=0.65$ suppresses high-variance distractors without rebuilding summaries ($+13.0\%$ $W6$ TPS over $\alpha=1.0$; $12/12$ vs.\ $10/12$ Qwen $6.25\%$ Needle), while our single-pass Z-score calibration applies orthogonally to \texttt{Quest} ($u_m=[k_{\min,m};k_{\max,m}]$) as well. We also analyze batch-straggler amplification and \texttt{Batch-AdaK}'s applicability boundary in Appendix~\ref{app:straggler}.
+
+% ============================================================================
+\section{System Implementation}
+\label{sec:impl}
+% ============================================================================
+We implement calibrated joint sparse verification as a modular SGLang~\cite{zheng2024sglang} \texttt{0.5.20} overlay (\texttt{EvolveEngine-Spark v0.5.0}, Apache-2.0) and a standalone CUDA-Graphed Triton verifier for \texttt{Qwen2.5-3B}:
+\begin{itemize}
+  \item \textbf{Mixed-Precision FWHT-INT4 \& Pure BF16 Co-Design:} On \texttt{Spark-X2.6-1.7B}~\cite{iflytek2026spark} (21 SWA-512 + 7 Full layers), only the 7 Full layers use sparse mixed-precision KV (\texttt{BF16} Sink-128 + Recent-256 sidecar + Split-Half asymmetric INT4-G64 with FWHT rotation~\cite{ashkboos2024quarot}, $576$\,B/tok/layer), while 21 Target SWA-512 and 5 DSpark Draft SWA-512 layers stay compact FP8 ($4.94$\,GB draft pool). Stage~3 runs a branchless indirect Split-K Triton gather kernel merged online with exact BF16 Sink+Recent LSE splits. For \texttt{Qwen2.5-3B}~\cite{yang2024qwen25} (36L pure Full, BF16 KV), we implement the identical 3-stage Triton pipeline over paged BF16 KV (dense parity $\text{RelL2}=0.00251$--$0.00268$ vs.\ SDPA) plus a zero-OOM Triton chunked causal prefill kernel ($\text{RelL2}=0.00266$).
+  \item \textbf{Incremental Per-Block Boundary Page-Verified Summary Cache:} Auditing our initial 7-offset RadixCache fingerprint under a 1,000-case adversarial stress test (250 Radix branch divergences at tokens 17K--55K, 250 single-block page recycles, 250 sub-prefix length shrinks, and 250 short-extend cancellations) exposed \textbf{$1,000/1,000$ false hits}. We replace it with \emph{per-block boundary physical page verification}: storing every complete 64-token block's start and end physical page IDs in a $2$\,MiB GPU buffer, verifying all prefix blocks in one vectorized GPU op (\textbf{$0.045$\,ms} at $B=48\times 64\text{K}$), and incrementally building only newly appended tail blocks on multi-turn continuations (while rejecting shorter sub-prefixes). Across the 1,000 evaluated adversarial stress cases, we observe \textbf{$0/1,000$ false hits} and $250/250$ hot hits, cutting multi-turn $B=40$ \texttt{Gap95} by $12$--$24$\,ms relative to full rebuilds. \emph{Allocator Invariant:} Boundary checking guarantees exact block equivalence only when the KV allocator maintains contiguous 64-token block allocation (or immutable block-aligned RadixTree nodes); under arbitrary token-granularity (\texttt{page\_size=1}) remapping, interior offsets $1..62$ could theoretically diverge without changing boundary IDs unless full-token hashing or block-aligned pages ($\text{page\_size}\ge 64$) are enforced.
+  \item \textbf{Dual CUDA-Graph Short-Context Bypass:} We capture paired Target CUDA Graphs per speculative width---dense (\texttt{w\{W\}\_d}) and sparse (\texttt{w\{W\}\_s})---dispatching purely on host \texttt{seq\_lens\_cpu} with zero GPU synchronization. Whenever $\max_b L_b \le B_{\text{tok}}$, summary sync exits in $0.001$\,ms and replays the native dense verify graph (zero Stage-1/2 overhead, $\text{RelL2}=0.000000$).
+\end{itemize}
+
+% ============================================================================
+\section{Evaluation}
+\label{sec:eval}
+% ============================================================================
+\subsection{Experimental Methodology}
+Primary SGLang serving and quality experiments run uncontended on one NVIDIA DGX Spark GB10 (SM121, 48 SMs, 128\,GiB LPDDR5X, 241\,GB/s STREAM) with SGLang \texttt{0.5.20}, PyTorch \texttt{2.13.0}, Triton \texttt{3.7.1}, and FlashInfer \texttt{0.6.18}. Cross-hardware \texttt{Qwen2.5-3B+0.5B} evaluations (\S\ref{sec:crosshw}) run our identical CUDA-Graphed Triton pipeline across three GPUs spanning two microarchitectures (Blackwell SM120/SM121, Ampere SM80) and three memory subsystems (LPDDR5X, GDDR7, HBM2e) with PyTorch \texttt{2.14.1+cu130} / Triton \texttt{3.8.0}: GB10, \textbf{NVIDIA RTX PRO 6000 Blackwell Server Edition} (SM120, 188 SMs, 95.0\,GiB GDDR7, 1,461.6\,GB/s STREAM, native FP8 E4M3 summaries), and \textbf{NVIDIA A100-SXM4-80GB} (SM80, 108 SMs, 79.3\,GiB HBM2e, 1,768.7\,GB/s STREAM, auto-selected BF16 summaries as SM80 lacks native \texttt{fp8e4nv}). All primary Spark evaluations use \textbf{unmodified zero-training \texttt{Official Spark DSpark}}~\cite{iflytek2026spark} (frozen production sampling $T=0.7$, $\text{top\_p}=0.95$, Thinking ON); attribution of optional domain \texttt{LoRA-3k-r8} ($+2.2\%$--$+7.0\%$ steady TPS) appears in Appendix~\ref{app:lora}. All concurrency benchmarks enforce \textbf{0\% cross-user prefix sharing} and identical 16-token warmups.
+
+\subsection{Independent-User Scaling (\texorpdfstring{$20$--$40\times 256\text{K}$}{20-40x256K}) \& Same-Draft Bypass}
+\label{sec:scaling}
+Figure~\ref{fig:fig3} and Table~\ref{tab:scaling} report single-GB10 concurrency scaling with strictly matched \texttt{fix256} and \texttt{natEOS512} dense denominators (0\% sharing, 0 retractions). With zero-training \texttt{Official DSpark} ($K=6$), dense mixed-INT4 achieves $529.5$ whole / $598.2$ steady tok/s (\texttt{fix256}) and $547.1$/$547.0$\,tok/s (\texttt{natEOS512}) at $20\times 256\text{K}$, falling to $508.7$/$613.4$ (\texttt{fix256}, Gap95 $257.9$\,ms) and $555.0$/$574.0$ (\texttt{natEOS512}, Gap95 $264.9$\,ms, P20 $15.7$\,tok/s/user) at $40\times 256\text{K}$. Our joint sparse engine scales to \textbf{$40\times 256\text{K}$ (10.45M hot tokens)}, reaching \textbf{1,720.7 whole / 2,568.7 steady tok/s} on \texttt{fix256} (\textbf{$3.38\times$/$4.19\times$} vs.\ matched dense, P20 $57.7$, Gap95 $82.6$\,ms) and \textbf{1,783.2 whole / 2,377.1 steady tok/s} on \texttt{natEOS512} (\textbf{$3.21\times$/$4.14\times$} vs.\ matched dense \texttt{natEOS}, P20 $64.8$, Gap95 $70.9$\,ms, a $3.74\times$ tail-gap reduction).
+
+\paragraph{Same-Draft ($B=48$) Bypass Control.}
+On $B=48$ office workloads using identical \texttt{Official DSpark} weights (Figure~\ref{fig:fig3}b, Table~\ref{tab:scaling} top), disabling bypass imposes a $-17.8\%$ whole-round tax on $48\times 12\text{K}$ ($2,321.1$ vs.\ $2,824.8$\,tok/s; Gap95 $43.9\to 70.1$\,ms). Dual-CG Bypass triggers 100\% dense bypass (\texttt{197/0}, $0$ summary builds), recovering \textbf{99.0\% steady-state} ($3,651.6$ vs.\ $3,689.3$\,tok/s) and \textbf{92.9\% whole-round} throughput ($2,623.6$\,tok/s, Gap95 $51.8$\,ms), while accelerating $48\times\text{W3}$ ($+10.2\%$ \texttt{fix} / $+5.3\%$ \texttt{EOS} whole; $+19.7\%$ \texttt{EOS} steady) and $48\times 64\text{K}$ (\textbf{$+35.8\%$ whole / $+47.9\%$ steady}, Gap95 $90.5\to 63.7$\,ms).
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_scaling_and_samedraft_bypass.pdf}
+  \caption{\textbf{(a)} Independent-user 256K scaling ($B=20\to 40$, 0\% sharing, 0 retractions) with matched \texttt{fix256} and \texttt{natEOS512} dense denominators. \textbf{(b)} 100\% same-draft (\texttt{Official DSpark}) $B=48$ short-context bypass A/B control across $12\text{K}$, $\text{W3}$, and $64\text{K}$.}
+  \label{fig:fig3}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Single-GB10 independent-user throughput (tok/s, 0\% sharing, 0 retractions). Upper: same-draft (\texttt{Official DSpark}) $B=48$ bypass control. Lower: 256K scaling with strictly matched \texttt{fix256} and \texttt{natEOS512} dense denominators.}
+\label{tab:scaling}
+\scriptsize
+\setlength{\tabcolsep}{2.1pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Workload \& Mode} & \textbf{Whole} & \textbf{Steady} & \textbf{P20} & \textbf{Gap95} & \textbf{vs Dense} \\
+\midrule
+$48\times 12\text{K}$ Dense B4 (Official) & 2,824.8 & 3,689.3 & 68.5 & 43.9\,ms & $1.00\times$ \\
+$48\times 12\text{K}$ Sparse No-Bypass & 2,321.1 & 3,333.2 & 58.0 & 70.1\,ms & $0.82\times$ \\
+$48\times 12\text{K}$ \textbf{Unified Bypass} & \textbf{2,623.6} & \textbf{3,651.6} & \textbf{64.8} & \textbf{51.8\,ms} & \textbf{99\% st.} \\
+$48\times\text{W3}$ Dense B4 (fix / EOS) & 2,184 / 2,130 & 2,520 / 2,367 & 52 / 53 & 66 / 62\,ms & $1.00\times$ \\
+$48\times\text{W3}$ \textbf{Unified Bypass} & \textbf{2,407 / 2,244} & \textbf{2,826 / 2,833} & 55 / 57 & 61 / 59\,ms & $+10/5\%$ \\
+$48\times 64\text{K}$ Dense B4 (fix256) & 1,382.7 & 1,765.8 & 31.6 & 90.5\,ms & $1.00\times$ \\
+$48\times 64\text{K}$ \textbf{Unified Bypass} & \textbf{1,877.1} & \textbf{2,612.4} & \textbf{46.5} & \textbf{63.7\,ms} & \textbf{$+35.8\%$} \\
+\midrule
+$20\times 256\text{K}$ Dense B4 (Official fix) & 529.5 & 598.2 & 28.9 & 124.9\,ms & $1.00\times$ \\
+$20\times 256\text{K}$ Official CR64-16K & \textbf{1,596.4} & \textbf{2,148.3} & \textbf{99.7} & \textbf{38.2\,ms} & $3.01\times$/$3.59\times$ \\
+$20\times 256\text{K}$ Official Fixed-22K & 1,406.9 & 2,018.7 & 90.3 & 38.4\,ms & $2.66\times$/$3.37\times$ \\
+$20\times 256\text{K}$ Official BAdaK & 1,523.4 & 2,030.0 & 96.3 & 40.5\,ms & $2.88\times$/$3.39\times$ \\
+$40\times 256\text{K}$ Dense B4 (fix256) & 508.7 & 613.4 & 13.7 & 257.9\,ms & $1.00\times$ \\
+$40\times 256\text{K}$ BAdaK (\textbf{fix256}) & \textbf{1,720.7} & \textbf{2,568.7} & 57.7 & 82.6\,ms & \textbf{$3.38\times$/$4.19\times$} \\
+$40\times 256\text{K}$ Dense B4 (\textbf{natEOS}) & 555.0 & 574.0 & 15.7 & 264.9\,ms & $1.00\times$ \\
+$40\times 256\text{K}$ BAdaK (\textbf{natEOS}) & \textbf{1,783.2} & 2,377.1 & \textbf{64.8} & \textbf{70.9\,ms} & \textbf{$3.21\times$/$4.14\times$} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Controlled Ablations: \texttt{Anchor}\texorpdfstring{$\times$}{x}\texttt{Cal.} \& Baselines}
+\label{sec:ablations}
+We isolate our two core algorithmic contributions---single-pass sampled-moment Z-score calibration and strictly causal \texttt{Anchor} pooling---before comparing against same-kernel adaptations of \texttt{SSV}, \texttt{Quest}, and \texttt{SKIVE}. Notice that original \texttt{SSV}~\cite{wang2026ssv} also includes cross-query grouping, merge scheduling, representative-query shared indexing, cross-layer index reuse, and adaptive planning; original \texttt{Quest}~\cite{tang2024quest} uses min/max bounds for single-query decoding; and original \texttt{SKIVE}~\cite{anonymous2026skive} solves a dynamic program over empirical acceptance curves. Our controlled same-kernel experiments isolate the core per-query merged-union mechanism (\emph{\texttt{SSV-Merged} adaptation}), a single-anchor min/max baseline (\emph{\texttt{Quest}-based Anchor baseline}), and a \emph{\texttt{SKIVE}-inspired} non-uniform per-layer budget allocator (maximizing concave marginal utility $\sum_\ell w_\ell\log(1{+}k_\ell/8)$ over measured per-layer attention-mass dispersion on Qwen and a depth-decaying profile on Spark) under identical KV layouts and Triton kernels.
+
+\paragraph{Controlled 4-Way \texttt{Anchor}$\times$\texttt{Calibration} Ablation (Table~\ref{tab:anchor_cal}).}
+To isolate how our single-pass sampled-moment Z-score calibration interacts with strictly causal \texttt{Anchor} selection ($0.000000$ future-draft leakage), Table~\ref{tab:anchor_cal} holds the model (\texttt{Qwen2.5-3B+0.5B}), \texttt{Anchor} slot ($q=0$), block scorer (\texttt{CR64} and \texttt{Quest-64}), KV budget ($12.5\%$ and $6.25\%$), locked verify candidates ($N=10$ 32K--64K prompts), and hardware (GB10) strictly fixed, varying \emph{only} cross-head calibration across \texttt{Raw}, \texttt{Cosine}, \texttt{Exact Z-Score}, and \texttt{Sampled Z-Score} ($S=128$):
+(1)~\textbf{Block-Selection Faithfulness:} Across all four $(\text{scorer}, \text{budget})$ cells ($720$ $(p,\ell,h_{KV})$ sets each), \texttt{Sampled Z} reproduces \texttt{Exact Z} with \textbf{$0.908$--$0.938$ top-$k$ block Jaccard} and \textbf{$0.9981$--$0.9994$ pooled-score cosine}, versus only $0.467$--$0.560$ Jaccard for \texttt{Raw} and \texttt{Cosine}.
+(2)~\textbf{Fidelity \& Stability:} On \texttt{CR64 12.5\%}, \texttt{Exact Z} ($0.0871$ TV, max $0.218$) and \texttt{Sampled Z} ($0.0886$, max $0.228$) cut worst-case TV over \texttt{Raw} ($0.0942$, max $0.257$); on tight \texttt{Quest 6.25\%}, \texttt{Cosine} degrades ($0.1346$ TV, $82.9\%$ Top-1, $9.27\%$ cFR) whereas \texttt{Exact/Sampled Z} restore fidelity ($0.1157$--$0.1230$ TV, $87.1\%$--$88.6\%$ Top-1, $6.78\%$--$7.27\%$ cFR). In 3-seed real online generation ($16\times 64\text{K}$, Dense $41.47\pm 1.72\%$), \texttt{Sampled Z} matches or exceeds Dense acceptance ($42.97\pm 1.47\%$ at $12.5\%$, $42.01\pm 1.34\%$ at $6.25\%$) while cutting cross-seed acceptance/TPS variance by \textbf{$2.5\times$--$2.8\times$} relative to \texttt{Raw} ($\pm 3.4$--$3.9\%$, $\pm 21$--$23$\,tok/s). Honestly, on single-slot \texttt{Anchor} ($Q=1$) with \texttt{CR64} at $6.25\%$ or \texttt{Quest} at $12.5\%$, \texttt{Cosine} achieves competitive mean TV because \texttt{Anchor} removes cross-slot variance skew (leaving only cross-GQA-head skew); Z-score's largest wins appear at extreme sparsity (\texttt{Quest 6.25\%}), under multi-slot pooling ($Q=7$, Table~\ref{tab:live_w6}), and in L2-overflowing Stage-1 latency ($2.56$\,ms vs.\ $3.90$--$3.97$\,ms two-pass \texttt{Exact Z}, $1.52\times$--$1.55\times$ faster for \texttt{Anchor} $Q=1$).
+
+\begin{table*}[t]
+\centering
+\caption{Controlled 4-way \texttt{Anchor}$\times$\texttt{Calibration} ablation on GB10 (\texttt{Qwen2.5-3B+0.5B}, strictly causal slot-0 \texttt{Anchor}, fixed scorer, budget, locked $K=6$ candidates, and hardware). \texttt{Jac}/\texttt{Cos}: layer-averaged top-$k$ block Jaccard and pooled-score cosine vs.\ \texttt{Exact Z-Score Anchor} across 720 $(p,\ell,h_{KV})$ sets. Online 3-seed acceptance and TPS measured at $16\times 64\text{K}$ (Dense ref: $41.47\pm 1.72\%$, $181.3\pm 4.3$\,tok/s). Stage-1 \texttt{L2-Ovf} ($Q=1$): $32\times 256\text{K}$ 7L ($63.9$\,MiB/layer $>$ 24\,MiB L2); \texttt{Exact Z} lists both \emph{Score-Mat} / \emph{Recomp} two-pass latencies.}
+\label{tab:anchor_cal}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+\textbf{Scorer / Budget} & \textbf{Anchor Calib.} & \textbf{TV (Max)} & \textbf{Top-1} & \textbf{cFR} & \textbf{Jac vs ExZ} & \textbf{Cos vs ExZ} & \textbf{Online Acc (3-sd)} & \textbf{Online TPS (3-sd)} & \textbf{S1 L2-Ovf ($Q{=}1$)} \\
+\midrule
+\multirow{4}{*}{\texttt{CR64} ($12.5\%$)}
+  & \texttt{Raw Anchor}       & 0.0942 (0.257) & 87.1\% & 7.52\% & 0.5382 & 0.9001 & 43.45$\pm$3.94\% & 342.4$\pm$22.5 & 2.12\,ms \\
+  & \texttt{Cosine Anchor}    & 0.0888 (0.229) & 87.1\% & \textbf{6.65\%} & 0.5528 & 0.9095 & 40.67$\pm$1.48\% & 325.4$\pm$8.3  & 2.16\,ms \\
+  & \texttt{Exact Z Anchor}   & \textbf{0.0871} (0.218) & \textbf{88.6\%} & 7.99\% & 1.0000 & 1.0000 & 40.86$\pm$1.70\% & 324.4$\pm$10.2 & 3.97 / 3.90\,ms \\
+  & \textbf{\texttt{Sampled Z} (Ours)} & 0.0886 (0.228) & 87.1\% & 7.06\% & \textbf{0.9382} & \textbf{0.9994} & \textbf{42.97$\pm$1.47\%} & \textbf{336.1$\pm$8.2}  & \textbf{2.56\,ms} \\
+\midrule
+\multirow{4}{*}{\texttt{CR64} ($6.25\%$)}
+  & \texttt{Raw Anchor}       & 0.1195 (0.258) & 87.1\% & \textbf{7.52\%} & 0.4673 & 0.8966 & 40.51$\pm$3.42\% & 347.3$\pm$21.0 & 2.12\,ms \\
+  & \texttt{Cosine Anchor}    & \textbf{0.1125} (0.277) & \textbf{88.6\%} & 7.90\% & 0.4804 & 0.9065 & 41.41$\pm$0.57\% & 352.1$\pm$3.2  & 2.16\,ms \\
+  & \texttt{Exact Z Anchor}   & 0.1184 (0.285) & 85.7\% & 8.96\% & 1.0000 & 1.0000 & 41.77$\pm$1.14\% & 351.7$\pm$7.1  & 3.97 / 3.90\,ms \\
+  & \textbf{\texttt{Sampled Z} (Ours)} & 0.1143 (0.267) & 84.3\% & 8.76\% & \textbf{0.9083} & \textbf{0.9991} & \textbf{42.01$\pm$1.34\%} & \textbf{352.6$\pm$7.5}  & \textbf{2.56\,ms} \\
+\midrule
+\multirow{4}{*}{\texttt{Quest-64} ($12.5\%$)}
+  & \texttt{Raw Anchor}       & 0.0983 (0.243) & \textbf{90.0\%} & \textbf{6.87\%} & 0.5460 & 0.9087 & --- & --- & 2.12\,ms \\
+  & \texttt{Cosine Anchor}    & \textbf{0.0910} (0.229) & 88.6\% & 8.81\% & 0.5602 & 0.9191 & --- & --- & 2.16\,ms \\
+  & \texttt{Exact Z Anchor}   & 0.1035 (0.211) & 87.1\% & 9.86\% & 1.0000 & 1.0000 & --- & --- & 3.97 / 3.90\,ms \\
+  & \textbf{\texttt{Sampled Z} (Ours)} & 0.1045 (0.226) & 85.7\% & 8.40\% & \textbf{0.9224} & \textbf{0.9981} & --- & --- & \textbf{2.56\,ms} \\
+\midrule
+\multirow{4}{*}{\texttt{Quest-64} ($6.25\%$)}
+  & \texttt{Raw Anchor}       & 0.1282 (0.255) & 87.1\% & 7.49\% & 0.4812 & 0.9063 & --- & --- & 2.12\,ms \\
+  & \texttt{Cosine Anchor}    & 0.1346 (0.312) & 82.9\% & 9.27\% & 0.4913 & 0.9186 & --- & --- & 2.16\,ms \\
+  & \texttt{Exact Z Anchor}   & \textbf{0.1157} (0.309) & \textbf{88.6\%} & 7.27\% & 1.0000 & 1.0000 & --- & --- & 3.97 / 3.90\,ms \\
+  & \textbf{\texttt{Sampled Z} (Ours)} & 0.1230 (0.282) & 87.1\% & \textbf{6.78\%} & \textbf{0.9079} & \textbf{0.9989} & --- & --- & \textbf{2.56\,ms} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_2x3_ablation_and_pareto.pdf}
+  \caption{\textbf{(a)} Controlled $2\times 3$ ablation (Scorer $\times$ Calibration under identical \texttt{MeanPool}, $16\text{K}$, zero-training \texttt{Official DSpark}) and $\alpha$-sweep on live $W6\ 20\times 256\text{K}$. \textbf{(b)} Strict mathematical 2D Pareto frontier on Spark $W6$ TPS vs.\ $N=235$ binary accuracy (\texttt{Quest+Ours 16K} $\to$ \texttt{CR64 Fixed-16K}); \texttt{CR64 Fixed-22K} is annotated for its balanced multi-task fidelity (\texttt{VT-3Hop} $81.7\%$ vs.\ $71.7\%$).}
+  \label{fig:fig4}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Live $W6\ 20\times 256\text{K}$ \texttt{fix256} controlled ablation on \texttt{Spark-X2.6} with zero-training \texttt{Official DSpark} ($K=6$; $\text{Acc}_{\text{draft}}=(E[C]-1)/6$). Bottom block: live causality-pooling control comparing strictly causal \texttt{Anchor} vs.\ score-weighted \texttt{Anchor75} ($w_0=0.75$).}
+\label{tab:live_w6}
+\scriptsize
+\setlength{\tabcolsep}{2.0pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+\textbf{Method (16K = 6.25\% unless noted)} & \textbf{Cal/Pool} & \textbf{Whole} & \textbf{Steady} & \textbf{Gap95} & \textbf{Acc$_{\text{dr}}$} & \textbf{Ndl} \\
+\midrule
+\texttt{M1} MeanK-64 & Cos/Mean & 1,539.5 & \textbf{2,167.7} & 43.0\,ms & 43.8\% & 16/20 \\
+\texttt{M2} MeanK-64 + Z & Z/Mean & 1,447.9 & 2,077.1 & 50.6\,ms & 43.7\% & 18/20 \\
+\texttt{M3} CR64 ($\alpha=0.65$) & Cos/Mean & 1,546.6 & 2,159.0 & \textbf{37.8\,ms} & 43.0\% & 19/20 \\
+\texttt{M4} \textbf{CR64 ($\alpha=0.65$, Def.)} & \textbf{Z/Mean} & 1,596.4 & 2,148.3 & 38.2\,ms & \textbf{44.3\%} & 19/20$^\dagger$ \\
+\texttt{M5} CR64 ($\alpha=0.35$) & Z/Mean & \textbf{1,601.6} & 2,161.5 & 41.4\,ms & 43.8\% & 18/20 \\
+\texttt{M6} CR64 ($\alpha=1.00$ UB) & Z/Mean & 1,412.2 & 2,050.2 & 42.2\,ms & 40.3\% & 19/20 \\
+\midrule
+\texttt{Q1} \texttt{Quest}-based Anchor & Cos/Anc & 1,485.2 & 2,087.1 & 44.0\,ms & 41.4\% & 20/20 \\
+\texttt{Q2} \texttt{Quest} + MeanPool & Cos/Mean & 1,191.1 & 1,878.7 & 43.0\,ms & 42.3\% & 18/20 \\
+\texttt{Q3} \textbf{\texttt{Quest} + Ours (16K)} & \textbf{Z/Mean} & 1,476.7 & 2,089.7 & 39.4\,ms & 41.7\% & 19/20$^\dagger$ \\
+\texttt{I1} \textbf{CR64 Fixed-22K} & Z/Mean & 1,406.9 & 2,018.7 & 38.4\,ms & 42.8\% & 19/20$^\dagger$ \\
+\texttt{I2} CR64 Batch-AdaK ($\approx$21.7K) & Z/Mean & 1,523.4 & 2,030.0 & 40.5\,ms & \textbf{44.7\%} & 19/20$^\dagger$ \\
+\texttt{I5} Union-Scale Ref (48K) & Z/Mean & 1,192.7 & 1,523.4 & 49.8\,ms & 41.7\% & 19/20 \\
+\midrule
+\texttt{P1} CR64-16K (0\% leak) & Z/Anchor & 1,332.5 & 2,103.7 & 42.3\,ms & 40.6\% & 18/20 \\
+\texttt{P2} \textbf{CR64-16K Anchor75} & \textbf{Z/Anc75} & \textbf{1,537.8} & 2,069.3 & 45.7\,ms & \textbf{44.3\%} & \textbf{20/20} \\
+\texttt{P3} CR64-22K (0\% leak) & Z/Anchor & 1,436.0 & 1,931.7 & 47.9\,ms & 43.3\% & 19/20 \\
+\bottomrule
+\multicolumn{7}{@{}l@{}}{\scriptsize $^\dagger$Hits 20/20 Needle on \texttt{natEOS} waves (\texttt{M4} $\text{Acc}_{\text{dr}}=50.3\%$; \texttt{I1} 20/20 in B10-3).}
+\end{tabular}}
+\end{table}
+
+\begin{table*}[t]
+\centering
+\caption{White-box mechanism comparison of \texttt{SSV-Merged} adaptation (per-$(g,q)$ top-$k$ union + per-query mask), \texttt{SSV-Shared-Approx} (uncalibrated raw mean), \texttt{SKIVE}-inspired non-uniform per-layer allocation (+ Anchor), \texttt{Quest}-based Anchor baseline, and our calibrated methods (incl.\ index-protected \texttt{AP75}) across \texttt{Qwen2.5-3B} (36L, $N=10$ 32K--64K) and \texttt{Spark-X2.6} (28L, $N=10$ 64K--128K, locked verify candidates). Bottom: counterfactual slot-0 future-draft leakage.}
+\label{tab:ssv_causality}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+& \multicolumn{5}{c}{\textbf{Qwen2.5-3B (36L Pure Full, 152K Vocab, 12.5\% KV)}} & \multicolumn{5}{c}{\textbf{Spark-X2.6 (28L: 7 Full + 21 SWA, 16K KV)}} \\
+\cmidrule(lr){2-6} \cmidrule(lr){7-11}
+\textbf{Method ($K=6$)} & \textbf{TV (Max)} & \textbf{Top-1} & \textbf{cFA / cFR} & \textbf{PM} & \textbf{Union $U$} & \textbf{TV (Max)} & \textbf{Top-1} & \textbf{cFA / cFR} & \textbf{PM} & \textbf{Union $U$} \\
+\midrule
+\texttt{SSV-Merged} Adapt.\ (CR64) & \textbf{0.0683} (0.151) & 88.6\% & 1.03 / \textbf{4.05\%} & \textbf{94.8\%} & 3.36$\times$ & 0.0231 (0.099) & 98.6\% & 4.77 / 3.00\% & 97.2\% & 2.11$\times$ \\
+\texttt{SSV-Merged} Adapt.\ (Quest) & 0.0730 (0.172) & \textbf{91.4\%} & \textbf{0.06} / 7.17\% & 92.2\% & 3.24$\times$ & 0.0245 (0.104) & 97.1\% & 6.26 / 2.52\% & 95.6\% & 2.05$\times$ \\
+\texttt{SSV-Shared-Approx} (Raw Mean, CR64) & 0.1043 (0.335) & 88.6\% & 0.01 / 6.45\% & 89.5\% & 1.00$\times$ & 0.0242 (0.108) & 98.6\% & 4.73 / 2.92\% & 97.5\% & 1.00$\times$ \\
+\texttt{SKIVE}-inspired (Cos/Anc, Quest) & 0.0947 (0.235) & 87.1\% & 0.87 / 9.57\% & 87.6\% & 1.00$\times$ & 0.0237 (0.125) & 98.6\% & 5.22 / 0.93\% & 96.5\% & 1.00$\times$ \\
+\texttt{SKIVE}-inspired + Our Z-Score (CR64) & 0.0920 (0.218) & 87.1\% & 1.07 / 7.88\% & 86.0\% & 1.00$\times$ & \textbf{0.0208} (0.101) & 98.6\% & 3.81 / 1.48\% & 97.4\% & 1.00$\times$ \\
+\texttt{Quest}-based Anchor (Cos/Anc) & 0.0910 (0.229) & 88.6\% & 0.92 / 8.81\% & 88.2\% & 1.00$\times$ & 0.0205 (0.096) & 98.6\% & \textbf{2.56} / 1.17\% & \textbf{98.8\%} & 1.00$\times$ \\
+\texttt{Quest-64} + Ours (Z/Mean) & 0.0973 (0.259) & 90.0\% & 0.42 / 6.95\% & 87.8\% & 1.00$\times$ & 0.0242 (0.111) & 98.6\% & 5.80 / 1.11\% & 95.7\% & 1.00$\times$ \\
+\textbf{Ours CR64 + Z + Anchor} (0\% leak) & 0.0886 (0.228) & 87.1\% & 0.55 / 7.06\% & 87.9\% & 1.00$\times$ & 0.0284 (0.137) & 98.6\% & 5.69 / 3.63\% & 98.0\% & 1.00$\times$ \\
+\textbf{Ours CR64 + Z + AP75} (index-split) & \textbf{0.0841} (0.186) & 87.1\% & 2.21 / 5.92\% & 87.3\% & 1.00$\times$ & 0.0239 (0.111) & 97.1\% & 3.14 / 3.79\% & 98.1\% & 1.00$\times$ \\
+\textbf{Ours CR64 + Z + MeanPool} & 0.0846 (0.187) & \textbf{91.4\%} & 1.29 / 5.78\% & 88.9\% & 1.00$\times$ & 0.0259 (0.109) & 97.1\% & 5.00 / \textbf{0.15\%} & 97.8\% & 1.00$\times$ \\
+\midrule
+\textbf{Counterfactual Slot-0 Leakage ($K=6$)} & \textbf{Real $\Delta$TV} & \textbf{Adv $\Delta$TV} & \textbf{Top1 Flip} & \textbf{$\Delta$Acc} & \textbf{Jac (R/A)} & \textbf{Real $\Delta$TV} & \textbf{Adv $\Delta$TV} & \textbf{Top1 Flip} & \textbf{$\Delta$Acc} & \textbf{Jac (R/A)} \\
+\midrule
+\texttt{Dense} & 0.00000 & 0.00000 & 0.0\% & 0.0000 & 1.00/1.00 & 0.00000 & 0.00000 & 0.0\% & 0.0000 & 1.00/1.00 \\
+\textbf{Ours CR64 + Z + Anchor} & \textbf{0.00000} & \textbf{0.00000} & \textbf{0.0\%} & \textbf{0.0000} & \textbf{1.00/1.00} & \textbf{0.00000} & \textbf{0.00000} & \textbf{0.0\%} & \textbf{0.0000} & \textbf{1.00/1.00} \\
+Ours CR64 + Z + AP75 (index-split) & 0.00524 & 0.01807 & 0.0\% & 0.0027 & 0.84/0.78 & 0.01309 & 0.00875 & 0.0\% & 0.0000 & 0.92/0.76 \\
+Ours CR64 + Z + SurvPool ($\gamma=0.72$) & 0.01191 & 0.01199 & 0.0\% & 0.0098 & 0.80/0.73 & 0.02745 & 0.03282 & 0.0\% & 0.0233 & 0.90/0.73 \\
+Ours CR64 + Z + MeanPool & 0.01011 & 0.01579 & 0.0\% & 0.0024 & 0.76/0.67 & 0.01259 & 0.01069 & 0.0\% & 0.0101 & 0.90/0.66 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Across our $2\times 3$ ablation (Table~\ref{tab:live_w6}, Figure~\ref{fig:fig4}) and white-box mechanism matrix (Table~\ref{tab:ssv_causality}), four findings emerge:
+(1)~\textbf{Scorer-Dependent Impact of Z-Score Calibration:} Under unified \texttt{MeanPool} on Spark, Z-score's throughput impact depends on the underlying scorer (\texttt{MeanK} $-5.95\%$, \texttt{CR64} $+3.22\%$, \texttt{Quest} $+23.98\%$). On \texttt{Quest}, moving from \texttt{Quest}-based Anchor (\texttt{Q1}, $1,485.2$\,TPS) to uncalibrated \texttt{MeanPool} (\texttt{Q2}) cuts coupled false rejections $14\times$ ($8.19\%\to 0.58\%$, TV $0.0369\to 0.0249$) but drops throughput $-19.8\%$ ($1,191.1$\,TPS); adding single-pass Z-score (\texttt{Q3}) recovers $99.4\%$ of anchor throughput ($1,476.7$\,TPS) while preserving $-36.6\%$ lower TV ($0.0234$) and $10\times$ lower false rejections ($0.80\%$).
+(2)~\textbf{Tunable $\alpha$ vs.\ Strict Upper Bound:} On \texttt{CR64}, $\alpha=0.35$ edges $\alpha=0.65$ by $+0.3\%$ raw 16K TPS ($1,601.6$ vs.\ $1,596.4$) at lower fixed-wave Needle recall ($18/20$ vs.\ $19/20$ fix / $20/20$ \texttt{natEOS}), whereas strict $\alpha=1.0$ drops throughput $-11.5\%$ ($1,412.2$\,TPS) and $\text{Acc}_{\text{draft}}$ $-4.0$\,pp.
+(3)~\textbf{Mechanism Comparison vs.\ \texttt{SSV-Merged} Adaptation \& \texttt{SKIVE}-Inspired Allocation:} On 36-layer pure-Full \texttt{Qwen2.5-3B} ($12.5\%$), the \texttt{SSV-Merged} adaptation achieves the lowest TV ($0.0683$) and highest prefix match ($94.8\%$), but pays a $3.36\times$ union blowup ($4.40\times$ at $6.25\%$). At $1.0\times$ logical reads, our calibrated \texttt{CR64+Z+MeanPool} ($0.0846$ TV, $91.4\%$ Top-1, $5.78\%$ cFR) lowers mean TV and coupled false rejections relative to both \texttt{SSV-Shared-Approx} ($0.1043$ TV) and \texttt{SKIVE}-inspired ($0.0947$ TV, $9.57\%$ cFR); at tight $6.25\%$, strictly causal \texttt{CR64+Z+Anchor} ($0.1143$ TV) also outperforms \texttt{SSV-Shared-Approx} ($0.1327$) and \texttt{SKIVE}-inspired ($0.1390$). On hybrid \texttt{Spark}, all 14 methods sit within $0.017$--$0.028$ TV, and combining \texttt{SKIVE}-inspired allocation with our Z-score shows orthogonal synergy (cutting TV $0.0237\to 0.0208$).
+(4)~\textbf{Strict 2D Pareto Frontier on Spark (Figure~\ref{fig:fig4}b):} On the ($W6$ TPS vs.\ $N=235$ binary accuracy) plane, \texttt{Quest+Ours 16K} ($1,476.7$\,TPS, $50.64\%$) strictly dominates \texttt{CR64 Fixed-22K} ($1,406.9$\,TPS, $50.64\%$); the exact 2D frontier is \texttt{Quest+Ours 16K} $\to$ \texttt{CR64 Fixed-16K} ($1,596.4$\,TPS, $48.09\%$). We retain \texttt{CR64 Fixed-22K} as our quality-first deployment tier because it maintains balanced multi-task fidelity across all sub-benchmarks (\texttt{VT-3Hop} $81.7\%$ vs.\ $71.7\%$ for \texttt{Quest+Ours}, \S\ref{sec:quality}).
+
+\subsection{\texttt{Qwen2.5-3B} Speed--Fidelity Pareto (incl.\ \texttt{SKIVE}-Inspired) \& 3-Seed Agent SLO}
+\label{sec:crossmodel}
+\paragraph{Online Multi-Step \texttt{Qwen2.5-3B} Comparison \& \texttt{SKIVE}-Inspired Pareto.}
+To evaluate end-to-end speculative speedups without assumed $E[C]$ projections, we build a real online batched speculative verifier on \texttt{Qwen2.5-3B-Instruct} (36 pure Full layers, 8:1 GQA, $D=128$, unrotated BF16 KV, YaRN 128K~\cite{peng2024yarn}) + \texttt{Qwen2.5-0.5B-Instruct} (24L AR draft, $K=6$) with real per-lane KV caches, real Leviathan et al.\ residual rejection sampling ($T=0.7$, $\text{top\_p}=0.95$, 12--20 continuous steps), direct acceptance counters, and wall-clock throughput (\texttt{committed\_tok / wall\_s}). Table~\ref{tab:qwen} and Figure~\ref{fig:fig6}a present our eager-harness GB10 multi-baseline comparison against dense BF16, our GPU-bitmasked \texttt{SSV-Merged} adaptation, \texttt{SSV-Shared-Raw}, and our \texttt{SKIVE}-inspired per-layer allocation baseline (CUDA-Graphed 3-seed cross-GPU results follow in \S\ref{sec:crosshw}):
+\begin{itemize}
+  \item \textbf{Genuine Throughput--Fidelity Pareto Including \texttt{SKIVE}-Inspired (Figure~\ref{fig:fig6}a):} At $16\times 128\text{K}$, dense BF16 reads $72.00$\,GiB ($331.7$\,ms attn, $118.6$\,tok/s) and the \texttt{SSV-Merged} adaptation ($U=3.01\times$, $27.27$\,GiB) reaches $152.8$\,tok/s ($1.29\times$) at lowest mean TV ($0.0683$). At matched $12.5\%$ average budget inside our same fused kernel, \textbf{\texttt{SKIVE}-inspired actually achieves slightly higher throughput} ($277.5$\,tok/s, $44.0\%$ acceptance) than our calibrated $12.5\%$ methods (\texttt{Anchor} $261.1$\,tok/s, \texttt{MeanPool} $270.6$\,tok/s), because non-uniform per-layer allocation shifts blocks away from low-dispersion layers without multi-slot pooling overhead. Conversely, our calibrated $12.5\%$ methods deliver lower 152K-vocab mean TV ($0.0846$--$0.0886$ vs.\ $0.0947$) and lower coupled false-rejection rate ($5.78\%$--$7.06\%$ vs.\ $9.57\%$), while tightening budget to $6.25\%$ extends the Pareto frontier to $291.9$\,tok/s ($2.46\times$ vs.\ dense; $1.91\times$ vs.\ \texttt{SSV-Merged} adaptation) at higher TV ($0.1333$). Presenting \texttt{SKIVE}-inspired directly on the Pareto curve clarifies that non-uniform per-layer allocation and single-pass Z-score calibration represent complementary points---and orthogonal levers---rather than strict dominance on every metric.
+  \item \textbf{Live $6.25\%$ Multi-Step Retrieval:} On 12 live 32K/64K Needle prompts at $6.25\%$ budget (Table~\ref{tab:qwen} bottom), \textbf{\texttt{CR64+Z+Anchor}} and \textbf{\texttt{CR64+Z+Mean}} both reach \textbf{$12/12$ ($100\%$)} matching Dense and \texttt{SSV-Merged}, whereas both \texttt{Quest}-based Anchor and \texttt{Quest+Ours} drop to $10/12$ ($5/6$ at 32K, $5/6$ at 64K).
+\end{itemize}
+
+\paragraph{3-Seed TraceLab Dynamic Multi-Turn Agent SLO Goodput.}
+Figure~\ref{fig:fig6}b evaluates $B\in\{16, 24, 32, 40\}$ concurrent private multi-turn sessions modeled on TraceLab~\cite{zhu2026tracelab} coding-agent distributions (50\% 64K + 50\% W3 16K--64K, $100\%$ $\ge 16\text{K}$, 0\% cross-user sharing, $100\%$ intra-session RadixCache hit on primed base context, staggered arrivals $U[0, 1.2\text{s}]$, log-normal tool think gaps P50 $219$\,ms, $\sigma=0.65$, 3 natural-EOS turns/session up to 256 tok/turn, \texttt{SpRatio}$=1.00$) across \textbf{3 independent seeds ($2026, 2027, 2028$)} and all 5 arms under strict SLO ($\text{TTFT}\le 1.0$\,s, $\text{TPOT}\le 30$\,ms, turn $\text{Gap95}\le 120$\,ms):
+\begin{itemize}
+  \item \textbf{$B=32$ Strict-SLO Sweet Spot:} \texttt{Dense B4\_Mixed} collapses to $826.3\pm 63.0$\,tok/s goodput ($64.6\pm 4.5\%$ SLO, $\text{Gap95}=182.9$\,ms). All calibrated sparse tiers sustain high SLO goodput: \texttt{CR64 Fixed-22K} $1,215.0\pm 112.9$ ($84.4\%$ SLO, $1.47\times$ dense), \texttt{CR64 Fixed-16K} $1,256.3\pm 164.5$ ($83.3\%$ SLO, $1.52\times$), and \textbf{\texttt{CR64 Batch-AdaK}} \textbf{$1,423.8\pm 44.5$\,tok/s} (\textbf{$96.6\pm 2.6\%$ SLO}, $\text{Gap95}=113.0$\,ms, \textbf{$1.72\times$ dense}).
+  \item \textbf{$B=40$ Overload Cliff:} At $B=40$, \texttt{Dense} degrades to $485.7\pm 141.9$\,tok/s ($37.8\%$ SLO, $\text{Gap95}=249.0$\,ms) and \texttt{Quest}-based Anchor drops to $527.6\pm 126.3$ ($33.6\%$ SLO). Our sparse tiers cut $\text{Gap95}$ by $\sim 100$\,ms ($143.9$--$153.4$\,ms), yielding \textbf{$1.73\times$--$1.86\times$} higher goodput (\texttt{Fixed-16K} $841.7\pm 206.3$, \texttt{Batch-AdaK} $902.6\pm 85.3$, \texttt{Fixed-22K} $675.4\pm 216.3$), though proximity to the binary $120$\,ms cutoff causes large cross-seed variance ($\pm 85$--$216$\,tok/s), making $B=32$ the reliable strict-SLO ceiling on one GB10.
+\end{itemize}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig6_qwen_e2e_and_agent_slo.pdf}
+  \caption{\textbf{(a)} \texttt{Qwen2.5-3B+0.5B} $16\times 128\text{K}$ eager online throughput vs.\ 152K-vocab mean TV Pareto (inverted Y-axis: upper-right is faster and higher fidelity), transparently including our \texttt{SKIVE}-inspired allocator and \texttt{SSV-Merged} adaptation. \textbf{(b)} 3-seed (mean $\pm$ std) TraceLab~\cite{zhu2026tracelab} dynamic multi-turn agent SLO goodput across all 5 arms.}
+  \label{fig:fig6}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Eager-harness online multi-step \texttt{Qwen2.5-3B + 0.5B} comparison on GB10 ($16\times 128\text{K}$, $K=6$, $T=0.7$, zero $E[C]$ projection; \texttt{Read}: logical KV+metadata read volume) and live $6.25\%$ Needle ($N=12$).}
+\label{tab:qwen}
+\scriptsize
+\setlength{\tabcolsep}{2.0pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{$16\times 128\text{K}$ Online Multi-Step} & \textbf{Attn} & \textbf{Step} & \textbf{Read} & \textbf{Acc$_{\text{dr}}$} & \textbf{Real TPS} & \textbf{vs Dn} \\
+\midrule
+Dense BF16 & 331.7\,ms & 486.2\,ms & 72.00\,G & 43.4\% & 118.6 & $1.00\times$ \\
+\texttt{SSV-Merged} Adapt.\ (U=3.01$\times$) & 192.5\,ms & 346.8\,ms & 27.27\,G & 38.5\% & 152.8 & $1.29\times$ \\
+\texttt{SSV-Shared-Raw} (12.5\%) & 94.8\,ms & 249.7\,ms & 9.56\,G & 41.0\% & 221.6 & $1.87\times$ \\
+\texttt{SKIVE}-inspired (12.5\%) & 55.0\,ms & 209.9\,ms & 9.56\,G & \textbf{44.0\%} & 277.5 & $2.34\times$ \\
+Ours CR64+Z+Anchor (12.5\%) & 56.3\,ms & 211.6\,ms & 9.63\,G & 40.9\% & 261.1 & $2.20\times$ \\
+\textbf{Ours CR64+Z+Mean (12.5\%)} & 56.5\,ms & 211.3\,ms & 9.63\,G & 42.9\% & 270.6 & $2.28\times$ \\
+\textbf{Ours CR64+Z+Mean (6.25\%)} & \textbf{34.8\,ms} & \textbf{190.1\,ms} & \textbf{5.13\,G} & 41.1\% & \textbf{291.9} & \textbf{$2.46\times$} \\
+\bottomrule
+\end{tabular}}
+\vspace{2pt}
+\parbox{\columnwidth}{\scriptsize\textbf{Live $6.25\%$ Needle ($N=12$):} Dense, \texttt{SSV-M} adapt., \texttt{SSV-Shared}, \texttt{SKIVE}-inspired, \textbf{CR64+Z (Anc/Mean)} $= \mathbf{12/12}$; \texttt{Quest}-based Anchor \& \texttt{Quest+Ours} $= 10/12$.}
+\end{table}
+
+\subsection{Active-Sparse Quality (\texorpdfstring{$N=365$}{N=365}) \& One-Shot Sealed Holdout}
+\label{sec:quality}
+\paragraph{Dedicated $N=365$ Long-Context Suite ($\ge 16\text{K}$--$128\text{K}$).}
+To eliminate short-prompt dilution in mixed banks (where most items are $<16\text{K}$ and execute the dense path), Table~\ref{tab:active_quality} and Figure~\ref{fig:fig7}a evaluate $N=365$ strictly $\ge 16\text{K}$ tasks with zero-training \texttt{Official DSpark}: 60 4-key \texttt{MK-NIAH}~\cite{hsieh2024ruler}, 60 3-hop \texttt{VT-3Hop} (64K--128K), 115 English LongBench-v2~\cite{bai2024longbench2}, and 130 Chinese LongBench-Pro~\cite{chen2026longbenchpro} documents. Under \texttt{Fixed-16K}, $365/365$ ($100.0\%$) prompts activate sparsity; under \texttt{Fixed-22K}, \textbf{$341/365$ ($93.4\%$)} strictly exceed $22\text{K}$ and activate sparsity.
+
+Three findings stand out:
+(1)~\texttt{CR64 Fixed-22K} yields the most balanced point estimates across tasks---matching dense on \texttt{MK-NIAH} ($50/60$), \texttt{VT-3Hop} ($49/60$), and \texttt{EN-LBv2} $T=0.7$ ($18/115$), leading on \texttt{EN-LBv2} Greedy ($20/115$ vs.\ $15/115$) and \texttt{ZH-130} Recall ($60.4\%$ vs.\ $59.5\%$), and reaching $50.64\%$ vs.\ $48.51\%$ combined binary ($\Delta=+2.13$\,pp, $p=0.53$). We explicitly note two caveats: \texttt{ZH-130} F1 trails dense by $-1.9$\,pp ($71.7\%$ vs.\ $73.6\%$), and the binary paired 95\% CI ($[-3.22, +7.47]$\,pp) spans $-1.5$\,pp---representing competitive point estimates rather than statistical proof of zero loss.
+(2)~\texttt{Quest+Ours 16K} leads 4-key \texttt{MK-NIAH} ($88.3\%$) and \texttt{EN-LBv2} Greedy ($20.0\%$), whereas \texttt{CR64} uniquely preserves dense \texttt{VT-3Hop} accuracy ($81.7\%$ vs.\ $71.7\%$).
+(3)~At equal average KV reads ($\sim 22\text{K}$), static \texttt{Fixed-22K} outperforms dynamic \texttt{Batch-AdaK} on every sub-benchmark ($50.64\%$ vs.\ $47.66\%$ binary; $60.4\%/71.7\%$ vs.\ $57.1\%/70.2\%$ ZH R/F1).
+
+\begin{table*}[t]
+\centering
+\caption{Dedicated $N=365$ long-context quality suite ($\ge 16\text{K}$--$128\text{K}$, zero-training \texttt{Official DSpark}; $100\%$ active sparse at 16K, $93.4\%=341/365$ active at 22K). Binary combined ($N=235$) aggregates \texttt{MK-NIAH}, \texttt{VT-3Hop}, and \texttt{EN-LBv2 Greedy} with exact paired McNemar $p$-values vs.\ Dense.}
+\label{tab:active_quality}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+\textbf{Arm (Official DSpark)} & \textbf{MK-NIAH 4-Key} & \textbf{VT 3-Hop} & \textbf{EN-LBv2 (G)} & \textbf{EN-LBv2 ($T{=}0.7$)} & \textbf{ZH-130 (R / F1)} & \textbf{Comb.\ $N{=}235$} & \textbf{Paired vs.\ Dense} \\
+\midrule
+Dense \texttt{B4\_Mixed} (Ref) & 50/60 (83.3\%) & \textbf{49/60 (81.7\%)} & 15/115 (13.0\%) & \textbf{18/115 (15.7\%)} & 59.5 / \textbf{73.6\%} & 48.51\% & --- \\
+\textbf{CR64 Fixed-22K (93.4\% sp)} & 50/60 (83.3\%) & \textbf{49/60 (81.7\%)} & 20/115 (17.4\%) & \textbf{18/115 (15.7\%)} & \textbf{60.4} / 71.7\% & \textbf{50.64\%} & $+2.13$\,pp ($p{=}0.53$) \\
+CR64 Fixed-16K (100\% sp) & 52/60 (86.7\%) & \textbf{49/60 (81.7\%)} & 12/115 (10.4\%) & 13/115 (11.3\%) & 58.2 / 72.1\% & 48.09\% & $-0.43$\,pp ($p{=}1.00$) \\
+CR64 Batch-AdaK ($\approx 21.7\text{K}$) & 47/60 (78.3\%) & 46/60 (76.7\%) & 19/115 (16.5\%) & 16/115 (13.9\%) & 57.1 / 70.2\% & 47.66\% & $-0.85$\,pp ($p{=}0.88$) \\
+\texttt{Quest}-based Anchor (16K) & 49/60 (81.7\%) & 45/60 (75.0\%) & 21/115 (18.3\%) & --- & --- & 48.94\% & $+0.43$\,pp ($p{=}1.00$) \\
+\textbf{\texttt{Quest-64} + Ours (16K)} & \textbf{53/60 (88.3\%)} & 43/60 (71.7\%) & \textbf{23/115 (20.0\%)} & --- & --- & \textbf{50.64\%} & $+2.13$\,pp ($p{=}0.56$) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{One-Shot, Zero-Tuning Independent Sealed Holdout Audit.}
+After freezing all three deployment tiers (zero-training \texttt{Official DSpark}, $T=0.7$, Thinking ON, page-verified summary cache), we evaluated three previously unseen sealed banks (\texttt{Q480} SHA-256 \texttt{ff9475ba}, \texttt{ZH-180} \texttt{2c08c266}, \texttt{W6} $20\times 256\text{K}$ \texttt{63ec9af1}) without post-hoc tuning and deleted temporary copies on exit.\footnote{An initial grader key mismatch (\texttt{t} vs.\ \texttt{t["answer"]}) scored \texttt{ZH-180} as $0\%$ across all tiers without persisting raw text outputs; \texttt{ZH-180} alone was therefore re-generated and scored once under the identical frozen tiers with the corrected grader, without re-running \texttt{Q480} or \texttt{W6}.} Table~\ref{tab:sealed} and Figure~\ref{fig:fig7}b define the exact scope of our quality evidence:
+(1)~On overall sealed \texttt{Q480} (where $\sim 26\%$ of decode steps execute the sparse path, $75/480$ items $\ge 16\text{K}$), \texttt{Tier 3 Fixed-16K} ($42.08\%$, $\Delta=+1.67$\,pp, $\text{LCB}_{95}=-1.12$\,pp, $p=0.39$) passes the pre-specified $-1.5$\,pp non-inferiority margin vs.\ \texttt{Tier 1 Dense} ($40.42\%$). \texttt{Tier 2 Fixed-22K} ($40.21\%$, $\Delta=-0.21$\,pp, $\text{LCB}_{95}=-2.97$\,pp, $p=1.00$) does not clear the $-1.5$\,pp NI threshold and shows non-significant point-estimate dips on the small \texttt{Q480} $\ge 16\text{K}$ ($14.7\%$ vs.\ $20.0\%$, $p=0.42$) and $\ge 64\text{K}$ ($10.4\%$ vs.\ $14.6\%$, $p=0.73$) sub-slices.
+(2)~On sealed \texttt{ZH-180} ($137\ge 16\text{K}$, $120>22\text{K}$, $67\ge 64\text{K}$, LongBench-Pro~\cite{chen2026longbenchpro}), \texttt{Tier 2 Fixed-22K} exceeds dense on every slice in both Recall and F1 (\texttt{All} $57.1\%/74.3\%$ vs.\ $54.2\%/72.3\%$, $\text{LCB}_{95}=-1.46$\,pp Recall; $\ge 64\text{K}$ $59.3\%/76.7\%$ vs.\ $55.5\%/74.5\%$), which is consistent with sampling variance across evaluation splits for dev \texttt{ZH-130}'s $-1.9$\,pp F1 dip; \texttt{Tier 3 Fixed-16K} leads overall ($58.8\%/75.4\%$, passing $-1.5$\,pp NI on both Recall and F1) but trails by $-3.0$\,pp F1 on $\ge 64\text{K}$ ($71.4\%$ vs.\ $74.5\%$).
+(3)~On unseen sealed \texttt{W6} $20\times 256\text{K}$ ($100\%$ active sparse, $0$ retractions), both sparse tiers hit \textbf{$20/20$ Needle on both \texttt{fix256} and \texttt{natEOS512}} ($80/80$ combined vs.\ $39/40$ dense) at $2.48\times$--$3.22\times$ speedup and $2.6\times$ lower \texttt{Gap95} ($47.8$--$51.5$\,ms vs.\ $122.5$--$130.7$\,ms).
+In sum, overall sealed evaluations pass pre-specified non-inferiority on \texttt{Fixed-16K} \texttt{Q480} and overall \texttt{ZH-180}, while dedicated long-context subsets show competitive yet task-dependent quality tradeoffs across budgets.
+
+\begin{table}[t]
+\centering
+\caption{Strictly one-shot, zero-tuning sealed holdout audit across our 3 frozen deployment tiers (\texttt{Official DSpark}, $T=0.7$, Thinking ON). \texttt{SpR}: active sparse step ratio.}
+\label{tab:sealed}
+\scriptsize
+\setlength{\tabcolsep}{2.0pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Sealed Holdout Metric} & \textbf{T1 Dense} & \textbf{T2 Fix-22K} & \textbf{T3 Fix-16K} & \textbf{T2 $\Delta$} & \textbf{T3 $\Delta$} \\
+\midrule
+\texttt{Q480} Overall ($N{=}480$) & 40.42\% & 40.21\% & \textbf{42.08\%} & $-0.21$\,pp & $+1.67$\,pp$^\star$ \\
+\texttt{Q480} $\ge 16\text{K}$ / $\ge 64\text{K}$ ($75/48$) & 20.0 / 14.6 & 14.7 / 10.4 & 17.3 / \textbf{16.7} & $-5.3$/$-4.2$ & $-2.7$/$+2.1$ \\
+\texttt{ZH-180} All R / F1 ($N{=}180$) & 54.2 / 72.3 & 57.1 / 74.3 & \textbf{58.8 / 75.4} & $+2.9^\star$/$+2.0$ & $+4.7^\star$/$+3.1^\star$ \\
+\texttt{ZH-180} $>22\text{K}$ R / F1 ($N{=}120$) & 54.3 / 73.0 & 55.7 / 73.6 & \textbf{57.2 / 73.9} & $+1.4$/$+0.6$ & $+2.9$/$+0.9$ \\
+\texttt{ZH-180} $\ge 64\text{K}$ R / F1 ($N{=}67$) & 55.5 / 74.5 & \textbf{59.3 / 76.7} & 55.3 / 71.4 & $+3.7$/$+2.2$ & $-0.2$/$-3.0$ \\
+\midrule
+\texttt{W6} $20\times 256\text{K}$ \texttt{fix256} (W/S) & 569 / 653 & \textbf{1,432} / 1,988 & 1,413 / \textbf{2,101} & $2.52\times$/$3.05\times$ & $2.48\times$/$3.22\times$ \\
+\texttt{W6} $20\times 256\text{K}$ \texttt{natEOS} (W/S) & 561 / 638 & 1,177 / 1,863 & \textbf{1,317 / 2,020} & $2.10\times$/$2.92\times$ & $2.35\times$/$3.17\times$ \\
+\texttt{W6} Gap95 (\texttt{fix}/\texttt{EOS}, ms) & 131 / 122 & 51.5 / 50.0 & \textbf{49.2 / 47.8} & $2.5\times$ cut & $2.6\times$ cut \\
+\texttt{W6} Needle (\texttt{fix}/\texttt{EOS}) & 19/20, 20/20 & \textbf{20/20, 20/20} & \textbf{20/20, 20/20} & \textbf{100\%} & \textbf{100\%} \\
+\texttt{SpR} (\texttt{Q480}/\texttt{ZH}/\texttt{W6}) & 0 / 0 / 0\% & 26 / 70 / 100\% & 26 / 90 / 100\% & --- & --- \\
+\bottomrule
+\end{tabular}}
+\vspace{1.5pt}
+\parbox{\columnwidth}{\scriptsize $^\star$Clears $-1.5$\,pp paired non-inferiority ($\text{LCB}_{95} \ge -1.5$\,pp). All paired McNemar $p \ge 0.39$; $0$ retractions across all sealed runs.}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig7_active_sparse_quality_and_strat.pdf}
+  \caption{\textbf{(a)} Dedicated $N=365$ long-context quality suite ($\ge 16\text{K}$--$128\text{K}$, $100\%$ active under 16K and $93.4\%$ under 22K, explicitly showing both \texttt{ZH Recall} and \texttt{ZH F1}). \textbf{(b)} One-shot, zero-tuning independent sealed holdout audit across our 3 frozen deployment tiers.}
+  \label{fig:fig7}
+\end{figure*}
+
+\subsection{Cross-Hardware Validation (LPDDR5X vs.\ GDDR7 vs.\ HBM2e)}
+\label{sec:crosshw}
+To test whether calibrated joint sparse verification generalizes beyond unified memory ($241$\,GB/s GB10) to high-bandwidth discrete server GPUs, we execute our identical CUDA-Graphed \texttt{Qwen2.5-3B + 0.5B} Triton pipeline across three GPUs spanning two microarchitectures and three memory subsystems: \textbf{GB10} (Blackwell SM121, 241\,GB/s LPDDR5X, FP8 summaries), \textbf{RTX PRO 6000 Blackwell} (Blackwell SM120, 188 SMs, 95\,GiB GDDR7, $1,461$\,GB/s, FP8), and \textbf{A100-SXM4-80GB} (Ampere SM80, 108 SMs, 79\,GiB HBM2e, $1,760$\,GB/s, BF16). Figure~\ref{fig:fig8_cross_hw} and Table~\ref{tab:cross_hw} summarize our four-part cross-hardware audit:
+\begin{enumerate}
+  \item \textbf{Exact $B=2$ Crossover \& Single-Variable FP8 Ablation (Figure~\ref{fig:fig8_cross_hw}a):} Fine-grained sweeps over $B\in\{1,2,3,4,8,16\}$ at $64\text{K}$ show $B=1$ is overhead-bound on both server GPUs ($0.85\times$--$0.94\times$ attn), whereas \textbf{both server GPUs cross over at $B=2$} ($1.37\times$/$1.53\times$ on PRO 6000, $1.21\times$/$1.38\times$ on A100---where our BF16-TC \texttt{SSV-Merged} adaptation still trails dense at $8.31$ vs.\ $7.69$\,ms), scaling to $1.72\times$--$2.25\times$ at $B=4$ and \textbf{$4.14\times$--$7.11\times$} at $16\times 128\text{K}$. Controlled same-GPU FP8 vs.\ BF16 summary ablation on PRO 6000 ($16\times 128\text{K}$) measures \textbf{$1.58\times$ Stage-1 speedup from native FP8 E4M3} ($3.04\to 1.92$\,ms; $3.63\times$ on bandwidth-limited GB10); the remaining $1.68\times$ gap between PRO 6000 BF16 ($3.04$\,ms) and A100 BF16 ($5.11$\,ms) reflects combined cross-GPU hardware and microarchitectural differences (SM count, memory subsystem, cache hierarchy, and SM120 vs.\ SM80 execution, not isolable to SM count alone).
+  \item \textbf{\texttt{SSV-Merged} Adaptation Fairness \& Idealized Gather-Only Baseline:} Upgrading our \texttt{SSV-Merged} adaptation from FP32 to BF16 Tensor Core scoring (\texttt{SSV-BF16TC}) trims its $16\times 128\text{K}$ latency by $7\%$--$16\%$ ($34.92\to 32.60$\,ms PRO 6000; $56.42\to 47.45$\,ms A100; $179.6\to 156.0$\,ms GB10). Even against an \textbf{idealized $0.00$\,ms-selection Gather-Only Baseline} (timing only the $U\approx 3.0\times$ union KV gather without any scoring or sorting cost), our complete three-stage pipeline remains \textbf{$1.61\times$/$2.43\times$ faster} on A100 ($34.21$ vs.\ $21.23$/$14.07$\,ms), \textbf{$1.77\times$/$2.79\times$} on PRO 6000 ($25.08$ vs.\ $14.21$/$9.00$\,ms), and \textbf{$2.38\times$/$4.04\times$} on GB10---confirming the gap stems from union-induced KV read traffic under the evaluated grouping.
+  \item \textbf{3-Seed Online E2E Across All Three GPUs (Figure~\ref{fig:fig8_cross_hw}b):} Running CUDA-Graphed continuous rejection sampling ($K=6, T=0.7$, 3 seeds) against our BF16-TC \texttt{SSV-Merged} adaptation: on \textbf{GB10} ($16\times 128\text{K}$), \texttt{Ours} scales $119.1\pm 3.3$ (Dense) / $197.3\pm 6.0$ (\texttt{SSV-BF16TC}) to \textbf{$312.4\pm 10.7$} (\texttt{Anchor 12.5\%}, $2.62\times$), \textbf{$307.3\pm 5.3$} (\texttt{Mean 12.5\%}, $2.58\times$), and \textbf{$350.6\pm 12.0$\,tok/s} (\texttt{6.25\%}, $2.94\times$ Dn / $1.78\times$ SSV). On \textbf{PRO 6000} ($16\times 128\text{K}$), \texttt{Ours} scales $549.2\pm 8.0$ / $786.1\pm 36.1$ to \textbf{$1,097.5\pm 31.9$} (\texttt{Anchor 12.5\%}, \textbf{$2.00\times$}), \textbf{$1,097.9\pm 54.1$} (\texttt{Mean 12.5\%}, \textbf{$2.00\times$}), and \textbf{$1,180.6\pm 41.5$\,tok/s} (\texttt{6.25\%}, \textbf{$2.15\times$} Dn / \textbf{$1.50\times$} SSV). On \textbf{A100-80GB}, \texttt{Ours} delivers \textbf{$1.40\times$--$1.43\times$} at $16\times 64\text{K}$ ($791.9$--$804.2$ vs.\ $564.3$ / $657.2$), \textbf{$1.53\times$--$1.61\times$} at $8\times 128\text{K}$ ($483.4$--$508.7$ vs.\ $315.5$ / $386.0$), and \textbf{$1.48\times$--$1.55\times$} at $12\times 128\text{K}$ ($641.6$--$669.3$ vs.\ $432.3$ / $495.3$; $1.30\times$--$1.35\times$ vs.\ SSV). Across all three GPUs and 3 seeds, strictly causal \texttt{Anchor 12.5\%} achieves comparable mean throughput to \texttt{Mean 12.5\%} within overlapping run-to-run variance.
+  \item \textbf{Server-GPU Quality \& Counterfactual Causality Audit:} Running the $N=12$ live $6.25\%$ Needle suite and $N=6$ counterfactual causality check ($K=6, 12.5\%$) directly on both server GPUs reproduces our GB10 findings: \textbf{\texttt{CR64+Z+Anchor}} achieves \textbf{$12/12$ Needle on both PRO 6000 (FP8) and A100 (BF16)} (matching Dense and \texttt{SSV-Merged}; \texttt{Quest}-based Anchor scores $11/12$ PRO 6000 and $10/12$ A100; \texttt{CR64+Z+Mean} scores $11/12$ on both, missing 1 $32\text{K}$ item) with strictly \textbf{$0.000000$ Real/Adv $\Delta$TV, $0.0\%$ Top-1 flips, and $1.0000$ Jaccard} on both GPUs, whereas \texttt{MeanPool} shows $0.022$--$0.029$ realistic $\Delta$TV ($0\%$ flips) and $0.115$--$0.153$ adversarial $\Delta$TV ($16.7\%$ Top-1 flips under random tails).
+\end{enumerate}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig8_cross_hardware_scaling.pdf}
+  \caption{\textbf{Cross-Hardware Scaling Across Three GPUs ($241 \to 1,461 \to 1,760$\,GB/s).} \textbf{(a)} Fine-grained $B=1..16$ 36L attention crossover vs.\ dense Triton, our BF16-TC \texttt{SSV-Merged} adaptation, and the Idealized $0$\,ms-Selection Gather Baseline (exact $B=2$ crossover on both server GPUs; $1.61\times$--$2.79\times$ wins over idealized gather at $16\times 128\text{K}$). \textbf{(b)} 3-seed (mean $\pm$ std) CUDA-Graphed online \texttt{Qwen2.5-3B+0.5B} E2E throughput across GB10, A100-80GB (incl.\ $12\times 128\text{K}$), and PRO 6000 Blackwell.}
+  \label{fig:fig8_cross_hw}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Audited 3-seed ($2026,2027,2028$) cross-hardware \texttt{Qwen2.5-3B+0.5B} summary across three GPUs spanning two microarchitectures and three memory subsystems ($K=6, T=0.7$, CUDA-Graphed, BF16-TC \texttt{SSV-Merged} adaptation). \texttt{IGB}: Idealized $0$\,ms-Selection Gather Baseline (ms).}
+\label{tab:cross_hw}
+\scriptsize
+\setlength{\tabcolsep}{1.8pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{GPU / Config} & \textbf{Dense} & \textbf{SSV-BF16} & \textbf{Anc 12.5} & \textbf{Mean 12.5} & \textbf{Mean 6.25} & \textbf{Best / SSV} \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{NVIDIA GB10} (Blackwell SM121, 48 SMs, LPDDR5X, \textbf{241\,GB/s}, FP8)} \\
+$16\times 128\text{K}$ Attn (ms, IGB 122.6) & 325.9 & 156.0 & --- & 51.6 & \textbf{30.4} & $10.7\times$/$5.1\times$ \\
+$16\times 64\text{K}$ E2E (3-seed) & 183.7$\pm$6 & 257.6$\pm$11 & 335.8$\pm$4 & 337.2$\pm$10 & \textbf{357.8$\pm$5} & $1.95$/$1.39\times$ \\
+$16\times 128\text{K}$ E2E (3-seed) & 119.1$\pm$3 & 197.3$\pm$6 & 312.4$\pm$11 & 307.3$\pm$5 & \textbf{350.6$\pm$12} & \textbf{$2.94$/$1.78\times$} \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{RTX PRO 6000 Blackwell} (Blackwell SM120, 188 SMs, GDDR7, \textbf{1,461\,GB/s}, FP8)} \\
+$1\times 64\text{K}$ / $2\times 64\text{K}$ Attn (ms) & 3.21 / 5.42 & 3.46 / 4.28 & --- & 3.77 / 3.96 & 3.47 / \textbf{3.54} & $0.92$/$1.53\times$ \\
+$16\times 128\text{K}$ Attn (ms, IGB 25.1) & 64.0 & 32.6 & --- & 14.2 & \textbf{9.00} & $7.11$/$3.62\times$ \\
+$16\times 64\text{K}$ E2E (3-seed) & 740.2$\pm$13 & 921.5$\pm$16 & \textbf{1139$\pm$35} & 1120$\pm$16 & 1132$\pm$32 & $1.54$/$1.24\times$ \\
+$16\times 128\text{K}$ E2E (3-seed) & 549.2$\pm$8 & 786.1$\pm$36 & 1098$\pm$32 & 1098$\pm$54 & \textbf{1181$\pm$42} & \textbf{$2.15$/$1.50\times$} \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{A100-SXM4-80GB} (Ampere SM80, 108 SMs, HBM2e, \textbf{1,760\,GB/s}, BF16)} \\
+$1\times 64\text{K}$ / $2\times 64\text{K}$ Attn (ms) & 5.85 / 7.69 & 6.29 / 8.31 & --- & 6.79 / 6.35 & 6.20 / \textbf{5.59} & $0.94$/$1.38\times$ \\
+$16\times 128\text{K}$ Attn (ms, IGB 34.2) & 88.0 & 47.5 & --- & 21.2 & \textbf{14.1} & $6.25$/$3.37\times$ \\
+$16\times 64\text{K}$ E2E (3-seed) & 564.3$\pm$34 & 657.2$\pm$47 & 791.9$\pm$40 & \textbf{804.2$\pm$52} & 800.2$\pm$19 & $1.43$/$1.22\times$ \\
+$8\times 128\text{K}$ E2E (3-seed) & 315.5$\pm$26 & 386.0$\pm$34 & 483.4$\pm$17 & 489.9$\pm$29 & \textbf{508.7$\pm$24} & $1.61$/$1.32\times$ \\
+$12\times 128\text{K}$ E2E (3-seed) & 432.3$\pm$11 & 495.3$\pm$41 & 654.8$\pm$43 & 641.6$\pm$39 & \textbf{669.3$\pm$46} & \textbf{$1.55$/$1.35\times$} \\
+\bottomrule
+\multicolumn{7}{@{}l@{}}{\scriptsize Server-GPU 6.25\% Needle ($N{=}12$): \textbf{Anc 12/12}, Mean 11/12, Quest-Anc 11/12 (PRO), 10/12 (A100).}
+\end{tabular}}
+\end{table}
+
+% ============================================================================
+\section{Related Work}
+\label{sec:related}
+% ============================================================================
+\paragraph{Target-Side Sparse Speculative Verification.}
+Two concurrent works study sparse target verification directly. \texttt{SSV}~\cite{wang2026ssv} identifies cross-query sparse layout mismatch in NSA-trained tree verification and combines cross-query grouping, exact merged-union execution, representative-query shared indexing, cross-layer index reuse, and adaptive planning. \texttt{SKIVE}~\cite{anonymous2026skive} analyzes sparse verification false accepts/rejects and optimizes non-uniform per-layer DP budgets with anchor re-selection. Our work is complementary: we target \emph{training-free} batched linear verification over both quantized mixed-precision and BF16 KV caches, introduce pluggable single-pass sampled-moment Z-score calibration to eliminate cross-head scale mismatch without two-pass DRAM overheads, formalize window-conditional causality vs.\ multi-slot coverage, and compare same-kernel adaptations of \texttt{SSV-Merged} and a \texttt{SKIVE}-inspired per-layer allocator (showing orthogonal synergy when adding Z-score calibration to \texttt{SKIVE}-inspired budgets).
+
+\paragraph{Draft-Side Sparsity, Block-Sparse Decode, \& KV Quantization.}
+\texttt{TriForce}~\cite{sun2024triforce} and \texttt{MagicDec}~\cite{sadhukhan2025magicdec} sparsify \emph{draft} KV while keeping target verification dense; \texttt{Vegas}~\cite{yue2026vegas} and \texttt{SpecAttn}~\cite{shah2025specattn} reuse self-speculative or full-context draft attention scores to prune target KV. Compact sliding-window drafts (e.g., SWA-512 DSpark) never attend globally over 256K tokens, leaving 100\% of the bandwidth bottleneck on target verification. Single-query sparse methods (\texttt{StreamingLLM}~\cite{xiao2024streamingllm}, \texttt{SnapKV}~\cite{li2024snapkv}, \texttt{Quest}~\cite{tang2024quest}) and KV quantization (\texttt{KIVI}~\cite{liu2024kivi}, \texttt{KVQuant}~\cite{hooper2024kvquant}, \texttt{QuaRot}~\cite{ashkboos2024quarot}) are orthogonal building blocks integrated directly in our co-design.
+
+% ============================================================================
+\section{Limitations and Scope Boundaries}
+\label{sec:limitations}
+% ============================================================================
+(1)~\textbf{HBM3 / HBM3e GPUs (H100 / H200 / B200):} While \S\ref{sec:crosshw} validates three GPUs spanning $7.3\times$ STREAM bandwidth ($241 \to 1,461 \to 1,760$\,GB/s) and pinpoints an exact $B=2$ crossover on both GDDR7 and HBM2e server GPUs, H100 (HBM3, $3.35$\,TB/s), H200 (HBM3e, $4.8$\,TB/s), and B200 (HBM3e, $8$\,TB/s) pools were unavailable during evaluation; analytically we hypothesize that higher memory bandwidth shifts the minimum crossover batch size upward (e.g., toward $B\approx 4$--$8$ at $64\text{K}$), which remains an unverified projection pending direct hardware testing.
+(2)~\textbf{Causality, Allocator Invariants, \& Cold Prefill:} As formalized in Proposition~\ref{prop:causality}, \texttt{Calibrated Anchor} enforces window-conditional suffix invariance (L2) rather than exact dense autoregressive equivalence (L3), and strict causality requires disabling \texttt{Batch-AdaK}. Our per-block boundary summary verification relies on contiguous 64-token block allocation (or block-aligned RadixTree nodes) for formal exactness. Finally, our system accelerates hot-cache decoding; cold $20\times 256\text{K}$ prefill still takes $\sim 800$\,s on GB10 and requires orthogonal prefill sparsity or disaggregated prefill nodes.
+(3)~\textbf{Statistical Power on Long-Context Sub-Slices:} High-variance $T=0.7$ reasoning limits statistical power on small long-context sub-slices ($N=48$--$75$ in sealed \texttt{Q480}), where wide CIs prevent declaring strict non-inferiority on every individual slice despite passing overall \texttt{Fixed-16K} \texttt{Q480} and \texttt{ZH-180} margins.
+
+% ============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+% ============================================================================
+Combining speculative verification with dynamic block-sparse attention creates a fundamental systems--algorithmic triad linking shared KV read budgets, cross-query/cross-head coverage, and counterfactual causality. We resolve cross-head dominance in a single DRAM pass via \emph{sampled-moment Z-score calibration} ($8.00\times$ smaller than exact covariance, matching exact two-pass rankings without score materialization or summary re-reads), formalize and audit \emph{window-conditional causality} showing \texttt{Calibrated Anchor} eliminates future-draft leakage ($0.000000$ $\Delta$TV) at competitive throughput, and integrate tunable \texttt{CR-Bound} scoring, mixed-precision INT4 KV, boundary page-verified summary caching, and dual CUDA-Graph bypassing in \texttt{EvolveEngine-Spark v0.5.0}. Across both hybrid \texttt{Spark-X2.6} (40 independent 256K users on one GB10 at 1,720.7--1,783.2 whole / 2,377--2,569 steady tok/s; $1.47\times$--$1.86\times$ 3-seed TraceLab agent SLO goodput) and pure Full-Attention \texttt{Qwen2.5-3B} across three GPUs spanning LPDDR5X, GDDR7, and HBM2e ($2.58\times$--$2.94\times$ GB10, $2.00\times$--$2.15\times$ PRO 6000, $1.48\times$--$1.61\times$ A100 3-seed $128\text{K}$ E2E), our results characterize both the gains and the exact operational boundaries of calibrated joint sparse verification.
+
+{\scriptsize
+\let\oldthebibliography\thebibliography
+\renewcommand\thebibliography[1]{\oldthebibliography{#1}\setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}}
+\bibliographystyle{plain}
+\bibliography{references}
+}
+
+\clearpage
+\onecolumn
+\appendix
+\section{Zero-Training Official Draft vs.\ \texttt{LoRA-3k-r8} Attribution}
+\label{app:lora}
+Figure~\ref{fig:fig_lora} confirms all system milestones reproduce with unmodified public \texttt{Official Spark DSpark}~\cite{iflytek2026spark} ($W2 = 1,880.6/2,593.6$, $W3\ \text{natEOS} = 1,585.0/1,834.0$, sparse $W6\ 20\times 256\text{K} = 1,400.0/1,946.5$\,tok/s, $\text{Acc}_{\text{draft}}=43.4\%$, $20/20$ \texttt{natEOS} Needle); optional domain \texttt{LoRA-3k-r8} adds $+2.6\%$--$+7.0\%$ steady throughput ($\text{Acc}_{\text{draft}}$ $+0.6$--$+1.2$\,pp).
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.80\textwidth]{figures/fig8_appendix_official_vs_lora.pdf}
+  \caption{Same-engine attribution between zero-training \texttt{Official Spark DSpark} and optional \texttt{LoRA-3k-r8}: \textbf{(a)} steady bars and whole dots; \textbf{(b)} \texttt{tok/verify} and exact fixed-$K{=}6$ true draft acceptance $\text{Acc}_{\text{draft}}=(E[C]-1)/6$.}
+  \label{fig:fig_lora}
+\end{figure}
+
+\section{Batch-Straggler Scaling Law \& \texttt{Batch-AdaK} Boundary}
+\label{app:straggler}
+Measuring per-request query dispersion $\delta_Q[b] = 1 - \frac{1}{K H_Q}\sum_{j,h}\cos(q_{b,0,h}, q_{b,j,h})$ on GPU ($<0.01$\,ms), independent per-request expansion ($16\text{K}\to 32\text{K}$) with probability $p$ triggers at least one straggler with probability $P_{\text{straggler}}(B) = 1-(1-p)^B$ ($96.1\%$ at $B=20$, $99.8\%$ at $B=40$ for $p=0.15$). \texttt{Batch-AdaK} gates expansion uniformly ($\overline{\delta_Q} > \tau=0.33$, expanding $\sim 33\%$--$37\%$ of steps, average $\approx 21.7\text{K}$) inside static CUDA Graphs.
+
+In our isolated 7-layer GB10 microbenchmark ($L=260\text{K}, Q=7$, Figure~\ref{fig:fig_straggler}a), at $B=32$ Fixed 32K takes $29.97$\,ms, a single expanded straggler ($1$-of-$B$) takes $22.53$\,ms, and Fixed 16K takes $20.11$\,ms ($1.06\times$ isolated \texttt{Batch-AdaK} gain at $p=0.15$). Figure~\ref{fig:fig_straggler}b maps \texttt{Batch-AdaK}'s applicability boundary:
+(1)~in synchronized \texttt{fix256} serving, \texttt{Batch-AdaK} beats per-request gating by $+40.5\%$ whole under \texttt{LoRA-3k-r8} ($1,301$ vs.\ $926$\,tok/s) and $+5.7\%$ under \texttt{Official DSpark} ($1,523$ vs.\ $1,441$\,tok/s);
+(2)~under asynchronous \texttt{natEOS}, the margin narrows to $-0.9\%$--$+3.0\%$; and
+(3)~against iso-budget static \texttt{Fixed-22K} ($\approx 21.7\text{K}$ average), \texttt{Batch-AdaK} trades $+8.3\%$ $W6$ TPS for $-2.98$\,pp $N=235$ accuracy ($47.66\%$ vs.\ $50.64\%$) due to step-to-step $16\text{K}\leftrightarrow 32\text{K}$ mask churn (and forfeits strict window-conditional causality per \S\ref{sec:causality}), whereas under $B=32$ multi-turn agent SLOs (\S\ref{sec:crossmodel}) its dynamic expansion achieves the highest SLO attainment ($96.6\%$).
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.80\textwidth]{figures/fig5_straggler_and_boundary.pdf}
+  \caption{\textbf{(a)} Isolated 7L GB10 kernel latency for Fixed 32K ($30.0$\,ms), 1-of-$B$ Straggler ($22.5$\,ms), and Fixed 16K ($20.1$\,ms) alongside $P_{\text{straggler}}(B)=1-(1-0.15)^B$. \textbf{(b)} \texttt{Batch-AdaK} applicability boundary across serving regimes and iso-budget \texttt{Fixed-22K}.}
+  \label{fig:fig_straggler}
+\end{figure}
+
+\end{document}

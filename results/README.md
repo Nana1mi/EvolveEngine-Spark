@@ -1,6 +1,6 @@
 # Sanitized Experimental Result Artifacts
 
-This directory contains the **16 raw experimental JSON logs** (825 KB total) backing all tables, ablations, quality audits, and cross-hardware curves in *Calibrated Joint Sparse Attention for Batched Speculative Verification*. Local hostnames, workspace directory prefixes, and internal node identifiers have been redacted; all numerical measurements, seeds, and statistical outputs are preserved verbatim.
+This directory contains the **21 raw experimental JSON logs** backing all tables, ablations, quality audits, figures, and cross-hardware curves in *Calibrated Joint Sparse Attention for Batched Speculative Verification*. Local hostnames, workspace directory prefixes, and internal node identifiers have been redacted; all numerical measurements, seeds, and statistical outputs are preserved verbatim.
 
 | File | Paper Tables / Figures | Experiment Summary |
 |---|---|---|
@@ -17,3 +17,5 @@ This directory contains the **16 raw experimental JSON logs** (825 KB total) bac
 | `gb10_b9_s3_matched_bypass_and_agent_slo.json` | §5.4 | Matched same-draft short-context dense CUDA-Graph bypass verification (`48×12K`) |
 | `gb10_b7_official_vs_lora.json` | **App. A**, **Fig. 8 (App.)** | Same-engine A/B attribution between zero-training `Official Spark DSpark` and optional `LoRA-3k-r8` |
 | `gb10_b7_sparse_concurrency.json` | **Fig. 2**, §5.1 | Independent-user `256K` concurrency scaling (`B=20..40`, up to `10.45M` hot tokens, `0` retractions) and `48×64K` |
+| `gb10_sparse_kv_feasibility_a.json` & `gb10_b8_cross_model_qwen.json` | **Fig. 2a** | Empirical `(Q × G)` per-query union-blowup measurements across Spark (4:1 GQA) and Qwen2.5-3B (8:1 GQA) |
+| `gb10_b6_v3_milestone.json`, `gb10_b7_paper_ablations.json`, & `gb10_b7_cert480_paired_analysis.json` | **Fig. 2b**, **Fig. 5 (App. B)**, **Fig. 7** | Stage-1/Stage-3 breakdown, isolated 7L straggler scaling (`B=1..32`), and paired `N=480` statistical analysis |

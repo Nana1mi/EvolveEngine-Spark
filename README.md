@@ -4,6 +4,8 @@
 
 `EvolveEngine-Spark` packages the full **Calibrated Joint Sparse Verification** engine (single-pass sampled-moment Z-score calibration, causality–coverage pooling dial `Anchor` / `Anchor75` / `MeanPool`, FP8 `CR-Bound` summaries, per-block boundary page-verified summary caching, mixed-precision `Sink-128 + Recent-256` BF16 + `INT4-G64+FWHT` body KV, and zero-overhead short-context dense CUDA-Graph bypass) as a lightweight `PYTHONPATH` overlay on stock **SGLang 0.5.20** for **NVIDIA GB10 (DGX Spark, SM121)**, plus **100% standalone PyTorch/Triton cross-hardware & ablation benchmarks** (`Qwen2.5-3B + 0.5B`) verified across **GB10 (LPDDR5X)**, **RTX PRO 6000 Blackwell (GDDR7)**, and **A100-SXM4-80GB (HBM2e)**.
 
+> **Paper**: [*Calibrated Joint Sparse Attention for Batched Speculative Verification*](paper/manuscript.pdf) ([LaTeX source & reproducible figures](paper/README.md)).
+
 > **Zero-Training Official DSpark Default**: All primary paper presets (`sparse-cr64-anchor-22k`, `sparse-cr64-mean-22k`, `sparse-cr64-mean-16k`, and dense `b4-mixed-int4-dynk`) run with **public, unmodified Official Spark DSpark weights** (zero LoRA training required). Every benchmark table below explicitly separates **Official Zero-Training DSpark** from optional **`LoRA-3k-r8`** runs, and explicitly separates fixed-output (`fix256` / `fix384`) from natural-EOS (`natEOS`) workloads.
 
 ---
@@ -152,8 +154,14 @@ EvolveEngine-Spark/
 │   ├── architecture.md                                 # Engine stack, Mixed-KV & Calibrated Joint Sparse architecture map
 │   ├── benchmarks_b3.md                                # Historical B3 + B4 audited tables & profiling
 │   └── reproduction_config.md                          # Default vs. Modified parameter checklist
+├── paper/
+│   ├── manuscript.pdf                                  # Compiled 14-page paper PDF (v4.1)
+│   ├── manuscript.tex, references.bib                  # Full LaTeX source & 23 verified BibTeX entries
+│   ├── manuscript_readable.md, README.md               # Markdown mirror & PDF build instructions
+│   ├── figures/                                        # 9 vector PDF figures + TikZ architecture source
+│   └── scripts/generate_figures.py                     # 100% data-driven figure generator reading ../results/
 ├── results/
-│   ├── README.md                                       # Index mapping every JSON artifact to paper tables/figures
+│   ├── README.md                                       # Index mapping all 21 JSON artifacts to paper tables/figures
 │   └── *.json                                          # Sanitized raw experimental JSONs (GB10, RTX PRO 6000, A100)
 ├── src/evolveengine_spark/
 │   ├── builder.py, cli.py, presets.py, probe_hooks.py  # Packaging, CLI & certified presets

@@ -13,5 +13,14 @@ results/tmp_*.json
 *.safetensors
 *.gguf
 *.log
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+paper/figures/*.aux
+paper/figures/*.log
 .DS_Store
 Thumbs.db
