@@ -105,12 +105,14 @@ python paper/scripts/generate_figures.py
 ```
 
 Every raw sanitized JSON artifact backing the paper's tables and figures is archived in [`results/`](results/README.md) with full SHA-256 bank provenance and per-seed breakdowns:
-- **Table 1 / Fig. 4**: `results/gb10_b9_s1_2x3_ablation_and_far.json`, `results/gb10_b10_s3_dense_eos_and_3seed_slo.json`
-- **Table 2**: `results/gb10_b10_s7_anchor_calibration_ablation.json`
-- **Table 3**: `results/gb10_b10_s1_causality_ssv_skive.json`
-- **Table 4 / Fig. 6a**: `results/gb10_b10_s2_qwen_real_multistep_e2e.json`
-- **Fig. 6b**: `results/gb10_b10_s3_dense_eos_and_3seed_slo.json`
-- **Table 5 / Fig. 7a**: `results/gb10_b9_s2_active_sparse_quality.json`
-- **Table 6 / Fig. 7b**: `results/gb10_b10_s4_sealed_holdout_cert.json`, `results/gb10_b10_s4_zh180_fixed.json`
-- **Table 7 / Fig. 8**: `results/gb10_b10_s6_*.json`, `results/colab_rtx_pro_6000_*.json`, `results/colab_a100_*.json`
-- **Appendix A**: `results/gb10_b7_official_vs_lora.json`
+- **Table 1 / Fig. 3**: `results/gb10_b7_sparse_concurrency.json`, `results/gb10_b9_s3_matched_bypass_and_agent_slo.json`, `results/gb10_b10_s3_dense_eos_and_3seed_slo.json`
+- **Table 2**: `results/gb10_b10_s7_anchor_calibration_ablation.json`, `results/gb10_b10_s8_p0_correctness_audit.json`
+- **Table 3 / Fig. 4**: `results/gb10_b9_s1_2x3_ablation_and_far.json`, `results/gb10_b10_s3_dense_eos_and_3seed_slo.json`
+- **Table 4**: `results/gb10_b10_s1_causality_ssv_skive.json`
+- **Table 5 / Fig. 2b / Fig. 5a**: `results/gb10_b10_s9_postfix_pareto_needle.json`
+- **Fig. 5b**: `results/gb10_b10_s3_dense_eos_and_3seed_slo.json`
+- **Table 6 / Fig. 6a**: `results/gb10_b9_s2_active_sparse_quality.json`
+- **Table 7 / Fig. 6b**: `results/gb10_b10_s4_sealed_holdout_cert.json`, `results/gb10_b10_s4_zh180_fixed.json`
+- **Table 8 / Fig. 7**: `results/gb10_b10_s6_*.json`, `results/gb10_b10_s8_p0_correctness_audit.json`, `results/gb10_b10_s9_postfix_pareto_needle.json`, `results/colab_rtx_pro_6000_*_postfix.json`, `results/colab_a100_*_postfix.json`
+- **Appendix A / Fig. 8**: `results/gb10_b7_official_vs_lora.json`
+- **Appendix B / Fig. 9**: `results/gb10_b7_paper_ablations.json`

@@ -1,6 +1,6 @@
 # Paper: *Calibrated Joint Sparse Attention for Batched Speculative Verification*
 
-This directory contains the complete LaTeX source, BibTeX bibliography, TikZ architecture diagram, reproducible figure-generation script, Markdown mirror, and compiled 15-page PDF for the revised manuscript (**v4.2**, December 2026).
+This directory contains the complete LaTeX source, BibTeX bibliography, TikZ architecture diagram, reproducible figure-generation script, Markdown mirror, and compiled 15-page PDF for the revised manuscript (**v4.3**, December 2026).
 
 ## Contents
 

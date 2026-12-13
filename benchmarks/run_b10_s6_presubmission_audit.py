@@ -654,11 +654,11 @@ class AuditOnlineEngine(base.OnlineQwenCUDAGraphEngine):
     @torch.no_grad()
     def greedy_spec_needle(self, mode: str, k_sel: int, n_steps: int = 8) -> list[int]:
         """Exact greedy multi-step speculative decode (B=1) for deterministic 6.25% Needle audit."""
+        self._reset_episode_kv_tail()
         t_len = self.L_init
         d_len = self.D_win
         anchor = int(self.init_anchors[0].item())
         out_ids = [anchor]
-        gen = torch.Generator(device=self.dev).manual_seed(1)
         for _ in range(n_steps):
             # Greedy 6-token draft
             d_toks = []
@@ -680,6 +680,13 @@ class AuditOnlineEngine(base.OnlineQwenCUDAGraphEngine):
                     out_ids.append(d_toks[j])
                 else:
                     break
+            if n_acc == self.K:
+                # Exact 1-token draft KV backfill for d_K before advancing d_len by K + 1
+                self._draft_backfill_all_accept(
+                    [0],
+                    torch.tensor([d_toks[self.K - 1]], dtype=torch.long, device=self.dev),
+                    torch.tensor([d_len + self.K], dtype=torch.int32, device=self.dev),
+                )
             bonus = t_arg[n_acc]
             out_ids.append(bonus)
             anchor = bonus
@@ -827,8 +834,9 @@ def main():
     ap.add_argument("--prompts", type=str, default="/content/h100_dev_prompts.json.gz")
     ap.add_argument("--local-models-dir", type=str, default="")
     ap.add_argument("--seeds", type=str, default="2026,2027,2028")
-    ap.add_argument("--stage", type=str, default="all", choices=["all", "audit12", "audit3", "audit4"])
+    ap.add_argument("--stage", type=str, default="all", choices=["all", "audit12", "audit3", "audit4", "audit34"])
     ap.add_argument("--cfg", type=str, default="", help="Comma-separated Audit 3 config tags (e.g. B16_128K)")
+    ap.add_argument("--include-pareto-arms", action="store_true", help="Also run SSV_Shared_Raw & SKIVE_Inspired 12.5% in Audit 3")
     ap.add_argument("--skip-audit4", action="store_true")
     ap.add_argument("--smoke", action="store_true")
     args = ap.parse_args()
@@ -929,8 +937,8 @@ def main():
         return res
 
     # Audit 3: 3-Seed Online E2E (incl. missing A100 128K!)
-    if args.stage in ("all", "audit3"):
-        print("\n=== [AUDIT 3] 3-Seed Real Online Multi-Step Qwen2.5-3B+0.5B E2E (BF16-TC SSV-Merged) ===", flush=True)
+    if args.stage in ("all", "audit3", "audit34"):
+        print("\n=== [AUDIT 3] 3-Seed Real Online Multi-Step Qwen2.5-3B+0.5B E2E (Post-Fix, Zero-Trunc SSV-BF16TC) ===", flush=True)
         cfg_catalog = {
             "B4_4K":    ("B4_4K",     4,   4096,  4),
             "B16_64K":  ("B16_64K",  16,  65536, 16),
@@ -947,29 +955,52 @@ def main():
         else:
             e2e_cfgs = [cfg_catalog["B16_64K"], cfg_catalog["B8_128K"], cfg_catalog["B12_128K"]]
 
+        # Measured 36-layer Qwen2.5-3B attention-mass dispersion from B10-S1
+        qwen_layer_disp = [
+            4.317, 4.617, 4.516, 4.979, 4.990, 4.382, 4.743, 4.963, 5.226, 4.528, 5.166, 4.865,
+            5.021, 4.642, 4.517, 4.445, 4.040, 4.309, 3.894, 4.399, 4.352, 4.350, 4.755, 4.497,
+            3.982, 4.322, 4.111, 3.702, 3.970, 4.443, 4.821, 4.385, 4.431, 4.452, 4.881, 4.744,
+        ]
+
         audit3 = summary.get("audit3_3seed_online_e2e", {})
         for tag, B, L, n_steps in e2e_cfgs:
             print(f"\n  --- 3-Seed Config {tag} (B={B}, L={L}, steps={n_steps}, seeds={seeds}) ---", flush=True)
-            eng = AuditOnlineEngine(target, draft, B=B, L_init=L, max_gen=(n_steps + 3) * 7, K=6, device=dev, n_sms=n_sms)
+            eng = AuditOnlineEngine(target, draft, B=B, L_init=L, max_gen=(n_steps + 8) * 7, K=6, device=dev, n_sms=n_sms)
             t_pf = time.monotonic()
             eng.prefill_all(_make_batch_prompts(B, L), build_quest=False)
             print(f"    Prefill + CG setup done in {time.monotonic() - t_pf:.1f}s (NonAttn36L={eng.non_attn_36l_ms:.2f}ms)", flush=True)
             k_125 = max(4, (L // 8 - 384) // 64)
             k_062 = max(4, (L // 16 - 384) // 64)
             arms = [
-                ("Dense_BF16",           "dense",             [eng.M] * n_layers),
-                ("SSV_Merged_BF16TC",    "ssv_merged_bf16tc", [k_125] * n_layers),
-                ("Ours_Z_Anchor_12.5%",  "cr64_z_anchor",     [k_125] * n_layers),
-                ("Ours_Z_Mean_12.5%",    "cr64_z_mean",       [k_125] * n_layers),
-                ("Ours_Z_Mean_6.25%",    "cr64_z_mean",       [k_062] * n_layers),
+                ("Dense_BF16",              "dense",             [eng.M] * n_layers),
+                ("SSV_Merged_BF16TC",       "ssv_merged_bf16tc", [k_125] * n_layers),
+                ("SSV_Merged_BF16TC_6.25%", "ssv_merged_bf16tc", [k_062] * n_layers),
             ]
+            if args.include_pareto_arms:
+                ks_skive = base.compute_skive_inspired_layer_budgets(
+                    qwen_layer_disp[:n_layers], total_k=n_layers * k_125, k_min=max(2, k_125 // 2), k_max=min(eng.M, k_125 * 2)
+                )
+                arms.extend([
+                    ("SSV_Shared_Raw_12.5%", "ssv_shared_raw_cr64", [k_125] * n_layers),
+                    ("SKIVE_Inspired_12.5%", "skive_dp_cos_anchor", ks_skive),
+                ])
+            arms.extend([
+                ("Ours_Z_Anchor_12.5%",     "cr64_z_anchor",     [k_125] * n_layers),
+                ("Ours_Z_Mean_12.5%",       "cr64_z_mean",       [k_125] * n_layers),
+                ("Ours_Z_Mean_6.25%",       "cr64_z_mean",       [k_062] * n_layers),
+            ])
             cfg_res = {"B": B, "L": L, "n_steps": n_steps, "seeds": seeds}
             for lbl, m, kl in arms:
                 r = eng.run_multiseed_arm(mode=m, k_per_layer=kl, seeds=seeds, n_steps=n_steps, warmup_steps=2, temp=0.7, top_p=0.95)
                 cfg_res[lbl] = r
-                ux_s = f" U={r['empirical_union_x']['mean']:.2f}x" if "SSV" in lbl else ""
+                if "ssv_merged" in m and r["u_trunc_events"] > 0:
+                    raise RuntimeError(
+                        f"SSV union capacity overflow in {tag}/{lbl}: U_max={r['u_max_actual']} > U_cap={r['u_cap_used']} "
+                        f"({r['u_trunc_events']}/{r['u_total_instances']} truncated)"
+                    )
+                ux_s = f" U={r['empirical_union_x']['mean']:.2f}x max={r['u_max_actual']}/{r['u_cap_used']} tr={r['u_trunc_events']}" if "ssv_merged" in m else ""
                 print(
-                    f"    {lbl:20s}: TPS={r['real_e2e_tps']['mean']:6.1f}±{r['real_e2e_tps']['std']:4.1f} | "
+                    f"    {lbl:24s}: TPS={r['real_e2e_tps']['mean']:6.1f}±{r['real_e2e_tps']['std']:4.1f} | "
                     f"step={r['step_ms']['mean']:6.2f}ms (Attn={r['attn_36l_ms']['mean']:5.2f}±{r['attn_36l_ms']['std']:3.2f}) | "
                     f"acc={r['draft_accept_rate_pct']['mean']:4.1f}±{r['draft_accept_rate_pct']['std']:3.1f}%{ux_s}",
                     flush=True,
@@ -995,7 +1026,7 @@ def main():
             torch.cuda.empty_cache()
 
     # Audit 4: Server-GPU Live 6.25% Needle + Counterfactual Causality
-    if args.stage in ("all", "audit4") and not args.skip_audit4:
+    if args.stage in ("all", "audit4", "audit34") and not args.skip_audit4:
         print("\n=== [AUDIT 4] Server-GPU Live 6.25% Needle (N=12) & Counterfactual Causality (N=6) ===", flush=True)
         summary["audit4_quality_and_causality"] = run_audit4_server_quality_and_causality(target, draft, tok, pool_txts, dev, n_sms=n_sms, smoke=args.smoke)
         save()

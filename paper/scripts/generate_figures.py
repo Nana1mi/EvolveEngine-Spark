@@ -1,15 +1,16 @@
 """
-Reproducible, 100%-Data-Driven Publication-Ready Figure Generator (Phase B10 v3 MLSys/ASPLOS Camera-Ready) for:
+Reproducible, 100%-Data-Driven Publication-Ready Figure Generator (Phase B10 v4.3 Camera-Ready) for:
   "Calibrated Joint Sparse Attention for Batched Speculative Verification"
 
 Figures generated (paired with TikZ Fig 1 = fig0_system_overview.pdf):
-  Fig 2: fig2_union_and_hw_dram.{pdf,png}         -- (a) Logical (Q x G) Union Multiplier vs (b) Real Hardware DRAM GiB & Attn ms (Spark + Qwen2.5-3B B10-2)
+  Fig 2: fig2_union_and_hw_dram.{pdf,png}         -- (a) Logical (Q x G) Union Multiplier vs (b) Real Hardware DRAM GiB & Attn ms (Spark + Qwen2.5-3B B10-S9 post-fix)
   Fig 3: fig3_scaling_and_samedraft_bypass.{pdf,png} -- (a) 256K Scaling (matched Dense fix256 & natEOS512 denominators!) + (b) Same-Draft B=48 Bypass A/B
   Fig 4: fig4_2x3_ablation_and_pareto.{pdf,png}   -- (a) Controlled 2x3 Unified-MeanPool Ablation + alpha-Sweep + (b) Strict Mathematical 2D Quality-Throughput Pareto
   Fig 5: fig5_straggler_and_boundary.{pdf,png}    -- (a) High-Contrast Isolated 7L Straggler Scaling + (b) Batch-AdaK Boundary & Iso-Budget Tradeoff
-  Fig 6: fig6_qwen_e2e_and_agent_slo.{pdf,png}    -- (a) REAL Online Multi-Step Qwen2.5-3B+0.5B E2E TPS (B10-2, vs Authentic SSV-Merged/Shared!) + (b) 3-Seed Mean+/-Std TraceLab Agent SLO Goodput (B10-3, ALL 5 arms incl. Fixed-22K!)
-  Fig 7: fig7_active_sparse_quality_and_strat.{pdf,png} -- (a) Dedicated N=365 Long-Context Quality Suite (incl. BOTH ZH Recall & ZH F1 + exact active fractions!) + (b) One-Shot Independent Sealed Holdout Cert (or Stratified N=480 fallback)
-  Fig 8: fig8_appendix_official_vs_lora.{pdf,png} -- Appendix A: Official DSpark vs LoRA-3k-r8 Attribution
+  Fig 6: fig6_qwen_e2e_and_agent_slo.{pdf,png}    -- (a) Post-Fix 3-Seed CUDA-Graphed Qwen2.5-3B+0.5B E2E Pareto (B10-S9, incl. SKIVE-inspired & zero-trunc SSV!) + (b) 3-Seed TraceLab Agent SLO Goodput (B10-3)
+  Fig 7: fig7_active_sparse_quality_and_strat.{pdf,png} -- (a) Dedicated N=365 Long-Context Quality Suite (incl. BOTH ZH Recall & ZH F1) + (b) One-Shot Independent Sealed Holdout Cert
+  Fig 8 (App.): fig8_appendix_official_vs_lora.{pdf,png} -- Appendix A: Official DSpark vs LoRA-3k-r8 Attribution
+  Fig 8 (Main): fig8_cross_hardware_scaling.{pdf,png}    -- 3-GPU Crossover & Unified Post-Fix 3-Seed E2E (GB10, RTX PRO 6000, A100-80GB)
 """
 from __future__ import annotations
 
@@ -82,7 +83,7 @@ def fig2_union_and_hw_dram() -> None:
     feas = load_json("gb10_sparse_kv_feasibility_a.json")
     v3 = load_json("gb10_b6_v3_milestone.json")
     qwen_b8 = load_json("gb10_b8_cross_model_qwen.json")
-    b10_s2 = load_json("gb10_b10_s2_qwen_real_multistep_e2e.json")
+    b10_s9 = load_json("gb10_b10_s9_postfix_pareto_needle.json")
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.2, 3.35), layout="constrained")
 
@@ -106,8 +107,8 @@ def fig2_union_and_hw_dram() -> None:
         for bar in bars:
             h = bar.get_height()
             ax1.text(bar.get_x() + bar.get_width() / 2, h + 0.08, f"{h:.2f}x", ha="center", va="bottom", fontsize=6.6, fontweight="bold")
-    ax1.annotate("Online SSV-Merged:\n3.01-3.10x (peak 4.32x)", xy=(3 + w, joint_v[3] + 0.25), xytext=(1.75, 4.05),
-                 arrowprops=dict(arrowstyle="->", color=C_CRIMSON, lw=0.9), fontsize=6.5, fontweight="bold", color=C_CRIMSON)
+    ax1.annotate("Online SSV-Merged:\n2.94-3.05x (6.25%: 3.60-3.73x)", xy=(3 + w, joint_v[3] + 0.25), xytext=(1.55, 4.05),
+                 arrowprops=dict(arrowstyle="->", color=C_CRIMSON, lw=0.9), fontsize=6.3, fontweight="bold", color=C_CRIMSON)
 
     ax1.axhline(1.0, color=C_GRAY, lw=0.8, ls=":")
     ax1.set_xticks(x)
@@ -117,9 +118,9 @@ def fig2_union_and_hw_dram() -> None:
     ax1.set_title("(a) Logical Union Block Multiplier (K=6)")
     ax1.legend(loc="upper left", fontsize=6.6)
 
-    # Panel (b): Real Hardware DRAM Read Volume (GiB/step) + Attn ms on BOTH Architectures (B10-2 authentic SSV-Merged!)
+    # Panel (b): Analytical Logical Read Volume (GiB/step) + Measured Attn ms (Post-Fix Zero-Trunc B10-S9!)
     mb = v3["microbench_v3_20x260k"]
-    q16 = b10_s2["part1_real_online_multistep_e2e"]["B16_128K"]
+    q16 = b10_s9["audit3_3seed_online_e2e"]["B16_128K"]
 
     sp_dense_gib = mb["Dense_Mixed_INT4_260K"]["total_read_mb_7l"] / 1024.0
     sp_union_gib = mb["v3_FP8_CR64_64K"]["total_read_mb_7l"] / 1024.0
@@ -130,21 +131,28 @@ def fig2_union_and_hw_dram() -> None:
     sp_32k_ms = mb["v3_FP8_CR64_32K"]["ms_7l"]
     sp_16k_ms = mb["v3_FP8_CR64_16K"]["ms_7l"]
 
-    qw_dense_gib = q16["Dense_BF16"]["dram_read_gib"]
-    qw_union_gib = q16["SSV_Merged_12.5%"]["dram_read_gib"]
-    qw_125_gib = q16["Ours_Z_Mean_12.5%"]["dram_read_gib"]
-    qw_062_gib = q16["Ours_Z_Mean_6.25%"]["dram_read_gib"]
-    qw_dense_ms = q16["Dense_BF16"]["attn_36l_ms"]
-    qw_union_ms = q16["SSV_Merged_12.5%"]["attn_36l_ms"]
-    qw_125_ms = q16["Ours_Z_Mean_12.5%"]["attn_36l_ms"]
-    qw_062_ms = q16["Ours_Z_Mean_6.25%"]["attn_36l_ms"]
+    # Analytical logical KV + summary + U_sub read volume for Qwen2.5-3B 16x128K (36L, H_KV=2, D=128, BF16 KV)
+    gib = 1024.0 ** 3
+    kv_tok_b = 36 * 16 * 2 * 128 * 2 * 2
+    sum_fp8_g = 36 * 16 * 2 * 2042 * 256 * 1 / gib
+    usub_g = 36 * 16 * 2 * 128 * 256 * 2 / gib
+    u_ssv = q16["SSV_Merged_BF16TC"]["empirical_union_x"]["mean"]
+
+    qw_dense_gib = kv_tok_b * 131072 / gib
+    qw_union_gib = kv_tok_b * (u_ssv * 250 * 64 + 384) / gib + sum_fp8_g
+    qw_125_gib = kv_tok_b * (250 * 64 + 384) / gib + sum_fp8_g + usub_g
+    qw_062_gib = kv_tok_b * (122 * 64 + 384) / gib + sum_fp8_g + usub_g
+    qw_dense_ms = q16["Dense_BF16"]["attn_36l_ms"]["mean"]
+    qw_union_ms = q16["SSV_Merged_BF16TC"]["attn_36l_ms"]["mean"]
+    qw_125_ms = q16["Ours_Z_Mean_12.5%"]["attn_36l_ms"]["mean"]
+    qw_062_ms = q16["Ours_Z_Mean_6.25%"]["attn_36l_ms"]["mean"]
 
     groups = ["Spark 20x260K\n(7L Mixed-INT4 KV)", "Qwen2.5-3B 16x128K\n(36L Unrotated BF16 KV)"]
     xg = np.arange(len(groups))
     bw = 0.19
 
     r1 = ax2.bar(xg - 1.5 * bw, [sp_dense_gib, qw_dense_gib], bw, color=C_GRAY, label="Dense Attention (100% KV)")
-    r2 = ax2.bar(xg - 0.5 * bw, [sp_union_gib, qw_union_gib], bw, color=C_CRIMSON, hatch="//", edgecolor="white", label="Union / SSV-Merged Adapt.")
+    r2 = ax2.bar(xg - 0.5 * bw, [sp_union_gib, qw_union_gib], bw, color=C_CRIMSON, hatch="//", edgecolor="white", label="Union / SSV-Merged (BF16-TC)")
     r3 = ax2.bar(xg + 0.5 * bw, [sp_32k_gib, qw_125_gib], bw, color=C_BLUE, label="Ours Shared 12.5% (32K / 16K)")
     r4 = ax2.bar(xg + 1.5 * bw, [sp_16k_gib, qw_062_gib], bw, color=C_GREEN, label="Ours Shared 6.25% (16K / 8K)")
 
@@ -161,7 +169,7 @@ def fig2_union_and_hw_dram() -> None:
 
     ax2.annotate("10.5x read cut\n(incl. 0.58G sum)", xy=(0 + 1.5 * bw, sp_16k_gib + 8.0), xytext=(0.02, 36.5),
                  arrowprops=dict(arrowstyle="->", color=C_GREEN, lw=0.9), fontsize=6.5, fontweight="bold", color=C_GREEN)
-    ax2.annotate("7.5x vs Dense\n3.4x Attn vs SSV-M", xy=(1 + 0.5 * bw, qw_125_gib + 8.5), xytext=(0.94, 49.0),
+    ax2.annotate(f"7.5x vs Dense\n{qw_union_ms/qw_125_ms:.2f}x Attn vs SSV-M", xy=(1 + 0.5 * bw, qw_125_gib + 8.5), xytext=(0.94, 49.0),
                  arrowprops=dict(arrowstyle="->", color=C_BLUE, lw=0.9), fontsize=6.4, fontweight="bold", color=C_BLUE)
 
     ax2.set_xticks(xg)
@@ -445,65 +453,65 @@ def fig5_straggler_and_boundary() -> None:
 
 
 # ---------------------------------------------------------------------------
-# FIGURE 6: REAL Online Multi-Step Qwen2.5-3B E2E (B10-2) + 3-Seed Agent SLO (B10-3)
+# FIGURE 6: Post-Fix 3-Seed Qwen2.5-3B Pareto (B10-S9) + 3-Seed Agent SLO (B10-3)
 # ---------------------------------------------------------------------------
 def fig6_qwen_e2e_and_agent_slo() -> None:
     b10_s1 = load_json("gb10_b10_s1_causality_ssv_skive.json")
-    b10_s2 = load_json("gb10_b10_s2_qwen_real_multistep_e2e.json")
+    b10_s9 = load_json("gb10_b10_s9_postfix_pareto_needle.json")
     b10_s3 = load_json("gb10_b10_s3_dense_eos_and_3seed_slo.json")
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.5, 3.50), layout="constrained")
 
-    # Panel (a): Qwen2.5-3B 16x128K Throughput vs 152K-Vocab Fidelity Pareto (INCL. SKIVE-DP & SSV-Merged Adapt.!)
-    q16 = b10_s2["part1_real_online_multistep_e2e"]["B16_128K"]
+    # Panel (a): Unified Post-Fix 3-Seed CUDA-Graphed Qwen2.5-3B 16x128K Throughput vs 152K-Vocab Fidelity Pareto
+    q16 = b10_s9["audit3_3seed_online_e2e"]["B16_128K"]
     wb12 = b10_s1["part2_qwen_causality_and_ssv_skive"]["part2b_authentic_ssv_skive"]["12.5pct"]
     wb06 = b10_s1["part2_qwen_causality_and_ssv_skive"]["part2b_authentic_ssv_skive"]["6.25pct"]
 
-    # Plot (Real Online TPS on GB10 16x128K) vs (Mean 152K-Vocab TV, lower is better -> invert Y or plot 1-TV!)
-    # Plotting Mean 152K-Vocab TV with inverted Y-axis (top-right = faster AND higher fidelity!)
     pts_q = [
-        ("Dense BF16\n(72.0 GiB)",           q16["Dense_BF16"]["real_e2e_tps"],           0.0,                              C_GRAY,    "D", (12, -12)),
-        ("SSV-Merged Adapt.\n(U=3.01x)",     q16["SSV_Merged_12.5%"]["real_e2e_tps"],     wb12["ssv_merged_cr64"]["tv_mean"], C_CRIMSON, "v", (-16, -34)),
-        ("SSV-Shared-Raw\n(12.5%)",          q16["SSV_Shared_Raw_12.5%"]["real_e2e_tps"], wb12["ssv_shared_raw_mean_cr64"]["tv_mean"], C_ORANGE, "x", (-82, -14)),
-        ("SKIVE-inspired\n(12.5%, cFR=9.6%)", q16["SKIVE_DP_12.5%"]["real_e2e_tps"],       wb12["skive_dp_cos_anchor_quest"]["tv_mean"], C_PURP, "s", (10, 14)),
-        ("Ours Anchor 12.5%\n(0% leak)",     q16["Ours_Z_Anchor_12.5%"]["real_e2e_tps"],  wb12["cr64_z_anchor"]["tv_mean"], C_ROYAL,   "^", (-92, 24)),
-        ("Ours Mean 12.5%\n(cFR=5.8%)",      q16["Ours_Z_Mean_12.5%"]["real_e2e_tps"],    wb12["cr64_z_mean"]["tv_mean"],   C_BLUE,    "*", (-12, 40)),
-        ("Ours Mean 6.25%\n(Peak TPS)",      q16["Ours_Z_Mean_6.25%"]["real_e2e_tps"],    wb06["cr64_z_mean"]["tv_mean"],   C_GREEN,   "o", (-90, -10)),
+        ("Dense BF16\n(72.0 GiB)",                  q16["Dense_BF16"]["real_e2e_tps"]["mean"],              q16["Dense_BF16"]["real_e2e_tps"]["std"],              0.0,                                           C_GRAY,    "D", (12, -14)),
+        ("SSV-Merged 12.5%\n(BF16-TC, tr=0)",       q16["SSV_Merged_BF16TC"]["real_e2e_tps"]["mean"],       q16["SSV_Merged_BF16TC"]["real_e2e_tps"]["std"],       wb12["ssv_merged_cr64"]["tv_mean"],            C_CRIMSON, "v", (-76, -18)),
+        ("SSV-Merged 6.25%\n(U=3.64x, tr=0)",       q16["SSV_Merged_BF16TC_6.25%"]["real_e2e_tps"]["mean"], q16["SSV_Merged_BF16TC_6.25%"]["real_e2e_tps"]["std"], wb06["ssv_merged_cr64"]["tv_mean"],            C_VERM,    "p", (-92, -12)),
+        ("SSV-Shared-Raw\n(12.5%)",                 q16["SSV_Shared_Raw_12.5%"]["real_e2e_tps"]["mean"],    q16["SSV_Shared_Raw_12.5%"]["real_e2e_tps"]["std"],    wb12["ssv_shared_raw_mean_cr64"]["tv_mean"],   C_ORANGE,  "x", (-82, -32)),
+        ("SKIVE-inspired\n(12.5%, cFR=9.6%)",       q16["SKIVE_Inspired_12.5%"]["real_e2e_tps"]["mean"],    q16["SKIVE_Inspired_12.5%"]["real_e2e_tps"]["std"],    wb12["skive_dp_cos_anchor_quest"]["tv_mean"],  C_PURP,    "s", (24, -18)),
+        ("Ours Mean 12.5%\n(cFR=5.8%)",             q16["Ours_Z_Mean_12.5%"]["real_e2e_tps"]["mean"],       q16["Ours_Z_Mean_12.5%"]["real_e2e_tps"]["std"],       wb12["cr64_z_mean"]["tv_mean"],                C_BLUE,    "*", (-64, 30)),
+        ("Ours Anchor 12.5%\n(0% leak)",            q16["Ours_Z_Anchor_12.5%"]["real_e2e_tps"]["mean"],     q16["Ours_Z_Anchor_12.5%"]["real_e2e_tps"]["std"],     wb12["cr64_z_anchor"]["tv_mean"],              C_ROYAL,   "^", (12, 26)),
+        ("Ours Mean 6.25%\n(2.70x / 1.80x)",        q16["Ours_Z_Mean_6.25%"]["real_e2e_tps"]["mean"],       q16["Ours_Z_Mean_6.25%"]["real_e2e_tps"]["std"],       wb06["cr64_z_mean"]["tv_mean"],                C_GREEN,   "o", (-95, -6)),
     ]
 
-    # Exact 2D Pareto frontier on (TPS max, TV min): Dense -> SSV-Merged Adapt -> Ours Mean 12.5% -> SKIVE-DP 12.5% -> Ours Mean 6.25%!
+    # Strict 2D Pareto frontier on (TPS max, TV min): Dense -> SSV-Merged 12.5% -> Ours Mean 12.5% -> Ours Anchor 12.5% -> Ours Mean 6.25%
     pf_x = [
-        q16["Dense_BF16"]["real_e2e_tps"],
-        q16["SSV_Merged_12.5%"]["real_e2e_tps"],
-        q16["Ours_Z_Mean_12.5%"]["real_e2e_tps"],
-        q16["SKIVE_DP_12.5%"]["real_e2e_tps"],
-        q16["Ours_Z_Mean_6.25%"]["real_e2e_tps"],
+        q16["Dense_BF16"]["real_e2e_tps"]["mean"],
+        q16["SSV_Merged_BF16TC"]["real_e2e_tps"]["mean"],
+        q16["Ours_Z_Mean_12.5%"]["real_e2e_tps"]["mean"],
+        q16["Ours_Z_Anchor_12.5%"]["real_e2e_tps"]["mean"],
+        q16["Ours_Z_Mean_6.25%"]["real_e2e_tps"]["mean"],
     ]
     pf_y = [
         0.0,
         wb12["ssv_merged_cr64"]["tv_mean"],
         wb12["cr64_z_mean"]["tv_mean"],
-        wb12["skive_dp_cos_anchor_quest"]["tv_mean"],
+        wb12["cr64_z_anchor"]["tv_mean"],
         wb06["cr64_z_mean"]["tv_mean"],
     ]
-    ax1.plot(pf_x, pf_y, color=C_BLUE, lw=1.4, ls="--", alpha=0.75, zorder=2, label="2D Throughput-Fidelity Pareto")
+    ax1.plot(pf_x, pf_y, color=C_BLUE, lw=1.4, ls="--", alpha=0.75, zorder=2, label="Strict 2D Speed-Fidelity Pareto")
 
-    for lbl, xv, yv, col, mk, (dx, dy) in pts_q:
+    for lbl, xv, xsd, yv, col, mk, (dx, dy) in pts_q:
+        ax1.errorbar([xv], [yv], xerr=[xsd], fmt="none", ecolor=col, elinewidth=0.9, capsize=2.0, alpha=0.7, zorder=3)
         sz = 115 if mk == "*" else 56
         if mk == "x":
             ax1.scatter([xv], [yv], s=sz, color=col, marker=mk, linewidths=1.3, zorder=5)
         else:
             ax1.scatter([xv], [yv], s=sz, color=col, marker=mk, edgecolors="white", linewidths=0.8, zorder=5)
         ax1.annotate(lbl, xy=(xv, yv), xytext=(dx, dy), textcoords="offset points",
-                     fontsize=5.8, fontweight="bold", color=col,
+                     fontsize=5.6, fontweight="bold", color=col,
                      arrowprops=dict(arrowstyle="-", color=col, lw=0.65, alpha=0.75))
 
-    ax1.set_xlim(98, 342)
-    ax1.set_ylim(0.155, -0.012)  # Inverted Y: higher = lower TV (better fidelity)!
-    ax1.set_xlabel("GB10 Online Multi-Step 16x128K TPS (eager B10-2)")
+    ax1.set_xlim(115, 428)
+    ax1.set_ylim(0.155, -0.014)  # Inverted Y: higher = lower TV (better fidelity)!
+    ax1.set_xlabel("GB10 Post-Fix 3-Seed 16x128K TPS (CUDA-Graphed, ±Std)")
     ax1.set_ylabel("Mean 152K-Vocab TV vs Dense (lower=better)")
-    ax1.set_title("(a) Qwen2.5-3B 16x128K Speed-Fidelity Pareto (incl. SKIVE)")
-    ax1.legend(loc="lower left", fontsize=6.0)
+    ax1.set_title("(a) Post-Fix 3-Seed Qwen2.5-3B 16x128K Pareto (incl. SKIVE)")
+    ax1.legend(loc="lower left", fontsize=5.8)
 
     # Panel (b): 3-Seed Mean +/- Std TraceLab Dynamic Agent SLO Goodput (ALL 5 Arms incl. Fixed-22K!)
     pb = b10_s3["part3_3seed_tracelab_agent_slo"]
@@ -765,49 +773,25 @@ def fig8_cross_hardware_scaling() -> None:
     ax1.set_title("(a) Fine-Grained B=1..16 Crossover & Idealized Gather")
     ax1.legend(loc="upper left", fontsize=4.9, ncol=1, framealpha=0.92)
 
-    # Panel (b): 3-Seed Mean +/- Std Real Online Multi-Step Qwen2.5-3B+0.5B E2E (All 3 GPUs, Fair BF16-TC SSV!)
-    # Use post-fix zero-truncation B10-S8 numbers for GB10 16x128K
-    s8 = load_json("gb10_b10_s8_p0_correctness_audit.json")
-    s8_128 = s8["test3_paired_online_and_ssv_trunc"]["B16_L128K"]
-    s8_ssv = s8["test5_ssv_ucap9k_zero_trunc_verify"]["B16_L128K"]["SSV_BF16TC_12.5%_ucap9k"]
-    dn_m = s8_128["Dense_BF16_postfix"]["real_e2e_tps"]["mean"]
-    ssv_m = s8_ssv["real_e2e_tps"]["mean"]
-    gb10_postfix_128 = {
-        "Dense_BF16": s8_128["Dense_BF16_postfix"],
-        "SSV_Merged_BF16TC": s8_ssv,
-        "Ours_Z_Anchor_12.5%": s8_128["Ours_Anchor_12.5%_postfix"],
-        "Ours_Z_Mean_12.5%": s8_128["Ours_Mean_12.5%_postfix"],
-        "Ours_Z_Mean_6.25%": s8_128["Ours_Mean_6.25%_postfix"],
-        "mean_speedups": {
-            "Ours_Z_Anchor_12.5%": {
-                "vs_dense_e2e_x": s8_128["Ours_Anchor_12.5%_postfix"]["real_e2e_tps"]["mean"] / dn_m,
-                "vs_ssvm_bf16tc_e2e_x": s8_128["Ours_Anchor_12.5%_postfix"]["real_e2e_tps"]["mean"] / ssv_m,
-            },
-            "Ours_Z_Mean_12.5%": {
-                "vs_dense_e2e_x": s8_128["Ours_Mean_12.5%_postfix"]["real_e2e_tps"]["mean"] / dn_m,
-                "vs_ssvm_bf16tc_e2e_x": s8_128["Ours_Mean_12.5%_postfix"]["real_e2e_tps"]["mean"] / ssv_m,
-            },
-            "Ours_Z_Mean_6.25%": {
-                "vs_dense_e2e_x": s8_128["Ours_Mean_6.25%_postfix"]["real_e2e_tps"]["mean"] / dn_m,
-                "vs_ssvm_bf16tc_e2e_x": s8_128["Ours_Mean_6.25%_postfix"]["real_e2e_tps"]["mean"] / ssv_m,
-            },
-        },
-    }
+    # Panel (b): Unified Post-Fix Zero-Truncation 3-Seed Mean +/- Std Online E2E (All 3 GPUs!)
+    s9 = load_json("gb10_b10_s9_postfix_pareto_needle.json")
+    pro_pf = load_json("colab_rtx_pro_6000_blackwell_server_edition_b10_s6_presubmission_audit_postfix.json")
+    a100_pf = load_json("colab_a100_sxm4_80gb_b10_s6_presubmission_audit_postfix.json")
     e2e_specs = [
-        ("GB10*\n16x128K",   gb10_postfix_128),
-        ("A100\n16x64K",     a100["audit3_3seed_online_e2e"]["B16_64K"]),
-        ("A100\n12x128K",    a100["audit3_3seed_online_e2e"]["B12_128K"]),
-        ("PRO6000\n16x64K",  pro["audit3_3seed_online_e2e"]["B16_64K"]),
-        ("PRO6000\n16x128K", pro["audit3_3seed_online_e2e"]["B16_128K"]),
+        ("GB10\n16x128K",    s9["audit3_3seed_online_e2e"]["B16_128K"]),
+        ("A100\n16x64K",     a100_pf["audit3_3seed_online_e2e"]["B16_64K"]),
+        ("A100\n12x128K",    a100_pf["audit3_3seed_online_e2e"]["B12_128K"]),
+        ("PRO6000\n16x64K",  pro_pf["audit3_3seed_online_e2e"]["B16_64K"]),
+        ("PRO6000\n16x128K", pro_pf["audit3_3seed_online_e2e"]["B16_128K"]),
     ]
     xg = np.arange(len(e2e_specs))
     wb = 0.165
     arm_meta = [
-        ("Dense_BF16",          "Dense BF16 (CUDA-Graphed)",     C_GRAY,    "",   -2.0),
-        ("SSV_Merged_BF16TC",   "SSV-Merged Adapt. (BF16-TC)",   C_CRIMSON, "//", -1.0),
-        ("Ours_Z_Anchor_12.5%", "Ours Anchor 12.5% (0% leak)",   C_ORANGE,  "",    0.0),
-        ("Ours_Z_Mean_12.5%",   "Ours Mean 12.5%",               C_BLUE,    "",    1.0),
-        ("Ours_Z_Mean_6.25%",   "Ours Mean 6.25%",               C_GREEN,   "",    2.0),
+        ("Dense_BF16",          "Dense BF16 (CUDA-Graphed)",       C_GRAY,    "",   -2.0),
+        ("SSV_Merged_BF16TC",   "SSV-Merged 12.5% (BF16-TC, tr=0)",C_CRIMSON, "//", -1.0),
+        ("Ours_Z_Anchor_12.5%", "Ours Anchor 12.5% (0% leak)",     C_ORANGE,  "",    0.0),
+        ("Ours_Z_Mean_12.5%",   "Ours Mean 12.5%",                 C_BLUE,    "",    1.0),
+        ("Ours_Z_Mean_6.25%",   "Ours Mean 6.25%",                 C_GREEN,   "",    2.0),
     ]
     for ak, lbl, col, ht, off in arm_meta:
         ms = [c[ak]["real_e2e_tps"]["mean"] for _, c in e2e_specs]
@@ -824,15 +808,15 @@ def fig8_cross_hardware_scaling() -> None:
                  ha="center", va="bottom", fontsize=5.3, fontweight="bold", color=C_ROYAL)
 
     ax2.axvline(0.5, color=C_GRAY, lw=0.8, ls=":", alpha=0.7)
-    ax2.text(0.0, 1455, "241 GB/s", ha="center", va="top", fontsize=5.8, style="italic", color=C_GRAY)
-    ax2.text(2.5, 1455, "Discrete 1.46-1.76 TB/s (HBM2e / GDDR7, 3-Seed Mean±Std)", ha="center", va="top", fontsize=5.8, style="italic", color=C_ROYAL)
+    ax2.text(0.0, 1345, "241 GB/s", ha="center", va="top", fontsize=5.8, style="italic", color=C_GRAY)
+    ax2.text(2.5, 1345, "Discrete 1.46-1.77 TB/s (Post-Fix, Zero-Trunc, 3-Seed ±Std)", ha="center", va="top", fontsize=5.6, style="italic", color=C_ROYAL)
 
     ax2.set_xticks(xg)
     ax2.set_xticklabels([lbl for lbl, _ in e2e_specs], fontsize=6.5)
-    ax2.set_ylabel("3-Seed Online E2E TPS (committed/wall_s)")
-    ax2.set_ylim(0, 1510)
-    ax2.set_title("(b) 3-Seed Online Multi-Step Qwen2.5-3B+0.5B E2E (3 GPUs)")
-    ax2.legend(loc="upper left", bbox_to_anchor=(0.0, 0.93), fontsize=5.0, ncol=1, framealpha=0.92)
+    ax2.set_ylabel("Post-Fix 3-Seed E2E TPS (committed/wall_s)")
+    ax2.set_ylim(0, 1390)
+    ax2.set_title("(b) Unified Post-Fix 3-Seed Qwen2.5-3B+0.5B E2E (3 GPUs)")
+    ax2.legend(loc="upper left", bbox_to_anchor=(0.0, 0.93), fontsize=4.9, ncol=1, framealpha=0.92)
 
     save_fig(fig, "fig8_cross_hardware_scaling")
 
