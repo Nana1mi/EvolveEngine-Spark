@@ -312,12 +312,14 @@ class AuditOnlineEngine(base.OnlineQwenCUDAGraphEngine):
         ns_list, ucap_list = [], []
         for li in range(self.n_layers):
             k_sel = min(int(k_per_layer[li]), self.M)
-            u_cap = min(self.M, max(k_sel * 5, k_sel + 64))
+            u_cap = min(self.M, max(k_sel * 9, k_sel + 64))
             ns_list.append(min(self.n_split_max, base.choose_n_split(B, 2, self.n_sms, min_blks_per_split=2, k_blocks=min(self.M, int(k_sel * 3)))))
             ucap_list.append(u_cap)
 
         def _body():
             self.cg_u_sum.zero_()
+            self.cg_u_max.zero_()
+            self.cg_u_trunc.zero_()
             pos = self.cg_t_lens.unsqueeze(1).long() + self.cg_ql_arange
             h = self.target.model.embed_tokens(self.cg_t_ids)
             cos, sin = self.target.model.rotary_emb(h, pos)
@@ -348,6 +350,8 @@ class AuditOnlineEngine(base.OnlineQwenCUDAGraphEngine):
                 in_union = bit_grid != 0
                 u_lens = in_union.sum(dim=1).to(torch.int32)
                 self.cg_u_sum.add_(u_lens.float().mean() / float(max(1, k_sel)))
+                torch.maximum(self.cg_u_max, u_lens.amax(), out=self.cg_u_max)
+                self.cg_u_trunc.add_((u_lens > u_cap).sum())
                 order = (~in_union).to(torch.int8).argsort(dim=1, stable=True)[:, :u_cap]
                 u_idx = order.to(torch.int32).view(B, 2, u_cap).contiguous()
                 u_msk = bit_grid.gather(1, order).view(B, 2, u_cap).contiguous()
@@ -382,28 +386,35 @@ class AuditOnlineEngine(base.OnlineQwenCUDAGraphEngine):
         return g
 
     @torch.no_grad()
-    def run_multiseed_arm(self, *, mode: str, k_per_layer: list[int], seeds: list[int], n_steps: int, warmup_steps: int = 2, temp: float = 0.7, top_p: float = 0.95) -> dict:
-        """Captures ONE verify graph and replays all seeds cleanly without redundant CG builds!"""
+    def run_multiseed_arm(self, *, mode: str, k_per_layer: list[int], seeds: list[int], n_steps: int, warmup_steps: int = 2, temp: float = 0.7, top_p: float = 0.95, backfill_all_accept: bool = True) -> dict:
+        """Captures ONE verify graph and replays all seeds cleanly with KV tail resets and n_acc==K draft backfill."""
         B, K = self.B, self.K
         v_graph = self._build_verify_graph(mode=mode, k_per_layer=k_per_layer)
+        u_cap_used = min(self.M, max(int(k_per_layer[0]) * 9, int(k_per_layer[0]) + 64))
         per_seed = []
         for si, sd in enumerate(seeds):
             w_st = warmup_steps if si == 0 else 1
+            self._reset_episode_kv_tail()
             gen = torch.Generator(device=self.dev).manual_seed(sd)
             t_lens = torch.full((B,), self.L_init, dtype=torch.int32, device=self.dev)
             d_lens = torch.full((B,), self.D_win, dtype=torch.int32, device=self.dev)
             anchors = self.init_anchors.clone()
-            tot_prop = tot_acc = tot_com = 0
+            tot_prop = tot_acc = tot_com = tot_all_acc = 0
+            u_max_obs = 0
+            u_trunc_obs = 0
             dr_l, vf_l, st_l, ux_l = [], [], [], []
             e0, e1, e2, e3 = [torch.cuda.Event(enable_timing=True) for _ in range(4)]
 
             for st in range(w_st + n_steps):
                 if st == w_st:
+                    self._reset_episode_kv_tail()
                     t_lens.fill_(self.L_init)
                     d_lens.fill_(self.D_win)
                     anchors = self.init_anchors.clone()
                     gen = torch.Generator(device=self.dev).manual_seed(sd)
-                    tot_prop = tot_acc = tot_com = 0
+                    tot_prop = tot_acc = tot_com = tot_all_acc = 0
+                    u_max_obs = 0
+                    u_trunc_obs = 0
                     dr_l.clear(); vf_l.clear(); st_l.clear(); ux_l.clear()
 
                 torch.cuda.synchronize()
@@ -424,6 +435,7 @@ class AuditOnlineEngine(base.OnlineQwenCUDAGraphEngine):
                 next_anchors = torch.empty((B,), dtype=torch.long, device=self.dev)
                 step_acc = step_com = 0
                 commits_host = []
+                all_acc_lanes = []
                 for b in range(B):
                     n_acc = 0
                     for j in range(K):
@@ -437,11 +449,14 @@ class AuditOnlineEngine(base.OnlineQwenCUDAGraphEngine):
                         res = res / rs if rs > 1e-12 else p_all[b, n_acc]
                         bonus = torch.multinomial(res, 1, generator=gen)[0]
                     else:
+                        all_acc_lanes.append(b)
                         bonus = torch.multinomial(p_all[b, K], 1, generator=gen)[0]
                     next_anchors[b] = bonus
                     commits_host.append(n_acc + 1)
                     step_acc += n_acc
                     step_com += (n_acc + 1)
+                if backfill_all_accept and all_acc_lanes:
+                    self._draft_backfill_all_accept(all_acc_lanes, draft_ids[:, K - 1], d_lens + K)
                 c_t = torch.tensor(commits_host, dtype=torch.int32, device=self.dev)
                 t_lens.add_(c_t)
                 d_lens.add_(c_t)
@@ -453,10 +468,14 @@ class AuditOnlineEngine(base.OnlineQwenCUDAGraphEngine):
                     tot_prop += B * K
                     tot_acc += step_acc
                     tot_com += step_com
+                    tot_all_acc += len(all_acc_lanes)
                     dr_l.append(e0.elapsed_time(e1))
                     vf_l.append(e1.elapsed_time(e2))
                     st_l.append(e0.elapsed_time(e3))
                     ux_l.append(float(self.cg_u_sum.item()) / self.n_layers if "ssv_merged" in mode else 1.0)
+                    if "ssv_merged" in mode:
+                        u_max_obs = max(u_max_obs, int(self.cg_u_max.item()))
+                        u_trunc_obs += int(self.cg_u_trunc.item())
 
             wall_s = sum(st_l) / 1000.0
             mean_st = statistics.mean(st_l)
@@ -471,6 +490,13 @@ class AuditOnlineEngine(base.OnlineQwenCUDAGraphEngine):
                 "draft_accept_rate_pct": round(100.0 * tot_acc / max(1, tot_prop), 2),
                 "real_tok_per_verify": round(tot_com / float(n_steps * B), 3),
                 "empirical_union_x": round(statistics.mean(ux_l), 3),
+                "u_max_actual": u_max_obs,
+                "u_cap_used": u_cap_used if "ssv_merged" in mode else 0,
+                "u_trunc_events": u_trunc_obs,
+                "u_total_instances": (n_steps * self.n_layers * B * 2) if "ssv_merged" in mode else 0,
+                "all_accept_lane_steps": tot_all_acc,
+                "all_accept_rate_pct": round(100.0 * tot_all_acc / max(1, B * n_steps), 2),
+                "backfill_all_accept": bool(backfill_all_accept),
             })
 
         v_graph.reset()
@@ -484,6 +510,12 @@ class AuditOnlineEngine(base.OnlineQwenCUDAGraphEngine):
             "attn_36l_ms": _mean_std([x["attn_36l_ms"] for x in per_seed]),
             "draft_accept_rate_pct": _mean_std([x["draft_accept_rate_pct"] for x in per_seed]),
             "empirical_union_x": _mean_std([x["empirical_union_x"] for x in per_seed]),
+            "u_max_actual": max(x["u_max_actual"] for x in per_seed),
+            "u_cap_used": per_seed[0]["u_cap_used"] if per_seed else 0,
+            "u_trunc_events": sum(x["u_trunc_events"] for x in per_seed),
+            "u_total_instances": sum(x["u_total_instances"] for x in per_seed),
+            "all_accept_rate_pct": _mean_std([x["all_accept_rate_pct"] for x in per_seed]),
+            "backfill_all_accept": bool(backfill_all_accept),
             "non_attn_36l_ms": round(self.non_attn_36l_ms, 2),
             "per_seed": per_seed,
         }

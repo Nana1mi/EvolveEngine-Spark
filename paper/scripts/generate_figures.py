@@ -766,8 +766,35 @@ def fig8_cross_hardware_scaling() -> None:
     ax1.legend(loc="upper left", fontsize=4.9, ncol=1, framealpha=0.92)
 
     # Panel (b): 3-Seed Mean +/- Std Real Online Multi-Step Qwen2.5-3B+0.5B E2E (All 3 GPUs, Fair BF16-TC SSV!)
+    # Use post-fix zero-truncation B10-S8 numbers for GB10 16x128K
+    s8 = load_json("gb10_b10_s8_p0_correctness_audit.json")
+    s8_128 = s8["test3_paired_online_and_ssv_trunc"]["B16_L128K"]
+    s8_ssv = s8["test5_ssv_ucap9k_zero_trunc_verify"]["B16_L128K"]["SSV_BF16TC_12.5%_ucap9k"]
+    dn_m = s8_128["Dense_BF16_postfix"]["real_e2e_tps"]["mean"]
+    ssv_m = s8_ssv["real_e2e_tps"]["mean"]
+    gb10_postfix_128 = {
+        "Dense_BF16": s8_128["Dense_BF16_postfix"],
+        "SSV_Merged_BF16TC": s8_ssv,
+        "Ours_Z_Anchor_12.5%": s8_128["Ours_Anchor_12.5%_postfix"],
+        "Ours_Z_Mean_12.5%": s8_128["Ours_Mean_12.5%_postfix"],
+        "Ours_Z_Mean_6.25%": s8_128["Ours_Mean_6.25%_postfix"],
+        "mean_speedups": {
+            "Ours_Z_Anchor_12.5%": {
+                "vs_dense_e2e_x": s8_128["Ours_Anchor_12.5%_postfix"]["real_e2e_tps"]["mean"] / dn_m,
+                "vs_ssvm_bf16tc_e2e_x": s8_128["Ours_Anchor_12.5%_postfix"]["real_e2e_tps"]["mean"] / ssv_m,
+            },
+            "Ours_Z_Mean_12.5%": {
+                "vs_dense_e2e_x": s8_128["Ours_Mean_12.5%_postfix"]["real_e2e_tps"]["mean"] / dn_m,
+                "vs_ssvm_bf16tc_e2e_x": s8_128["Ours_Mean_12.5%_postfix"]["real_e2e_tps"]["mean"] / ssv_m,
+            },
+            "Ours_Z_Mean_6.25%": {
+                "vs_dense_e2e_x": s8_128["Ours_Mean_6.25%_postfix"]["real_e2e_tps"]["mean"] / dn_m,
+                "vs_ssvm_bf16tc_e2e_x": s8_128["Ours_Mean_6.25%_postfix"]["real_e2e_tps"]["mean"] / ssv_m,
+            },
+        },
+    }
     e2e_specs = [
-        ("GB10\n16x128K",    gb10["audit3_3seed_online_e2e"]["B16_128K"]),
+        ("GB10*\n16x128K",   gb10_postfix_128),
         ("A100\n16x64K",     a100["audit3_3seed_online_e2e"]["B16_64K"]),
         ("A100\n12x128K",    a100["audit3_3seed_online_e2e"]["B12_128K"]),
         ("PRO6000\n16x64K",  pro["audit3_3seed_online_e2e"]["B16_64K"]),

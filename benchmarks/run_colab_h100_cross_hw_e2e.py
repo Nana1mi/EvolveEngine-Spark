@@ -759,6 +759,8 @@ class OnlineQwenCUDAGraphEngine:
         self.cg_t_lens = torch.zeros((B,), dtype=torch.int32, device=device)
         self.cg_t_logits = torch.zeros((B, self.QL, target.config.vocab_size), dtype=torch.bfloat16, device=device)
         self.cg_u_sum = torch.zeros((1,), dtype=torch.float32, device=device)
+        self.cg_u_max = torch.zeros((1,), dtype=torch.int32, device=device)
+        self.cg_u_trunc = torch.zeros((1,), dtype=torch.int64, device=device)
         self.non_attn_36l_ms: float = 0.0
 
         self.sum_cr: list[dict] = []
@@ -838,11 +840,14 @@ class OnlineQwenCUDAGraphEngine:
             kmin = kb.amin(dim=3)
             kmax = kb.amax(dim=3)
             krad = torch.maximum((kmax - km).abs(), (km - kmin).abs())
-            u_cr = torch.cat([km, krad], dim=-1)
+            sa_q = km.to(sum_dtype).contiguous()
+            sb_q = krad.to(sum_dtype).contiguous()
+            # Compute u_mean and U_sub on the stored quantized summaries (matching Spark SGLang runtime exactness!)
+            u_cr = torch.cat([sa_q.float(), sb_q.float()], dim=-1)
             um_cr = u_cr.mean(dim=2)
             self.sum_cr.append({
-                "sa": km.to(sum_dtype).contiguous(),
-                "sb": krad.to(sum_dtype).contiguous(),
+                "sa": sa_q,
+                "sb": sb_q,
                 "uma": um_cr[:, :, :128].contiguous(),
                 "umb": um_cr[:, :, 128:].contiguous(),
                 "u_sub": (u_cr[:, :, idx_sub, :] - um_cr.unsqueeze(2)).to(torch.bfloat16).contiguous(),
@@ -944,7 +949,7 @@ class OnlineQwenCUDAGraphEngine:
                 ns_list.append(min(self.n_split_max, choose_n_split(B, 2, self.n_sms, min_blks_per_split=2, k_blocks=self.M)))
                 ucap_list.append(self.M)
             elif "ssv_merged" in mode:
-                u_cap = min(self.M, max(k_sel * 5, k_sel + 64))
+                u_cap = min(self.M, max(k_sel * 9, k_sel + 64))
                 ns_list.append(min(self.n_split_max, choose_n_split(B, 2, self.n_sms, min_blks_per_split=2, k_blocks=min(self.M, int(k_sel * 3)))))
                 ucap_list.append(u_cap)
             else:
@@ -953,6 +958,8 @@ class OnlineQwenCUDAGraphEngine:
 
         def _body():
             self.cg_u_sum.zero_()
+            self.cg_u_max.zero_()
+            self.cg_u_trunc.zero_()
             pos = self.cg_t_lens.unsqueeze(1).long() + self.cg_ql_arange
             h = self.target.model.embed_tokens(self.cg_t_ids)
             cos, sin = self.target.model.rotary_emb(h, pos)
@@ -999,6 +1006,8 @@ class OnlineQwenCUDAGraphEngine:
                     in_union = bit_grid != 0
                     u_lens = in_union.sum(dim=1).to(torch.int32)
                     self.cg_u_sum.add_(u_lens.float().mean() / float(max(1, k_sel)))
+                    torch.maximum(self.cg_u_max, u_lens.amax(), out=self.cg_u_max)
+                    self.cg_u_trunc.add_((u_lens > u_cap).sum())
                     order = (~in_union).to(torch.int8).argsort(dim=1, stable=True)[:, :u_cap]
                     u_idx = order.to(torch.int32).view(B, 2, u_cap).contiguous()
                     u_msk = bit_grid.gather(1, order).view(B, 2, u_cap).contiguous()
@@ -1078,6 +1087,52 @@ class OnlineQwenCUDAGraphEngine:
         return g
 
     @torch.no_grad()
+    def _reset_episode_kv_tail(self) -> None:
+        """Zero KV tails beyond initial prompt/draft windows to prevent warmup or cross-seed leakage."""
+        for li in range(self.n_layers):
+            self.k_caches[li][:, :, self.L_init :, :].zero_()
+            self.v_caches[li][:, :, self.L_init :, :].zero_()
+        for li in range(self.n_dlayers):
+            self.dk_caches[li][:, :, self.D_win :, :].zero_()
+            self.dv_caches[li][:, :, self.D_win :, :].zero_()
+
+    @torch.no_grad()
+    def _draft_backfill_all_accept(self, lane_ids: list[int], last_toks: torch.Tensor, pos_vec: torch.Tensor) -> None:
+        """Exact 1-token draft KV backfill for lanes where all K drafted tokens were accepted (n_acc == K)."""
+        if not lane_ids:
+            return
+        b_sub = torch.tensor(lane_ids, dtype=torch.long, device=self.dev)
+        B_s = len(lane_ids)
+        tok_s = last_toks.index_select(0, b_sub).unsqueeze(1)
+        pos_s = pos_vec.index_select(0, b_sub)
+        pos_2d = pos_s.unsqueeze(1).long()
+        max_len = int(pos_s.max().item()) + 1
+        dh = self.draft.model.embed_tokens(tok_s)
+        dcos, dsin = self.draft.model.rotary_emb(dh, pos_2d)
+        dcos, dsin = dcos.unsqueeze(1), dsin.unsqueeze(1)
+        arange_k = torch.arange(0, max_len, device=self.dev).unsqueeze(0)
+        valid_m_2d = (arange_k <= pos_s[:, None]).unsqueeze(1).expand(B_s, 2, max_len).reshape(B_s * 2, 1, max_len)
+        for li, dl in enumerate(self.draft.model.layers):
+            dres = dh
+            dhn = dl.input_layernorm(dh)
+            dsa = dl.self_attn
+            dq = dsa.q_proj(dhn).view(B_s, 1, 14, 64).transpose(1, 2)
+            dk = dsa.k_proj(dhn).view(B_s, 1, 2, 64).transpose(1, 2)
+            dv = dsa.v_proj(dhn).view(B_s, 1, 2, 64).transpose(1, 2)
+            dq, dk = apply_rope(dq, dk, dcos, dsin)
+            self.dk_caches[li][b_sub, :, pos_s, :] = dk[:, :, 0, :]
+            self.dv_caches[li][b_sub, :, pos_s, :] = dv[:, :, 0, :]
+            dq_g = dq.view(B_s * 2, 7, 64)
+            dk_g = self.dk_caches[li].index_select(0, b_sub)[:, :, :max_len, :].reshape(B_s * 2, max_len, 64)
+            dv_g = self.dv_caches[li].index_select(0, b_sub)[:, :, :max_len, :].reshape(B_s * 2, max_len, 64)
+            sc_d = torch.bmm(dq_g, dk_g.transpose(1, 2)).float() * 0.125
+            sc_d.masked_fill_(~valid_m_2d, -1e9)
+            p_d = torch.softmax(sc_d, dim=-1).to(torch.bfloat16)
+            dao = torch.bmm(p_d, dv_g).view(B_s, 14, 1, 64)
+            dh = dres + dsa.o_proj(dao.transpose(1, 2).contiguous().view(B_s, 1, -1))
+            dh = dh + dl.mlp(dl.post_attention_layernorm(dh))
+
+    @torch.no_grad()
     def _draft_step_k_cg(self, anchors: torch.Tensor, d_lens: torch.Tensor, temp: float, top_p: float, gen: torch.Generator):
         B = self.B
         draft_ids = torch.empty((B, self.K), dtype=torch.long, device=self.dev)
@@ -1094,26 +1149,33 @@ class OnlineQwenCUDAGraphEngine:
         return draft_ids, draft_probs
 
     @torch.no_grad()
-    def run_online_spec_episode(self, *, mode: str, k_per_layer: list[int], n_steps: int = 16, warmup_steps: int = 2, temp: float = 0.7, top_p: float = 0.95, seed: int = 2026) -> dict:
+    def run_online_spec_episode(self, *, mode: str, k_per_layer: list[int], n_steps: int = 16, warmup_steps: int = 2, temp: float = 0.7, top_p: float = 0.95, seed: int = 2026, backfill_all_accept: bool = True) -> dict:
         B, K = self.B, self.K
         v_graph = self._build_verify_graph(mode=mode, k_per_layer=k_per_layer)
+        u_cap_used = min(self.M, max(int(k_per_layer[0]) * 9, int(k_per_layer[0]) + 64))
 
+        self._reset_episode_kv_tail()
         gen = torch.Generator(device=self.dev).manual_seed(seed)
         t_lens = torch.full((B,), self.L_init, dtype=torch.int32, device=self.dev)
         d_lens = torch.full((B,), self.D_win, dtype=torch.int32, device=self.dev)
         anchors = self.init_anchors.clone()
 
-        tot_proposed = tot_accepted = tot_committed = 0
+        tot_proposed = tot_accepted = tot_committed = tot_all_acc = 0
+        u_max_obs = 0
+        u_trunc_obs = 0
         draft_ms_l, verify_ms_l, step_ms_l, ux_l = [], [], [], []
         e0, e1, e2, e3 = [torch.cuda.Event(enable_timing=True) for _ in range(4)]
 
         for st in range(warmup_steps + n_steps):
             if st == warmup_steps:
+                self._reset_episode_kv_tail()
                 t_lens.fill_(self.L_init)
                 d_lens.fill_(self.D_win)
                 anchors = self.init_anchors.clone()
                 gen = torch.Generator(device=self.dev).manual_seed(seed)
-                tot_proposed = tot_accepted = tot_committed = 0
+                tot_proposed = tot_accepted = tot_committed = tot_all_acc = 0
+                u_max_obs = 0
+                u_trunc_obs = 0
                 draft_ms_l.clear(); verify_ms_l.clear(); step_ms_l.clear(); ux_l.clear()
 
             torch.cuda.synchronize()
@@ -1137,6 +1199,7 @@ class OnlineQwenCUDAGraphEngine:
             step_acc = 0
             step_com = 0
             commits_host = []
+            all_acc_lanes = []
             for b in range(B):
                 n_acc = 0
                 for j in range(K):
@@ -1150,12 +1213,16 @@ class OnlineQwenCUDAGraphEngine:
                     res = res / rs if rs > 1e-12 else p_all[b, n_acc]
                     bonus = torch.multinomial(res, 1, generator=gen)[0]
                 else:
+                    all_acc_lanes.append(b)
                     bonus = torch.multinomial(p_all[b, K], 1, generator=gen)[0]
                 next_anchors[b] = bonus
                 cn = n_acc + 1
                 commits_host.append(cn)
                 step_acc += n_acc
                 step_com += cn
+            if backfill_all_accept and all_acc_lanes:
+                # Write d_K into Draft KV at d_lens[b] + K before advancing d_lens by K + 1
+                self._draft_backfill_all_accept(all_acc_lanes, draft_ids[:, K - 1], d_lens + K)
             c_t = torch.tensor(commits_host, dtype=torch.int32, device=self.dev)
             t_lens.add_(c_t)
             d_lens.add_(c_t)
@@ -1167,10 +1234,14 @@ class OnlineQwenCUDAGraphEngine:
                 tot_proposed += B * K
                 tot_accepted += step_acc
                 tot_committed += step_com
+                tot_all_acc += len(all_acc_lanes)
                 draft_ms_l.append(e0.elapsed_time(e1))
                 verify_ms_l.append(e1.elapsed_time(e2))
                 step_ms_l.append(e0.elapsed_time(e3))
                 ux_l.append(float(self.cg_u_sum.item()) / self.n_layers if "ssv_merged" in mode else 1.0)
+                if "ssv_merged" in mode:
+                    u_max_obs = max(u_max_obs, int(self.cg_u_max.item()))
+                    u_trunc_obs += int(self.cg_u_trunc.item())
 
         v_graph.reset()
         del v_graph
@@ -1213,6 +1284,13 @@ class OnlineQwenCUDAGraphEngine:
             "draft_accept_rate_pct": round(100.0 * acc_rate, 2),
             "real_tok_per_verify": round(e_commit, 3),
             "empirical_union_x": round(mean_ux, 3),
+            "u_max_actual": u_max_obs,
+            "u_cap_used": u_cap_used if "ssv_merged" in mode else 0,
+            "u_trunc_events": u_trunc_obs,
+            "u_total_instances": (n_steps * self.n_layers * B * 2) if "ssv_merged" in mode else 0,
+            "all_accept_lane_steps": tot_all_acc,
+            "all_accept_rate_pct": round(100.0 * tot_all_acc / max(1, B * n_steps), 2),
+            "backfill_all_accept": bool(backfill_all_accept),
             "dram_read_gib": round(dram_gib, 3),
             "attn_eff_bw_gbs": round((dram_gib * 1.07374) / max(1e-6, mean_attn_ms / 1000.0), 1),
         }

@@ -6,7 +6,7 @@ authors:
   - alias: "EvolveEngine-Spark Authors"
 repository-code: "https://github.com/Nana1mi/EvolveEngine-Spark"
 license: Apache-2.0
-version: "0.5.1"
+version: "0.5.2"
 date-released: "2026-12-13"
 keywords:
   - speculative-decoding

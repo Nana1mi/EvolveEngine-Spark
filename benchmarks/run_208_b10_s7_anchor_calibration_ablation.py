@@ -698,8 +698,12 @@ class AnchorCalOnlineEngine(s6.AuditOnlineEngine):
 @torch.no_grad()
 def run_part3_online_and_needle(target, draft, tok, dev: torch.device, n_sms: int) -> dict:
     print("\n=== [PART 3A] 3-Seed Real Online Multi-Step Acceptance & E2E (B16x64K, CR64 Anchor, CUDA-Graphed) ===", flush=True)
-    with gzip.open("/tmp/h100_dev_prompts.json.gz", "rt", encoding="utf-8") as f:
-        pool_ids = [tok.encode(t, add_special_tokens=True) for t in json.load(f)["prompts"]]
+    dev_p = Path("/tmp/h100_dev_prompts.json.gz")
+    if dev_p.exists():
+        with gzip.open(dev_p, "rt", encoding="utf-8") as f:
+            pool_ids = [tok.encode(t, add_special_tokens=True) for t in json.load(f)["prompts"]]
+    else:
+        pool_ids = [tok.encode(t, add_special_tokens=True) for t in load_eval_prompts_or_fallback(n_prompts=16)]
     B, L, n_steps, seeds = 16, 65536, 16, [2026, 2027, 2028]
     prompts = [
         ((pool_ids[b % 4] * ((L // max(1, len(pool_ids[b % 4]))) + 2))[: L - 2048]

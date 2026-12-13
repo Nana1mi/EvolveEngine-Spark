@@ -75,14 +75,15 @@ CUDA-Graphed continuous rejection sampling ($K=6, T=0.7, \text{top\_p}=0.95$, se
 
 | GPU (Bandwidth, Summary Dtype) | Workload | Dense BF16 | `SSV-Merged` Adapt. (BF16-TC) | Ours `Anchor 12.5%` (Causal) | Ours `Mean 12.5%` | Ours `Mean 6.25%` | Best vs. Dense / SSV |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **NVIDIA GB10** (241 GB/s LPDDR5X, FP8) | `16 × 128K` | `119.1 ± 3.3` | `197.3 ± 6.0` | `312.4 ± 10.7` | `307.3 ± 5.3` | **`350.6 ± 12.0`** | **`2.94×` / `1.78×`** |
+| **NVIDIA GB10** (241 GB/s LPDDR5X, FP8)$^\ddagger$ | `16 × 128K` | `138.5 ± 4.9` | `206.5 ± 1.4` | `331.9 ± 8.3` | `324.3 ± 9.8` | **`373.6 ± 19.7`** | **`2.70×` / `1.81×`** |
 | **RTX PRO 6000** (1,461 GB/s GDDR7, FP8) | `16 × 128K` | `549.2 ± 8.0` | `786.1 ± 36.1` | `1,097.5 ± 31.9` | `1,097.9 ± 54.1` | **`1,180.6 ± 41.5`** | **`2.15×` / `1.50×`** |
 | **A100-SXM4-80GB** (1,760 GB/s HBM2e, BF16) | `12 × 128K` | `432.3 ± 11.4` | `495.3 ± 40.9` | `654.8 ± 43.3` | `641.6 ± 39.2` | **`669.3 ± 45.7`** | **`1.55×` / `1.35×`** |
 | **A100-SXM4-80GB** (1,760 GB/s HBM2e, BF16) | `8 × 128K` | `315.5 ± 26.2` | `386.0 ± 34.4` | `483.4 ± 16.5` | `489.9 ± 29.0` | **`508.7 ± 23.8`** | **`1.61×` / `1.32×`** |
 
 - **Crossover**: Both server GPUs cross over at exact **$B=2$** at 64K (`1.37×/1.53×` PRO 6000, `1.21×/1.38×` A100).
 - **Server-GPU Counterfactual Causality & `6.25%` Needle ($N=12$)**: `CR64+Z+Anchor` hits **`12/12`** Needle and **`0.000000`** Real/Adversarial $\Delta\mathrm{TV}$ on both PRO 6000 and A100.
-- **Controlled 4-Way `Anchor × Calibration` Ablation (B10-S7, GB10)**: `Sampled-Z` achieves `0.908–0.938` Jaccard to `Exact-Z`, cuts 3-seed acceptance variance `2.5×–2.8×` vs. `Raw`, rescues tight `Quest 6.25%` (`cFR 9.27% → 6.78%`), and runs `1.52×–7.03×` faster than two-pass implementations on L2-overflowing layers (`32×256K` 7L).
+- **Correctness Audit (B10-S8, `$^\ddagger$`GB10 post-fix)**: Exact `n_acc == K` Draft KV backfill (verified on a 3-step forced all-accept unit test: Draft KV `RelL2 0.0401 → 0.0015`, next-step TV `0.388 → 0.027`, Top-1 `50% → 100%`), post-FP8 $\bar{u}$ centering (`max|E[z]| 3.32σ → 3.2×10⁻⁵σ`), and raised `SSV-Merged` `U_cap = min(M, max(9k, k+64))` (`0/55,296` & `0/41,472` truncations). PRO 6000 / A100 online rows reflect the pre-fix loop (isolated kernel crossover, Needle, and causality are unaffected).
+- **Controlled 4-Way `Anchor × Calibration` Ablation (B10-S7/S8, GB10 post-fix)**: `Sampled-Z` achieves `0.908–0.938` Jaccard to `Exact-Z`, leads tight `CR64 6.25%` (`53.30 ± 0.76%` acc, `393.3 ± 5.2` TPS vs. Cosine `49.92%`, `378.6`) and `Quest 6.25%` (`cFR 9.27% → 6.78%`), and runs `1.52×–7.03×` faster than two-pass implementations on L2-overflowing layers (`32×256K` 7L; while `2P-Recomp` edges out `Sampled-Z` on L2-resident `16×64K`).
 
 ### 4. Optional `LoRA-3k-r8` Draft Scaling (`40 × 256K`, `10.45M` Hot Tokens, Separate from Official DSpark)
 
@@ -137,7 +138,8 @@ EvolveEngine-Spark/
 │   ├── _bench_helpers.py                               # Self-contained Triton prefill, summaries, SKIVE-inspired allocator & coupled metrics
 │   ├── run_colab_h100_cross_hw_e2e.py                  # Standalone Qwen2.5-3B+0.5B CUDA-Graphed verifier & crossover suite
 │   ├── run_b10_s6_presubmission_audit.py               # 3-GPU 3-seed crossover, SSV-Merged fairness, Needle & causality audit
-│   └── run_208_b10_s7_anchor_calibration_ablation.py   # Standalone controlled 4-way Anchor x Calibration ablation
+│   ├── run_208_b10_s7_anchor_calibration_ablation.py   # Standalone controlled 4-way Anchor x Calibration ablation
+│   └── run_b10_s8_p0_correctness_audit.py              # Forced all-accept Draft KV parity, post-FP8 mean & SSV truncation audit
 ├── configs/
 │   ├── presets.json                                    # Exported preset catalog (12 certified presets incl. v4 fixed-budget tiers)
 │   ├── repro_manifest.json                             # Full 4-layer machine-readable parameter manifest
@@ -155,13 +157,13 @@ EvolveEngine-Spark/
 │   ├── benchmarks_b3.md                                # Historical B3 + B4 audited tables & profiling
 │   └── reproduction_config.md                          # Default vs. Modified parameter checklist
 ├── paper/
-│   ├── manuscript.pdf                                  # Compiled 14-page paper PDF (v4.1)
+│   ├── manuscript.pdf                                  # Compiled 15-page paper PDF (v4.2: 13p main + 1p refs + 1p appendix)
 │   ├── manuscript.tex, references.bib                  # Full LaTeX source & 23 verified BibTeX entries
 │   ├── manuscript_readable.md, README.md               # Markdown mirror & PDF build instructions
 │   ├── figures/                                        # 9 vector PDF figures + TikZ architecture source
 │   └── scripts/generate_figures.py                     # 100% data-driven figure generator reading ../results/
 ├── results/
-│   ├── README.md                                       # Index mapping all 21 JSON artifacts to paper tables/figures
+│   ├── README.md                                       # Index mapping all 22 JSON artifacts to paper tables/figures
 │   └── *.json                                          # Sanitized raw experimental JSONs (GB10, RTX PRO 6000, A100)
 ├── src/evolveengine_spark/
 │   ├── builder.py, cli.py, presets.py, probe_hooks.py  # Packaging, CLI & certified presets
