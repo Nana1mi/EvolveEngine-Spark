@@ -56,51 +56,51 @@
   };
 
   % MAIN 3-STAGE SPARSE PIPELINE
-  \node[peachbox, minimum width=4.95cm, minimum height=2.25cm] (s1) at (5.65, 0) {
-    \textbf{1. Single-Pass Calibrated Scoring}\\[3pt]
-    {\footnotesize Exact $\mu = v^\top \bar{u}$, sampled $\hat{\sigma}^2$ ($S{=}128$)}\\
-    {\footnotesize 1-pass FP32-centered BF16 TC}\\
-    {\footnotesize $\max_g$ (GQA) $\to$ \textbf{Anchor} (causal) or pool}
+  \node[peachbox, minimum width=5.15cm, minimum height=2.25cm] (s1) at (5.70, 0) {
+    \textbf{1. Calibrated Query Pre-Aggregation}\\[3pt]
+    {\footnotesize $\hat{v}=\frac{1}{G}\sum_g v_g/\hat{\sigma}_g$ ($S{=}128$ $U_{\text{sub}}$)}\\
+    {\footnotesize Single-dot $\text{TopK}_m[\hat{v}^\top u_m]$ (no $\bar{u}$ subtraction)}\\
+    {\footnotesize Slot-0 \textbf{Anchor} (0\% leak) or multi-slot pool}
   };
 
-  \node[lavbox, minimum width=4.15cm, minimum height=2.25cm] (s2) at (11.30, 0) {
+  \node[lavbox, minimum width=4.10cm, minimum height=2.25cm] (s2) at (11.45, 0) {
     \textbf{2. Shared Top-$k$ Index}\\[3pt]
     {\footnotesize 1 unified index per $(b, h_{KV})$}\\
-    {\footnotesize Union factor $1.0\times$ (vs.\ $2.4$--$4.3\times$)}\\
+    {\footnotesize Union factor $1.0\times$ (vs.\ $2.3$--$4.5\times$)}\\
     {\footnotesize Fixed $k$ (causal) or optional AdaK}
   };
 
-  \node[bluebox, minimum width=4.55cm, minimum height=2.25cm] (s3) at (16.75, 0) {
+  \node[bluebox, minimum width=4.55cm, minimum height=2.25cm] (s3) at (16.85, 0) {
     \textbf{3. Indirect KV Gather}\\[3pt]
     {\footnotesize Branchless Split-K body gather}\\
     {\footnotesize (INT4-G64 or BF16 KV)}\\
     {\footnotesize $+$ Exact Sink-128 \& Recent-256}
   };
 
-  \node[mintbox, minimum width=2.55cm, minimum height=2.25cm] (out) at (21.35, 0) {
+  \node[mintbox, minimum width=2.55cm, minimum height=2.25cm] (out) at (21.45, 0) {
     \textbf{Target Logits}\\[3pt]
     $[B, K{+}1, V]$\\[2pt]
     {\footnotesize Rejection sample}\\
-    {\footnotesize \& KV commit}
+    {\footnotesize \& CG backfill / commit}
   };
 
   % Optional Batch-AdaK Gate (dashed, inside CG)
-  \node[lavbox, fill=lavender!60, minimum width=4.15cm, minimum height=1.10cm] (badak) at (11.30, -2.45) {
+  \node[lavbox, fill=lavender!60, minimum width=4.10cm, minimum height=1.10cm] (badak) at (11.45, -2.45) {
     \textbf{Optional \texttt{Batch-AdaK} (App.~B)}\\[1pt]
     {\footnotesize $\overline{\delta_Q} > \tau \Rightarrow 16\text{K} \leftrightarrow 32\text{K}$ (off for causal)}
   };
 
   % BOTTOM MEMORY LAYER
-  \node[creambox, minimum width=4.95cm, minimum height=1.20cm] (sumcache) at (5.65, -4.50) {
-    \textbf{Page-Verified FP8 Summary Cache}\\[1pt]
-    {\footnotesize \texttt{CR-Bound} or \texttt{Quest} $+$ $(\bar{u}, U_{\text{sub}})$}\\
+  \node[creambox, minimum width=5.15cm, minimum height=1.20cm] (sumcache) at (5.70, -4.50) {
+    \textbf{Page-Verified FP8 / BF16 Summary Cache}\\[1pt]
+    {\footnotesize \texttt{CR-Bound} or \texttt{Quest} $+$ $(u_m, U_{\text{sub}})$}\\
     {\footnotesize Per-block boundary page ID check}
   };
 
-  \node[graybox, minimum width=4.55cm, minimum height=1.20cm] (kvpool) at (16.75, -4.50) {
+  \node[graybox, minimum width=4.55cm, minimum height=1.20cm] (kvpool) at (16.85, -4.50) {
     \textbf{Paged Full-Attention KV Pool}\\[1pt]
-    {\footnotesize Spark: FWHT INT4-G64 + BF16 sidecar}\\
-    {\footnotesize Qwen: Unrotated BF16 (36L)}
+    {\footnotesize Spark-1.7B: FWHT INT4-G64 + BF16 sidecar}\\
+    {\footnotesize Qwen2.5-3B / 7B: Unrotated BF16 (36L / 28L)}
   };
 
   \coordinate (cg_top) at (11.30, 1.56);
@@ -124,7 +124,7 @@
   \draw[arr] (s2.east) -- (s3.west);
   \draw[arr] (s3.east) -- (out.west);
 
-  \draw[arr] (sumcache.north) -- node[annot, right, xshift=2pt, pos=0.20] {FP8 $u_m$, $\bar{u}$, $U_{\text{sub}}$} (s1.south);
+  \draw[arr] (sumcache.north) -- node[annot, right, xshift=2pt, pos=0.20] {FP8/BF16 $u_m$, $U_{\text{sub}}$} (s1.south);
   \draw[arrdash] (input.south) |- (badak.west);
   \node[annot, text=deeplav] at (7.25, -2.14) {Dispersion $\delta_Q[b]$};
   \draw[arrdash] (badak.north) -- node[annot, right, xshift=2pt, text=deeplav] {$k_{\text{req}}$} (s2.south);

@@ -1,0 +1,98 @@
+{
+  "entry_id": "V51_P1_3_SSV_REPQ_CAUSALITY_AND_WB",
+  "prompt_meta": {
+    "path_name": "W4_long_20x64k_dev.jsonl.gz",
+    "sha256_16": "51025f84a96059d0",
+    "n_prompts_loaded": 20,
+    "is_fallback": false
+  },
+  "L": 65536,
+  "B": 8,
+  "K": 6,
+  "k_sel": 58,
+  "sparsity_pct": 6.25,
+  "causality_all_slots_48pairs": {
+    "AggQ_Raw_Anchor": {
+      "n_pairs": 48,
+      "real_mean_dtv": 0.0,
+      "real_max_dtv": 0.0,
+      "real_flips": 0,
+      "real_flip_pct": 0.0,
+      "adv_mean_dtv": 0.0,
+      "adv_max_dtv": 0.0,
+      "adv_flips": 0,
+      "adv_flip_pct": 0.0
+    },
+    "Calibrated_AggQ_Anchor": {
+      "n_pairs": 48,
+      "real_mean_dtv": 0.0,
+      "real_max_dtv": 0.0,
+      "real_flips": 0,
+      "real_flip_pct": 0.0,
+      "adv_mean_dtv": 0.0,
+      "adv_max_dtv": 0.0,
+      "adv_flips": 0,
+      "adv_flip_pct": 0.0
+    },
+    "SSV_RepQ_Raw_MeanG": {
+      "n_pairs": 48,
+      "real_mean_dtv": 0.02939,
+      "real_max_dtv": 0.168889,
+      "real_flips": 4,
+      "real_flip_pct": 8.33,
+      "adv_mean_dtv": 0.045275,
+      "adv_max_dtv": 0.263706,
+      "adv_flips": 5,
+      "adv_flip_pct": 10.42
+    },
+    "SSV_RepQ_Raw_MaxG": {
+      "n_pairs": 48,
+      "real_mean_dtv": 0.039613,
+      "real_max_dtv": 0.168206,
+      "real_flips": 4,
+      "real_flip_pct": 8.33,
+      "adv_mean_dtv": 0.051646,
+      "adv_max_dtv": 0.272427,
+      "adv_flips": 4,
+      "adv_flip_pct": 8.33
+    }
+  },
+  "whitebox_fidelity_64k_625": {
+    "AggQ_Raw_Anchor": {
+      "mean_tv": 0.0473,
+      "max_tv": 0.247,
+      "top1_agree_pct": 92.86,
+      "cfa": 0.0208,
+      "cfr": 0.0417
+    },
+    "Calibrated_AggQ_Anchor": {
+      "mean_tv": 0.0483,
+      "max_tv": 0.3029,
+      "top1_agree_pct": 85.71,
+      "cfa": 0.0208,
+      "cfr": 0.0417
+    },
+    "SSV_RepQ_Raw_MeanG": {
+      "mean_tv": 0.0511,
+      "max_tv": 0.2513,
+      "top1_agree_pct": 85.71,
+      "cfa": 0.0208,
+      "cfr": 0.0625
+    },
+    "SSV_RepQ_Raw_MaxG": {
+      "mean_tv": 0.0526,
+      "max_tv": 0.2302,
+      "top1_agree_pct": 83.93,
+      "cfa": 0.0417,
+      "cfr": 0.0417
+    },
+    "SSV_Merged_BF16TC": {
+      "mean_tv": 0.0398,
+      "max_tv": 0.194,
+      "top1_agree_pct": 89.29,
+      "cfa": 0.0208,
+      "cfr": 0.0208
+    }
+  },
+  "wall_sec": 288.6
+}

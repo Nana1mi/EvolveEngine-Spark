@@ -246,6 +246,60 @@ def _gb10_sparse_fused_zscore_pool_kernel(
     tl.store(Out_ptr + out_base + rb, pooled, mask=rb < MAX_BLKS)
 
 
+@triton.jit
+def _gb10_sparse_fused_aggq_kernel(
+    Va_ptr,           # [B, 2, 256] fp32  (pre-aggregated mean_g(q_g / sigma_g) or raw mean_g(q_g))
+    Vb_ptr,           # [B, 2, 256] fp32  (pre-aggregated mean_g(alpha * |q_g| / sigma_g) — NEVER |mean(q)|!)
+    K_a_ptr,          # [MAX_REQ, MAX_BLKS, 2, 256] fp8/bf16
+    K_b_ptr,          # [MAX_REQ, MAX_BLKS, 2, 256] fp8/bf16 (unused if USE_TWO_TERMS=False)
+    Req_pool_idx_ptr, # [B] int32
+    Slot_to_sum_ptr,  # [256] int32
+    Req_b_hi_ptr,     # [B] int32
+    Out_ptr,          # [B, 2, MAX_BLKS] fp32
+    stride_k_req,
+    stride_k_blk,
+    MAX_REQ_CAP,
+    MAX_BLKS,
+    N_SINK_B: tl.constexpr,
+    USE_TWO_TERMS: tl.constexpr,
+):
+    """Single-dot Stage-1 kernel for Calibrated AggQ & AggQ-Raw (Proposition 3.1: zero u_bar read/subtraction!)."""
+    b = tl.program_id(0)
+    hkv = tl.program_id(1)
+    tile_id = tl.program_id(2)
+    blk0 = tile_id * 64
+    rb = blk0 + tl.arange(0, 64)
+    out_base = (b.to(tl.int64) * 2 + hkv) * MAX_BLKS
+    b_hi = tl.load(Req_b_hi_ptr + b)
+    if blk0 >= b_hi:
+        tl.store(Out_ptr + out_base + rb, tl.full((64,), -1e9, dtype=tl.float32), mask=rb < MAX_BLKS)
+        return
+
+    req_slot = tl.minimum(tl.maximum(tl.load(Req_pool_idx_ptr + b), 0), 255)
+    sum_slot = tl.minimum(tl.maximum(tl.load(Slot_to_sum_ptr + req_slot), 0), MAX_REQ_CAP - 1).to(tl.int64)
+    rd_h = tl.arange(0, 128)
+    v_base = (b.to(tl.int64) * 2 + hkv) * 256
+    va_lo = tl.load(Va_ptr + v_base + rd_h).to(tl.float32)
+    va_hi = tl.load(Va_ptr + v_base + 128 + rd_h).to(tl.float32)
+
+    mask_k = rb < b_hi
+    k_base = sum_slot * stride_k_req + rb.to(tl.int64)[:, None] * stride_k_blk + hkv.to(tl.int64) * 256
+    ka_lo = tl.load(K_a_ptr + k_base + rd_h[None, :], mask=mask_k[:, None], other=0.0).to(tl.float32)
+    ka_hi = tl.load(K_a_ptr + k_base + 128 + rd_h[None, :], mask=mask_k[:, None], other=0.0).to(tl.float32)
+    sc = tl.sum(ka_lo * va_lo[None, :], axis=1) + tl.sum(ka_hi * va_hi[None, :], axis=1)
+
+    if USE_TWO_TERMS:
+        vb_lo = tl.load(Vb_ptr + v_base + rd_h).to(tl.float32)
+        vb_hi = tl.load(Vb_ptr + v_base + 128 + rd_h).to(tl.float32)
+        kb_lo = tl.load(K_b_ptr + k_base + rd_h[None, :], mask=mask_k[:, None], other=0.0).to(tl.float32)
+        kb_hi = tl.load(K_b_ptr + k_base + 128 + rd_h[None, :], mask=mask_k[:, None], other=0.0).to(tl.float32)
+        sc = sc + tl.sum(kb_lo * vb_lo[None, :], axis=1) + tl.sum(kb_hi * vb_hi[None, :], axis=1)
+
+    valid = (rb >= N_SINK_B) & (rb < b_hi)
+    sc = tl.where(valid, tl.maximum(sc, -1e6), -1e9)
+    tl.store(Out_ptr + out_base + rb, sc, mask=rb < MAX_BLKS)
+
+
 # ==============================================================================
 # 3. CUDA-Graph-Safe Indirect Block-Gather INT4 Body Kernel (Per-Request K_keep[B]!)
 # ==============================================================================
@@ -396,8 +450,9 @@ class GB10SparseInt4Coordinator:
         # scorer: "meank" (1-vec) | "cr" (k_mean + k_rad, hot-swappable alpha!) | "quest" (k_min + k_max)
         self.scorer = os.environ.get("EE_SPARSE_SCORER", "cr").lower()
         self.alpha_rad = float(os.environ.get("EE_SPARSE_ALPHA_RAD", "0.5") or "0.5")
-        self.cal_mode = os.environ.get("EE_SPARSE_CAL_MODE", "zscore").lower()  # "zscore" | "cosine"
-        self.pool_mode = os.environ.get("EE_SPARSE_POOL", "surv").lower()       # "surv" | "mean" | "anchor"
+        self.cal_mode = os.environ.get("EE_SPARSE_CAL_MODE", "zscore").lower()  # "zscore" | "cosine" | "raw"
+        self.agg_mode = os.environ.get("EE_SPARSE_AGG_MODE", "maxg").lower()    # "maxg" | "aggq" (MeanG query pre-agg)
+        self.pool_mode = os.environ.get("EE_SPARSE_POOL", "surv").lower()       # "surv" | "mean" | "anchor" | "anchor75"
         self.surv_decay = float(os.environ.get("EE_SPARSE_SURV_DECAY", "0.72") or "0.72")
         self.fused_stage1 = os.environ.get("EE_SPARSE_FUSED_STAGE1", "1") != "0"
 
@@ -468,6 +523,7 @@ class GB10SparseInt4Coordinator:
         self._cur_ada_thresh = torch.tensor([self.ada_thresh], dtype=torch.float32, device=device)
         self._cur_ada_batch = torch.tensor([1 if self.ada_mode == "batch" else 0], dtype=torch.int32, device=device)
         self._cur_use_zscore = torch.tensor([1 if self.cal_mode == "zscore" else 0], dtype=torch.int32, device=device)
+        self._cur_cal_raw = torch.tensor([1 if self.cal_mode == "raw" else 0], dtype=torch.int32, device=device)
         # GPU telemetry for AdaK expansion & delta_Q distribution (0 host sync during CUDA Graph replay!)
         self.ada_total_req_steps = torch.zeros((1,), dtype=torch.int64, device=device)
         self.ada_expanded_req_steps = torch.zeros((1,), dtype=torch.int64, device=device)
@@ -549,6 +605,7 @@ class GB10SparseInt4Coordinator:
             if "cal_mode" in cfg:
                 self.cal_mode = str(cfg["cal_mode"]).lower()
                 self._cur_use_zscore.fill_(1 if self.cal_mode == "zscore" else 0)
+                self._cur_cal_raw.fill_(1 if self.cal_mode == "raw" else 0)
             if "pool_mode" in cfg or "surv_decay" in cfg:
                 self._update_q_weights(
                     str(cfg.get("pool_mode", self.pool_mode)).lower(),
@@ -898,6 +955,53 @@ class GB10SparseInt4Coordinator:
             um_b = um_a
         return qa_cal, qb_cal, um_a, um_b
 
+    def _compute_aggq_vecs(
+        self,
+        lidx: int,
+        q3: torch.Tensor,            # [B * Q_LEN, 8, 256] bf16
+        req_pool_indices: torch.Tensor,
+        bs: int,
+        q_len: int,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Compute pre-aggregated (va, vb) [B, 2, 256] fp32 for Calibrated AggQ / AggQ-Raw.
+        CR-Bound strictly keeps q and alpha*|q| separate per head before cross-head averaging:
+          va = sum_q w_q * (1/G) sum_g (q_{q,g} / sigma_{q,g})
+          vb = sum_q w_q * (1/G) sum_g (alpha * |q_{q,g}| / sigma_{q,g})   [NEVER |mean(q)|!]
+        Uses post-quantization centered u_sub (S=128) and zero-masked non-active slots for bit-exact
+        window-conditional causality under Anchor (w_0=1, w_{q>0}=0). 100% static CUDA-Graph safe.
+        """
+        ridx = self._slot_to_sum_slot.index_select(0, req_pool_indices[:bs].long().clamp(0, 255)).long().clamp(0, self.max_req_cap - 1)
+        q_f = q3.view(bs, q_len, 2, 4, 256).permute(0, 2, 1, 3, 4).reshape(bs * 2, q_len * 4, 256).float()
+
+        if self.scorer == "meank":
+            v = q_f  # [B*2, Q*4, 256]
+        elif self.scorer == "cr":
+            alpha = self._cur_alpha.view(1, 1, 1)
+            v = torch.cat([q_f, alpha * q_f.abs()], dim=-1)  # [B*2, Q*4, 512]
+        else:  # "quest"
+            v = torch.cat([q_f.clamp(max=0.0), q_f.clamp(min=0.0)], dim=-1)
+
+        if self.var_mode == "sub128":
+            us = self.u_sub[lidx].index_select(0, ridx).reshape(bs * 2, self.n_var_sub, self.stat_dim)
+            proj = torch.bmm(v.to(torch.bfloat16), us.transpose(1, 2)).float()
+            var_q = proj.square().mean(dim=-1).clamp_min(1e-10)
+        else:
+            uc = self.u_cov[lidx].index_select(0, ridx).reshape(bs * 2, self.stat_dim, self.stat_dim)
+            var_q = (torch.bmm(v, uc) * v).sum(dim=-1).clamp_min(1e-10)
+        inv_std_z = var_q.rsqrt()
+        inv_std_one = torch.ones_like(inv_std_z)
+        inv_std = torch.where((self._cur_use_zscore > 0).view(1, 1), inv_std_z, inv_std_one)
+
+        v_scaled = (v * inv_std.unsqueeze(-1)).view(bs, 2, q_len, 4, self.stat_dim)
+        # Bit-exact causal isolation for zero-weight slots (Anchor w = [1, 0, ..., 0])
+        w_q = self._q_weights_1d[q_len].view(1, 1, q_len, 1, 1)
+        v_gmean = v_scaled.mean(dim=3)  # [B, 2, Q, stat_dim]
+        v_masked = torch.where(w_q.squeeze(3) > 0.0, v_gmean * w_q.squeeze(3), torch.zeros_like(v_gmean))
+        v_agg = v_masked.sum(dim=2)  # [B, 2, stat_dim] fp32
+        va = v_agg[:, :, :256].contiguous()
+        vb = v_agg[:, :, 256:].contiguous() if self.has_second_term else va
+        return va, vb
+
     def _compute_per_req_k_keep(self, q3: torch.Tensor, bs: int, q_len: int) -> torch.Tensor:
         """Compute per-request dynamic budget K_keep_per_req[B] on GPU via query-window dispersion delta_Q[b]!"""
         k_lo = self._cur_k_low.expand(bs)
@@ -950,8 +1054,19 @@ class GB10SparseInt4Coordinator:
         req_b_hi = ((mgr.req_kvlen[:bs] - self.recent_tokens + self.b_blk - 1) // self.b_blk).clamp(0, self.max_blks).to(torch.int32)
         k_req = self._compute_per_req_k_keep(q3, bs, q_len)  # [B] int32
 
-        # Stage 1: Exact 0-Pass Closed-Form FP32-Centered Z-Score + Single-Pass Fused Scoring & SurvPool!
-        if self.fused_stage1:
+        # Stage 1: Calibrated AggQ / AggQ-Raw 1-Dot OR Single-Pass Fused MaxG Z-Score!
+        if self.fused_stage1 and self.agg_mode == "aggq":
+            va, vb = self._compute_aggq_vecs(lidx, q3, req_pool_indices, bs, q_len)
+            pooled = torch.empty((bs, 2, self.max_blks), dtype=torch.float32, device=self.device)
+            ka = self.k_sum_a[lidx]
+            kb = self.k_sum_b[lidx] if self.has_second_term else ka
+            _gb10_sparse_fused_aggq_kernel[(bs, 2, triton.cdiv(self.max_blks, 64))](
+                va, vb, ka, kb, req_pool_indices, self._slot_to_sum_slot, req_b_hi, pooled,
+                ka.stride(0), ka.stride(1), self.max_req_cap, self.max_blks,
+                N_SINK_B=n_sink_b, USE_TWO_TERMS=self.has_second_term,
+                num_warps=4,
+            )
+        elif self.fused_stage1:
             qa_cal, qb_cal, um_a, um_b = self._compute_calibrated_q_and_um(lidx, q3, req_pool_indices, bs, q_len)
             pooled = torch.empty((bs, 2, self.max_blks), dtype=torch.float32, device=self.device)
             ka = self.k_sum_a[lidx]

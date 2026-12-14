@@ -121,6 +121,8 @@ class TestRepoIntegrity(unittest.TestCase):
         self.assertIn("int4_full_recent_tokens", sig_params)
 
         expected_presets = {
+            "sparse-cr64-cal-aggq-anchor-22k",
+            "sparse-cr64-cal-aggq-anchor-16k",
             "sparse-cr64-anchor-22k",
             "sparse-cr64-mean-22k",
             "sparse-cr64-mean-16k",
@@ -135,6 +137,17 @@ class TestRepoIntegrity(unittest.TestCase):
             "b2-k4-baseline",
         }
         self.assertEqual(set(PRESETS.keys()), expected_presets)
+
+        for v51_name, exp_budget in (
+            ("sparse-cr64-cal-aggq-anchor-22k", "22528"),
+            ("sparse-cr64-cal-aggq-anchor-16k", "16384"),
+        ):
+            p = PRESETS[v51_name]
+            self.assertEqual(p.env["EE_SPARSE_AGG_MODE"], "aggq")
+            self.assertEqual(p.env["EE_SPARSE_CAL_MODE"], "zscore")
+            self.assertEqual(p.env["EE_SPARSE_POOL"], "anchor")
+            self.assertEqual(p.env["EE_SPARSE_BUDGET"], exp_budget)
+            self.assertEqual(p.env["EE_SPARSE_ADA_THRESH"], "0.0")
 
         for name, preset in PRESETS.items():
             unknown = set(preset.builder_kwargs) - sig_params

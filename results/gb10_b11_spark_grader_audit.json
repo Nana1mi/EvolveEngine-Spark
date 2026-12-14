@@ -1,0 +1,179 @@
+{
+  "entry_id": "B11_HISTORICAL_SPARK_MCQ_GRADER_IMPACT_AUDIT",
+  "bug_description": "paired_stats_and_grader.py:grade_mcq() placed pattern r'(?:final\\s+)?answer\\s*[:：is]+\\s*\\(?([A-J])\\)?' with re.IGNORECASE first and without a trailing word boundary, causing English words starting with A-J (e.g., 'answer is clear/definitely/between/actually') to be mis-parsed as option letters. In addition, 38%-43% of Spark-X2.6 LongBench-v2 responses truncated inside <think> at 4096 tokens.",
+  "suite_impact_matrix": {
+    "Spark_Q480_Sealed_and_Dev": {
+      "affected_domains": [
+        "general_qa (100/480, MMLU-Pro)",
+        "long_context_qa (80/480, LongBench-v2, 100% of >=16K items)"
+      ],
+      "affected_fraction": "180/480 (37.5%)",
+      "unaffected_domains": [
+        "math_reasoning (100/480, grade_math)",
+        "code_generation (100/480, pytest subprocess)",
+        "agent_tool_calling (100/480, XML tool-call check)"
+      ],
+      "raw_text_persisted": false,
+      "paper_v5_disposition": "WITHDRAWN as non-inferiority certification evidence (cannot be retroactively re-graded)."
+    },
+    "Spark_B9_S2_EN_LongBench_v2_N115": {
+      "affected_domains": [
+        "en_lbv2_ge16k (115/115)"
+      ],
+      "raw_text_persisted": false,
+      "paper_v5_disposition": "WITHDRAWN from main paper tables and combined binary accuracy."
+    },
+    "Spark_B9_S2_MK_NIAH_N60_and_VT_3Hop_N60": {
+      "affected_domains": [],
+      "grader": "Exact passkey / verification-code substring match (never calls grade_mcq).",
+      "paper_v5_disposition": "RETAINED (100% unaffected)."
+    },
+    "Spark_B9_S2_ZH_130_and_Sealed_ZH_180": {
+      "affected_domains": [],
+      "grader": "grade_longbench_pro_zh (Chinese exact item recall and character F1; never calls grade_mcq).",
+      "paper_v5_disposition": "RETAINED (100% unaffected)."
+    },
+    "Spark_Sealed_W6_20x256K_Needle": {
+      "affected_domains": [],
+      "grader": "Exact passkey substring match (20/20 on fix256 and natEOS512; never calls grade_mcq).",
+      "paper_v5_disposition": "RETAINED (100% unaffected)."
+    },
+    "Spark_N80_Greedy_LongBench_v2_Diagnostic": {
+      "affected_domains": [
+        "long_context_qa (80/80), RE-GRADED via saved clean word-bounded extract_mcq_letter `pred` field"
+      ],
+      "raw_text_persisted": "Clean word-bounded extracted option letter (`pred`) persisted per item",
+      "paper_v5_disposition": "RETAINED as re-graded diagnostic (see regraded_n80_greedy below); primary long-context quality evidence shifted to Qwen2.5-7B-Instruct (N=143, 100% word-bounded clean grader, full raw text saved)."
+    }
+  },
+  "regraded_n80_greedy": {
+    "Arm_A_BF16_Greedy": {
+      "n": 80,
+      "old_buggy_correct": 13,
+      "old_buggy_acc_pct": 16.25,
+      "clean_word_bounded_correct": 26,
+      "clean_word_bounded_acc_pct": 32.5,
+      "non_truncated_n": 46,
+      "truncated_in_thinking_n": 34,
+      "non_truncated_clean_correct": 22,
+      "non_truncated_clean_acc_pct": 47.83,
+      "vs_bf16_wins_losses": [
+        0,
+        0
+      ],
+      "vs_bf16_mcnemar_p": 1.0
+    },
+    "B3_Precision_FP8_Greedy": {
+      "n": 80,
+      "old_buggy_correct": 11,
+      "old_buggy_acc_pct": 13.75,
+      "clean_word_bounded_correct": 20,
+      "clean_word_bounded_acc_pct": 25.0,
+      "non_truncated_n": 48,
+      "truncated_in_thinking_n": 32,
+      "non_truncated_clean_correct": 14,
+      "non_truncated_clean_acc_pct": 29.17,
+      "vs_bf16_wins_losses": [
+        5,
+        11
+      ],
+      "vs_bf16_mcnemar_p": 0.2101
+    },
+    "B3_Perf_INT4_G64_Greedy": {
+      "n": 80,
+      "old_buggy_correct": 13,
+      "old_buggy_acc_pct": 16.25,
+      "clean_word_bounded_correct": 28,
+      "clean_word_bounded_acc_pct": 35.0,
+      "non_truncated_n": 50,
+      "truncated_in_thinking_n": 28,
+      "non_truncated_clean_correct": 23,
+      "non_truncated_clean_acc_pct": 46.0,
+      "vs_bf16_wins_losses": [
+        11,
+        9
+      ],
+      "vs_bf16_mcnemar_p": 0.8238
+    },
+    "B4_Mixed_BF16_INT4_Greedy": {
+      "n": 80,
+      "old_buggy_correct": 16,
+      "old_buggy_acc_pct": 20.0,
+      "clean_word_bounded_correct": 31,
+      "clean_word_bounded_acc_pct": 38.75,
+      "non_truncated_n": 43,
+      "truncated_in_thinking_n": 37,
+      "non_truncated_clean_correct": 19,
+      "non_truncated_clean_acc_pct": 44.19,
+      "vs_bf16_wins_losses": [
+        12,
+        7
+      ],
+      "vs_bf16_mcnemar_p": 0.3593
+    },
+    "Z_MeanK64_32K_Greedy": {
+      "n": 80,
+      "old_buggy_correct": 11,
+      "old_buggy_acc_pct": 13.75,
+      "clean_word_bounded_correct": 26,
+      "clean_word_bounded_acc_pct": 32.5,
+      "non_truncated_n": 47,
+      "truncated_in_thinking_n": 32,
+      "non_truncated_clean_correct": 20,
+      "non_truncated_clean_acc_pct": 42.55,
+      "vs_bf16_wins_losses": [
+        12,
+        12
+      ],
+      "vs_bf16_mcnemar_p": 1.0
+    },
+    "v3_CR64_BAdaK_16_32_Greedy": {
+      "n": 80,
+      "old_buggy_correct": 14,
+      "old_buggy_acc_pct": 17.5,
+      "clean_word_bounded_correct": 30,
+      "clean_word_bounded_acc_pct": 37.5,
+      "non_truncated_n": 45,
+      "truncated_in_thinking_n": 34,
+      "non_truncated_clean_correct": 20,
+      "non_truncated_clean_acc_pct": 44.44,
+      "vs_bf16_wins_losses": [
+        12,
+        8
+      ],
+      "vs_bf16_mcnemar_p": 0.5034
+    },
+    "v3_CR64_a065_16K_Greedy": {
+      "n": 80,
+      "old_buggy_correct": 16,
+      "old_buggy_acc_pct": 20.0,
+      "clean_word_bounded_correct": 28,
+      "clean_word_bounded_acc_pct": 35.0,
+      "non_truncated_n": 52,
+      "truncated_in_thinking_n": 27,
+      "non_truncated_clean_correct": 21,
+      "non_truncated_clean_acc_pct": 40.38,
+      "vs_bf16_wins_losses": [
+        8,
+        6
+      ],
+      "vs_bf16_mcnemar_p": 0.7905
+    },
+    "v3_CR64_a065_32K_Greedy": {
+      "n": 80,
+      "old_buggy_correct": 15,
+      "old_buggy_acc_pct": 18.75,
+      "clean_word_bounded_correct": 30,
+      "clean_word_bounded_acc_pct": 37.5,
+      "non_truncated_n": 45,
+      "truncated_in_thinking_n": 33,
+      "non_truncated_clean_correct": 21,
+      "non_truncated_clean_acc_pct": 46.67,
+      "vs_bf16_wins_losses": [
+        10,
+        6
+      ],
+      "vs_bf16_mcnemar_p": 0.4545
+    }
+  }
+}

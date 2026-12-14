@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
+.serena/
 build/
 dist/
 .venv/
@@ -20,6 +21,18 @@ paper/*.out
 paper/*.fls
 paper/*.fdb_latexmk
 paper/*.synctex.gz
+paper/arxiv/*.aux
+paper/arxiv/*.blg
+paper/arxiv/*.out
+paper/arxiv/*.fls
+paper/arxiv/*.fdb_latexmk
+paper/arxiv/*.synctex.gz
+paper/anonymous/*.aux
+paper/anonymous/*.blg
+paper/anonymous/*.out
+paper/anonymous/*.fls
+paper/anonymous/*.fdb_latexmk
+paper/anonymous/*.synctex.gz
 paper/figures/*.aux
 paper/figures/*.log
 .DS_Store

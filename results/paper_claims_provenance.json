@@ -1,0 +1,434 @@
+{
+  "schema_version": "v5.1-complete-provenance",
+  "generated_at": "2026-12-14",
+  "frozen_base_commit": "d06e0fb (v0.5.3-paper-v4.3) + local v5.0 working tree",
+  "p0_1_audit_findings": {
+    "audit_1_gb10_3b_16x128k_conflict": {
+      "status": "RESOLVED_ROOT_CAUSE_IDENTIFIED",
+      "table1_v50": {
+        "json": "results/gb10_b11_fair_raw_3b_audit.json",
+        "field": "part4_online_3seed_fair_raw_e2e.B16_128K.arms",
+        "script": "benchmarks/run_b11_fair_raw_and_3b_audit.py",
+        "engine": "OnlineQwenParamEngine (ee_qwen_param_verifier.py)",
+        "prompt_bank": "banks/W4_long_20x64k_dev.jsonl.gz",
+        "n_steps": 14,
+        "backfill_mode": "cg",
+        "seeds": [
+          2026,
+          2027,
+          2028
+        ],
+        "dense_tps": "120.8±2.2",
+        "dense_acc_pct": 43.53,
+        "dense_step_ms": 478.23,
+        "dense_attn_derived_ms": 332.15,
+        "ssv_merged_tps": "183.2±6.8",
+        "sampledz_maxg_anchor_tps": "290.8±7.8",
+        "ratio_sampledz_vs_dense": 2.41
+      },
+      "table6_v50": {
+        "json": "results/gb10_b10_s9_postfix_pareto_needle.json",
+        "field": "audit3_3seed_online_e2e.B16_128K",
+        "script": "benchmarks/run_b10_s6_presubmission_audit.py",
+        "engine": "AuditOnlineEngine (run_colab_h100_cross_hw_e2e.py)",
+        "prompt_bank": "h100_dev_prompts.json.gz",
+        "n_steps": 12,
+        "backfill_mode": "eager",
+        "seeds": [
+          2026,
+          2027,
+          2028
+        ],
+        "dense_tps": "138.2±5.1",
+        "dense_acc_pct": 52.81,
+        "dense_step_ms": 482.73,
+        "dense_attn_derived_ms": 332.32,
+        "ssv_merged_tps": "207.0±2.1",
+        "sampledz_maxg_anchor_tps": "332.3±8.2",
+        "ratio_sampledz_vs_dense": 2.4
+      },
+      "root_cause": "Derived 36L attention latency is virtually identical across both runs (332.15 ms vs 332.32 ms, 0.05% delta) and step time is within 0.9% (478.23 ms vs 482.73 ms). The entire 12.6% absolute TPS difference (120.8 vs 138.2) is explained by the different input prompt banks (W4_long_20x64k_dev yielding 43.53% draft acceptance / 3.612 tok/verify vs h100_dev_prompts yielding 52.81% draft acceptance / 4.169 tok/verify), plus n_steps=14 vs 12 and CG vs Eager backfill. Relative speedups are invariant (2.41x vs 2.40x). Action: keep prompt-bank scopes explicit and never cross-divide ratios across batches.",
+      "additional_finding_colab_b11_prompts": "Audit also verified that Colab B11 scripts (run_colab_b11_paired.sh) pre-converted h100_dev_prompts.json.gz into JSONL with explicit 'prompt' fields prior to invoking the runner, so Colab B11 ran on real h100_dev_prompts (not synthetic fallback). Nevertheless, v5.1 upgrades load_real_prompt_pool() to natively accept both .jsonl.gz and .json.gz dicts, log exact SHA-256 hashes, and raise an error rather than silently falling back."
+    },
+    "audit_2_union_amplification_2_44x_and_fig2a": {
+      "status": "RESOLVED_EXACT_SOURCE_AND_FIG_BUG_FOUND",
+      "source_of_2_44x": {
+        "json": "results/gb10_sparse_kv_feasibility_a.json",
+        "field": "part_a1_summary.256K.by_blk.64.32768.joint_q_gqa4_blowup",
+        "exact_value": 2.44469,
+        "scope": "Spark-X2.6-1.7B, L=256K, B_blk=64, budget=32768 (12.5%), 4:1 GQA, joint QxGQA-4 union (Q=8 in B5 feasibility trace; Q=K+1=7 in K=6 online runs)."
+      },
+      "fig2a_v50_defects": [
+        "Overloaded orange/crimson bar colors to represent offline Q-only / Joint (Q x G) union on bars 0-2 and online SSV-Merged 12.5% / 6.25% on bar 3.",
+        "In v5.1 Fig 2a, all four series (Query-only Union, Joint QxG Union, Online SSV-Merged 12.5%, Online SSV-Merged 6.25%) use distinct colors/hatches/markers and consistent K=6, Q=K+1=7 notation.",
+        "v5.0 generate_figures.py also plotted gb10_b8_cross_model_qwen.json['part1_union_blowup_qwen25_7b'] (2.58x offline QxGQA-7 union on Qwen2.5-7B) under the Qwen2.5-3B (8:1 GQA) x-tick label. Fixed in v5.1: Qwen2.5-7B carries its own offline 1.53x/2.58x + online SSV-Merged 3.03x/3.74x bars, while Qwen2.5-3B carries strictly online SSV-Merged 3.18x (W4) / 2.96x (h100) at 12.5% and 3.64x at 6.25%."
+      ]
+    },
+    "audit_3_a100_and_gpu_hardware_specs": {
+      "status": "RESOLVED_SKUS_STRICTLY_SEPARATED",
+      "gpus": {
+        "NVIDIA_GB10": {
+          "arch": "Blackwell SM121",
+          "sm_count": 48,
+          "memory_type": "Unified LPDDR5X (256-bit)",
+          "capacity_nominal_gb": 128,
+          "capacity_visible_gib": 119.69,
+          "official_peak_bw_gbs": 273,
+          "measured_stream_copy_gbs": "225.0-241.0",
+          "summary_precision": "FP8 E4M3 (native SM121)"
+        },
+        "NVIDIA_RTX_PRO_6000_Blackwell_Server_Edition": {
+          "arch": "Blackwell SM120",
+          "sm_count": 188,
+          "memory_type": "GDDR7 ECC (512-bit)",
+          "capacity_nominal_gb": 96,
+          "capacity_visible_gib": 95.0,
+          "official_peak_bw_gbs": 1597,
+          "measured_stream_copy_gbs": 1460.6,
+          "summary_precision": "FP8 E4M3 (native SM120)"
+        },
+        "NVIDIA_L4": {
+          "arch": "Ada Lovelace SM89",
+          "sm_count": 58,
+          "memory_type": "GDDR6 (192-bit)",
+          "capacity_nominal_gb": 24,
+          "capacity_visible_gib": 22.03,
+          "official_peak_bw_gbs": 300,
+          "measured_stream_copy_gbs": 231.4,
+          "sm_clock_mhz": 2040,
+          "power_limit_w": 72.0,
+          "summary_precision": "FP8 E4M3 (native SM89)"
+        },
+        "NVIDIA_A100_SXM4_40GB": {
+          "arch": "Ampere SM80",
+          "sm_count": 108,
+          "memory_type": "HBM2",
+          "capacity_nominal_gb": 40,
+          "capacity_visible_gib": 39.49,
+          "official_peak_bw_gbs": 1555,
+          "measured_stream_copy_gbs": "UNAVAILABLE_IN_V51_COLAB_STOCK_WINDOW",
+          "summary_precision": "BF16 (SM80 lacks native fp8e4nv)"
+        },
+        "NVIDIA_A100_SXM4_80GB": {
+          "arch": "Ampere SM80",
+          "sm_count": 108,
+          "memory_type": "HBM2e",
+          "capacity_nominal_gb": 80,
+          "capacity_visible_gib": 79.25,
+          "official_peak_bw_gbs": 2039,
+          "measured_stream_copy_gbs": "1759.0-1765.9",
+          "summary_precision": "BF16 (SM80 lacks native fp8e4nv)"
+        }
+      },
+      "v50_defect_fixed": "v5.0 conflated A100-SXM4-40GB (HBM2, 1555 GB/s peak) with A100-SXM4-80GB (HBM2e, 2039 GB/s peak, 1766 GB/s STREAM). v5.1 separates both SKUs strictly and distinguishes official theoretical peak BW from measured STREAM copy BW."
+    },
+    "audit_4_spark_40x256k_draft_checkpoint": {
+      "status": "CRITICAL_MISATTRIBUTION_FOUND_AND_FLAGGED",
+      "affected_numbers": {
+        "fix256_40x256k": "1720.69 whole / 2568.66 steady tok/s",
+        "natEOS_40x256k": "1783.16 whole / 2377.09 steady tok/s"
+      },
+      "raw_json": "results/gb10_b7_sparse_concurrency.json",
+      "launch_script_proof": "fp8_step1_deliverables/step4_stage_a_harness/run_208_b7_p1_concurrency_map.py (L41: LORA_3K_R8 = ROOT/'assets'/'lora_3k_r8_bridge', L87: br_k7 = make_width_bridge_from_dir(LORA_3K_R8, 7, ...), L124: --speculative-draft-model-path str(br_k7))",
+      "actual_draft_checkpoint": "LoRA_3k_r8 (lora_3k_r8_bridge, domain-adapted draft, NOT zero-training Official DSpark!)",
+      "actual_sparse_mode": "Batch-AdaK (16K->32K dynamic budget, CR64 Z-Mean)",
+      "verified_official_dspark_runs": [
+        "results/gb10_b7_official_vs_lora.json (20x12K, 20x64K, 20x256K Official vs LoRA strictly paired)",
+        "results/gb10_b9_s1_2x3_ablation_and_far.json (20x256K Official DSpark)",
+        "results/gb10_b9_s2_active_sparse_quality.json (Official DSpark)",
+        "results/gb10_b9_s3_matched_bypass_and_agent_slo.json (B=48 bypass & TraceLab SLO, Official DSpark)",
+        "results/gb10_b10_s3_dense_eos_and_3seed_slo.json (Dense 20x256K & 40x256K denominators, W6 Anchor/Mean, 3-seed TraceLab SLO, Official DSpark)",
+        "results/gb10_b10_s4_sealed_holdout_cert.json (Sealed ZH-180 & 20x256K Needle, Official DSpark)"
+      ],
+      "v50_defect_fixed": "v5.0 Table 5 and text misattributed B7-P1 40x256K (1720.7/1783.2 tok/s, LoRA_3k_r8) as zero-training Official DSpark and divided it by the B10-S3 Official DSpark Dense denominator (508.7/555.0 tok/s). Action in v5.1: NEVER attribute B7-P1 40x256K to Official DSpark or mix draft checkpoints in speedup ratios; run genuine Official DSpark 20x256K (and 40x256K if cleanly supported) paired benchmarks in P0-4."
+    },
+    "audit_5_tracelab_workload_characterization": {
+      "status": "RESOLVED_SYNTHETIC_PARAMETERIZED_WORKLOAD",
+      "raw_json": "results/gb10_b10_s3_dense_eos_and_3seed_slo.json",
+      "field": "part3_protocol_metadata",
+      "exact_classification": "Synthetic multi-turn agent workload parameterized by TraceLab statistical distributions (NOT raw production request trace replay).",
+      "exact_parameters": {
+        "n_sessions_pool": 40,
+        "seeds": [
+          2026,
+          2027,
+          2028
+        ],
+        "n_turns_per_session": 3,
+        "max_new_per_turn": 256,
+        "arrival_process": "Uniform[0.0, 1.2] s staggered session start",
+        "tool_think_gap": "LogNormal(median=0.219 s, sigma=0.65), clamped [0.05, 1.20] s",
+        "prefix_reuse": "100% intra-session hot base context across turns (0% cross-user sharing)",
+        "slo_thresholds": {
+          "ttft_ms_le": 1000.0,
+          "tpot_ms_le": 30.0,
+          "gap95_ms_le": 120.0
+        }
+      }
+    },
+    "audit_6_references_verification": {
+      "status": "VERIFIED_VIA_WEB_AND_ARXIV",
+      "corrections_for_v51": [
+        "anonymous2026skive: Remove unverified/fabricated URL 'https://openreview.net/forum?id=Submission50368'; cite honestly as Anonymous, ICLR 2027 Submission 50368 (OpenReview, under review).",
+        "wang2026ssv: Verified arXiv:2605.19893 (v2, May 2026), Zhibin Wang, Ziyu Zhong, Nuo Shen, Yuhang Zhou, Rong Gu, Sheng Zhong; includes Exact Merged-Schedule (Sec 4.2), Approximate Shared-Index Representative Query (Sec 4.3, longest-prefix), Refresh/Reuse NSA fusion (Sec 5), and Profile-Guided Orchestration (Sec 6).",
+        "zhu2026tracelab: Verified arXiv:2606.30560 (v2, June 2026), Kan Zhu, Mathew Jacob, Chenxi Ma, Yi Pan, Stephanie Wang, Arvind Krishnamurthy, Baris Kasikci.",
+        "chen2026longbenchpro: Verified arXiv:2601.02872 (Jan 2026), Ziyang Chen, Xing Wu, Junlong Jia, Chaochen Gao, Qi Fu, Debing Zhang, Songlin Hu.",
+        "yue2026vegas: Verified arXiv:2602.07223 (ICML 2026), Yikang Yue, Yuqi Xue, Jian Huang.",
+        "shah2025specattn: Verified arXiv:2510.27641 (NeurIPS 2025 SPIGM Workshop), Harsh Shah.",
+        "iflytek2026spark: Verified Spark-X2.6-1.7B open-weight release (Apache-2.0, iFLYTEK/XHToken; target_revision=6370856b, Official DSpark 5-layer SWA-512 draft safetensors sha256=31efd836..., GGUF sha256=dee86ded...)."
+      ]
+    }
+  },
+  "v50_claims_map": [
+    {
+      "paper_location": "Table 1 (Upper) / Fig 3a",
+      "claim": "GB10 Qwen2.5-3B 16x128K Fair-Raw Same-Kernel Dissection (Dense 120.8, SSV-Merged 183.2, Legacy FP32 249.5, AggQ-Raw Anchor 297.4, SampledZ-MaxG Anchor 290.8)",
+      "json": "results/gb10_b11_fair_raw_3b_audit.json",
+      "fields": [
+        "part3_isolated_36l_fair_raw.B16_128K_12.5%",
+        "part4_online_3seed_fair_raw_e2e.B16_128K"
+      ],
+      "script": "benchmarks/run_b11_fair_raw_and_3b_audit.py",
+      "gpu": "NVIDIA GB10 (SM121)",
+      "target_model": "Qwen/Qwen2.5-3B-Instruct",
+      "draft_model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompts": "banks/W4_long_20x64k_dev.jsonl.gz",
+      "seeds": [
+        2026,
+        2027,
+        2028
+      ],
+      "context_batch_budget": "B=16, L=128K, 12.5% (k=250)",
+      "cg_backfill": "CG backfill",
+      "timing_scope": "Isolated 36L CUDA-Graph timing + Online 14-step wall-clock TPS & derived Attn"
+    },
+    {
+      "paper_location": "Table 1 (Lower) / Fig 3b",
+      "claim": "GB10 Qwen2.5-7B Paired 3-Seed Calibrated AggQ-Anchor vs AggQ-Raw Anchor (+2.7% to +8.1% across 4 cells)",
+      "json": [
+        "results/gb10_b11_s4b_cal_e2e_64k.json",
+        "results/gb10_b11_s4b_cal_e2e_128k.json"
+      ],
+      "fields": [
+        "arms"
+      ],
+      "script": "benchmarks/run_b11_s4b_recall_hijack_and_cal_e2e.py",
+      "gpu": "NVIDIA GB10 (SM121)",
+      "target_model": "Qwen/Qwen2.5-7B-Instruct",
+      "draft_model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "prompts": "banks/W4_long_20x64k_dev.jsonl.gz",
+      "seeds": [
+        2026,
+        2027,
+        2028
+      ],
+      "context_batch_budget": "B=8, L=64K/128K, 12.5%/6.25%",
+      "cg_backfill": "CG backfill",
+      "timing_scope": "Online 12-step wall-clock TPS, 3 seeds (expanded to fixed 8-seed paired experiment in v5.1 P1-2)"
+    },
+    {
+      "paper_location": "Table 2 (Causality & White-Box Fidelity)",
+      "claim": "All-slot causality (0.000000 dTV, 0/48 flips for all Anchor variants vs 2.1%-12.5% flips for multi-slot) and 152K-vocab white-box fidelity",
+      "json": [
+        "results/gb10_b11_qwen7b_unified_eval.json",
+        "results/gb10_b11_s4_cal_aggq_sweep.json"
+      ],
+      "fields": [
+        "part1_7b_allslot_causality_64k",
+        "part2_7b_whitebox_fidelity_64k",
+        "part1_cal_aggq_causality_and_wb"
+      ],
+      "script": [
+        "benchmarks/run_b11_qwen7b_unified_eval.py",
+        "benchmarks/run_b11_s4_cal_aggq_and_budget_sweep.py"
+      ],
+      "gpu": "NVIDIA GB10 (SM121)",
+      "target_model": "Qwen/Qwen2.5-7B-Instruct",
+      "draft_model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "context_batch_budget": "N=8 prompts x 6 slots = 48 pairs, L=64K, 6.25% KV, K=6"
+    },
+    {
+      "paper_location": "Table 3 / Fig 4 (2x2 Budget Sweep & Mechanism)",
+      "claim": "60-task 64K retrieval sweep (6.25%/12.5%/25%) + 44-task 28L gold-block recall & Raw+MaxG 86.08% -> CalZ+MaxG 28.59% head monopoly",
+      "json": [
+        "results/gb10_b11_s4_cal_aggq_sweep.json",
+        "results/gb10_b11_s4b_recall_hijack.json"
+      ],
+      "fields": [
+        "part3_60task_budget_sweep",
+        "summary"
+      ],
+      "script": [
+        "benchmarks/run_b11_s4_cal_aggq_and_budget_sweep.py",
+        "benchmarks/run_b11_s4b_recall_hijack_and_cal_e2e.py"
+      ],
+      "gpu": "NVIDIA GB10 (SM121)",
+      "target_model": "Qwen/Qwen2.5-7B-Instruct",
+      "draft_model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "context_batch_budget": "N=60 (30 MK-NIAH + 30 VT-3Hop) at L=64K, 6.25%/12.5%/25%; N=44 for 28L mechanism audit (extended with MeanG scale/covariance & multi-step churn in v5.1 P1-1)"
+    },
+    {
+      "paper_location": "Table 4 / Fig 5a (Qwen2.5-7B Real 83 Tasks)",
+      "claim": "EN LongBench-v2 (N=43, 16K-62K) and ZH LongBench-Pro (N=40, 16K-35K) at 12.5% KV with full raw text saved",
+      "json": [
+        "results/gb10_b11_qwen7b_long_quality.json",
+        "results/gb10_b11_s4c_cal_aggq_real83.json"
+      ],
+      "fields": [
+        "en_lbv2",
+        "zh_lbpro",
+        "summary"
+      ],
+      "script": [
+        "benchmarks/run_b11_qwen7b_long_quality.py",
+        "benchmarks/run_b11_s4c_cal_aggq_real83.py"
+      ],
+      "gpu": "NVIDIA GB10 (SM121)",
+      "target_model": "Qwen/Qwen2.5-7B-Instruct",
+      "draft_model": "Qwen/Qwen2.5-0.5B-Instruct",
+      "context_batch_budget": "N=83 (>=16K), 12.5% KV, greedy K=6"
+    },
+    {
+      "paper_location": "Table 5 / Fig 6 (Spark-1.7B Full Serving)",
+      "claim": "B=48 Bypass (Official DSpark), 20x256K Official DSpark, 3-seed TraceLab-parameterized synthetic agent SLO (Official DSpark), and 40x256K scaling (AUDIT 4 FLAG: B7-P1 1720.7/1783.2 used LoRA_3k_r8!)",
+      "json": [
+        "results/gb10_b9_s3_matched_bypass_and_agent_slo.json",
+        "results/gb10_b10_s3_dense_eos_and_3seed_slo.json",
+        "results/gb10_b7_official_vs_lora.json",
+        "results/gb10_b7_sparse_concurrency.json"
+      ],
+      "gpu": "NVIDIA GB10 (SM121)",
+      "target_model": "Spark-X2.6-1.7B-FP8",
+      "draft_model": "Official_DSpark_ZeroTrain (B7-P0-2, B9, B10) vs LoRA_3k_r8 (B7-P1 ONLY - separated in v5.1!)"
+    },
+    {
+      "paper_location": "Table 6 / Fig 7 (Cross-Hardware 3-GPU E2E)",
+      "claim": "Cross-GPU Qwen2.5-3B and Qwen2.5-7B isolated crossover and online 3-seed E2E across GB10, PRO 6000, A100-80GB, A100-40GB",
+      "json": [
+        "results/gb10_b10_s9_postfix_pareto_needle.json",
+        "results/colab_rtx_pro_6000_blackwell_server_edition_b10_s6_presubmission_audit_postfix.json",
+        "results/colab_a100_sxm4_80gb_b10_s6_presubmission_audit_postfix.json",
+        "results/colab_a100_b11_fair_raw_3b.json",
+        "results/colab_a100_b11_qwen7b_e2e.json",
+        "results/gb10_b11_qwen7b_unified_eval.json"
+      ],
+      "audit_notes": "v5.1 adds Calibrated AggQ-Anchor & SSV-RepQ on real prompts across A100 / PRO 6000 (P0-2), separates A100-40GB HBM2 vs A100-80GB HBM2e, and eliminates cross-batch ratio mixing."
+    }
+  ],
+  "v51_new_experiments": [
+    {
+      "id": "P0-5a_Online_B8_64K_Full_Grid",
+      "paper_location": "Fig 4b, Table 3",
+      "jsons": [
+        "results/gb10_v51_p05_online_b8_64k_a.json",
+        "results/gb10_v51_p05_online_b8_64k_b.json"
+      ],
+      "script": "benchmarks/run_v51_p0_5_iso_quality_and_ssv_repq.py",
+      "gpu": "NVIDIA GB10 (SM121)",
+      "models": "Qwen2.5-7B-Instruct + Qwen2.5-0.5B-Instruct",
+      "prompts": "banks/W4_long_20x64k_dev.jsonl.gz (sha256_16=51025f84a96059d0, is_fallback=False)",
+      "seeds": [
+        2026,
+        2027,
+        2028
+      ],
+      "config": "B=8, L=65536, K=6, T=0.7, top_p=0.95, CG-Backfill, exact k_eff={58,122,250} for 6.25%/12.5%/25.0%, plus SSV-Merged Read-Matched & SSV-RepQ",
+      "key_results": "Dense 97.0±3.9 (control 96.8±4.4); Calibrated AggQ-Anchor 25% = 147.1±5.9 (1.52x Dense, 1.32x SSV-25% 111.5±2.5, 1.09x SSV-MatchRead 135.1±6.7, Read=7.28 GiB vs 16.31/8.11 GiB); u_trunc_events_total=0 everywhere."
+    },
+    {
+      "id": "P0-5b_Matched_Pareto_Ret60",
+      "paper_location": "Fig 4a/b, Fig 5a, Table 3",
+      "jsons": [
+        "results/gb10_v51_p05_matched_pareto_ret60.json"
+      ],
+      "script": "benchmarks/run_v51_p0_5_iso_quality_and_ssv_repq.py",
+      "gpu": "NVIDIA GB10 (SM121)",
+      "models": "Qwen2.5-7B-Instruct + Qwen2.5-0.5B-Instruct",
+      "config": "60 frozen 64K retrieval tasks (30 MK-NIAH + 30 VT-3Hop), exact k_eff={58,122,250}, greedy K=6 speculative decoding with full raw texts, wall-clock TPS, and logical KV read volume",
+      "key_results": "Dense 56/60 (93.3%, 3.50 GiB); Calibrated AggQ-Anchor 25% = 55/60 (91.7%, 0.909 GiB) vs SSV-Merged MatchRead 48/60 (80.0%, 1.153 GiB, paired 7:0 McNemar p=0.0156) & SSV-Merged 6.25% 46/60 (76.7%, 0.946 GiB, 9:0 p=0.0039) & SSV-RepQ (slot K) 25/60 (41.7%, 21:0 p<1e-6), 41/60 (68.3%, 10:0 p=0.0020), 50/60 (83.3%, 6:1 p=0.125)."
+    },
+    {
+      "id": "P0-5c_Matched_Pareto_Real40",
+      "paper_location": "Sec 5.4, Table 4",
+      "jsons": [
+        "results/gb10_v51_p05_matched_pareto_real40.json"
+      ],
+      "script": "benchmarks/run_v51_p0_5_iso_quality_and_ssv_repq.py",
+      "gpu": "NVIDIA GB10 (SM121)",
+      "models": "Qwen2.5-7B-Instruct + Qwen2.5-0.5B-Instruct",
+      "config": "40 real bilingual tasks (20 EN LBv2 mean L=32.7K + 20 ZH LongBench-Pro mean L=20.7K) at 12.5% and 25.0% KV with full raw texts & timed B=1 decode",
+      "key_results": "EN: Dense 7/20 (1.75 GiB), Calibrated AggQ 12.5% 7/20 (0.24 GiB, 7.3x less read); ZH: Dense 26.2%/62.5% (1.11 GiB), Calibrated AggQ 25% 27.1%/56.4% (0.29 GiB, 3.8x less read) vs SSV-RepQ 25% 19.3%/53.9%. Confirms B=1 weight-bound vs B=8 KV-bound regimes."
+    },
+    {
+      "id": "P1-3_SSV_RepQ_Causality",
+      "paper_location": "Table 2, Sec 5.3",
+      "jsons": [
+        "results/gb10_v51_p13_ssv_repq_causality.json"
+      ],
+      "script": "benchmarks/run_v51_p0_5_iso_quality_and_ssv_repq.py",
+      "gpu": "NVIDIA GB10 (SM121)",
+      "models": "Qwen2.5-7B-Instruct + Qwen2.5-0.5B-Instruct",
+      "config": "All-slot causality (N=8 prompts x 6 slots = 48 pairs) & 152K white-box fidelity at 64K 6.25%",
+      "key_results": "Calibrated AggQ-Anchor & AggQ-Raw Anchor = 0.000000 dTV, 0/48 flips; SSV-RepQ (slot K, SSV Sec 4.3) leaks under both realistic (dTV=0.0294-0.0396, 4/48 = 8.3% flips) and adversarial suffixes (dTV=0.0453-0.0516, max 0.2724, 4-5/48 = 8.3-10.4% flips)."
+    },
+    {
+      "id": "P1-1_MeanG_Scale_Covariance_And_Churn",
+      "paper_location": "Fig 5b, Table 3, Sec 5.3",
+      "jsons": [
+        "results/gb10_v51_p11_meang_mechanism.json"
+      ],
+      "script": "benchmarks/run_v51_p1_1_meang_mechanism.py",
+      "gpu": "NVIDIA GB10 (SM121)",
+      "models": "Qwen2.5-7B-Instruct + Qwen2.5-0.5B-Instruct",
+      "config": "44 tasks (30 MK-NIAH + 14 VT-3Hop) x 28L x 4 KV heads (G=7), independent exact sigma_g, full GxG covariance C_gh, signed c_g=a_g(Ca)_g, and 8-step block-set churn at 6.25%",
+      "key_results": "MeanG exact-sigma D_max 0.1934 -> 0.1484 (uniform 0.1429), H_scale 0.9829 -> 0.9998, scale CV 0.2209 -> 0.0268 (8.2x cut); mean off-diag head corr rho=+0.7768 (Raw/Cal Jaccard=0.9164), signed c_g/Var(P) range [0.0966,0.1971] -> [0.1204,0.1542] (2.04x->1.28x, neg c_g frac 0.23%->0.13%). Multi-step block stability: MeanG J=0.6751 (Raw 0.6747) vs MaxG J=0.5801 (CalZ) / 0.5089 (Raw) (+9.5 to +16.6 pp more stable)."
+    },
+    {
+      "id": "P1-2_Preregistered_Fixed_8Seed_Paired",
+      "paper_location": "Fig 3b, Table 1, Sec 5.2",
+      "jsons": [
+        "results/gb10_v51_p12_8seed_paired.json"
+      ],
+      "script": "benchmarks/run_v51_p1_2_8seed_paired.py",
+      "gpu": "NVIDIA GB10 (SM121)",
+      "models": "Qwen2.5-7B-Instruct + Qwen2.5-0.5B-Instruct",
+      "config": "Pre-registered fixed 8 independent (prompt_seed, sampling_seed) pairs [(101,3001)..(108,3008)] drawing distinct shuffled doc pairs from 40 real docs (W4 dev+cert), B=8, K=6, T=0.7, CG-Backfill, Holm-Bonferroni across 4 cells (64K/128K x 6.25%/12.5%), NO added seeds",
+      "key_results": "HONEST NEGATIVE / NULL FINDING FOR CALIBRATION THROUGHPUT OVER FAIR RAW MEANG: Pooled across 4 cells (n=8): AggQ-Raw 158.22±17.69 vs Calibrated AggQ 158.16±17.67 (diff=-0.06 tok/s / +0.03%, 95% CI [-4.54,+4.43], p_t=0.977, p_perm=0.969, p_wilcox=1.000, W:L=5:3). Per-cell: 64K/6.25% -0.39% (p_H=1.00), 64K/12.5% -1.31% (p_H=0.77), 128K/6.25% +0.31% (p_H=1.00), 128K/12.5% +2.07% (p_H=0.41)."
+    },
+    {
+      "id": "P0-2_P0-3_Colab_L4_Ada_CrossHW_And_AllArm_Backfill",
+      "paper_location": "Fig 3a, Fig 8b, Table 6, Sec 5.6",
+      "jsons": [
+        "results/colab_l4_v51_qwen3b_b4_64k_p02_p03.json"
+      ],
+      "script": "benchmarks/run_v51_p0_2_cross_hw_cal_aggq.py",
+      "gpu": "NVIDIA L4 (Ada Lovelace SM89, 58 SMs, 22.03 GiB GDDR6, 300 GB/s peak, 231.4 GB/s measured STREAM, 2040 MHz, 72W TDP, native FP8)",
+      "models": "Qwen2.5-3B-Instruct + Qwen2.5-0.5B-Instruct",
+      "prompts": "W4_long_20x64k_dev.jsonl.gz (sha256_16=51025f84a96059d0, is_fallback=False)",
+      "config": "B=4, L=65536, 3 seeds, 6.25%/12.5%/25% across all 7 arms + ALL-ARM paired Eager vs CG Backfill (Colab G4/A100/A100_HM unavailable across 3 stock checks -> stopped cleanly per policy)",
+      "key_results": "Isolated 36L Attn 12.5%: Dense 42.31ms, AggQ-Raw 5.05ms (8.37x), Calibrated AggQ-Anchor 5.67ms (7.46x, +0.57ms S1). Online CG-BF: Dense 111.2±7.6, SSV-Merged 12.5%/6.25% 128.4/132.2 (U=3.13-3.91x, tr=0), Calibrated AggQ-Anchor 6.25% = 158.3±7.3 (1.42x Dense, 1.20x SSV-Merged); at 12.5%/25% parity with AggQ-Raw (146.0/136.9 vs 154.6/142.8). All-arm CG-BF cuts BF 28->6.8ms, boosting ALL arms +15%-22% (Dense 95.4->111.2, SSV 111.2->128.4, Cal.AggQ 6.25% 129.5->158.3)."
+    },
+    {
+      "id": "P0-4_Spark_SGLang_Official_DSpark_Calibrated_AggQ",
+      "paper_location": "Fig 6b, Fig 7a, Table 5, Sec 5.5",
+      "jsons": [
+        "results/gb10_v51_p04_spark_sglang_cal_aggq.json"
+      ],
+      "script": "fp8_step1_deliverables/step4_stage_a_harness/run_v51_p0_4_spark_sglang_cal_aggq.py (+ src/evolveengine_spark/runtime/ee_gb10_sparse_int4_attn.py)",
+      "gpu": "NVIDIA GB10 (SM121)",
+      "models": "Spark-X2.6-1.7B-FP8 + Official Zero-Training DSpark (K=6, T=0.7, top_p=0.95, Thinking ON, 0% cross-user sharing, 0 retractions)",
+      "config": "Full SGLang 0.5.20 serving: 20x12K bypass, 20x64K, 20x256K (16K/22K, fix256 & natEOS512 + 20/20 Needle), 60-task 64K retrieval regression (full raw texts saved), and genuine zero-training Official DSpark 40x256K (Audit 4 closure)",
+      "key_results": "20x12K bypass 1981.2/2672.6 vs Dense 1886.7/2464.2 (0% regression); 20x64K Cal.AggQ 1352.6/2105.3 (1.44x steady vs Dense 1459.0); 20x256K Cal.AggQ 16K 1324.9/1971.8 fix256 (Gap95=39.5ms) & 1192.5/1899.1 natEOS512 (P20=97.6, 20/20 Needle, 3.43x steady vs Dense 552.9); 40x256K Official DSpark Cal.AggQ 16K 1655.5/2434.9 fix256 (3.25x whole / 3.97x steady vs conservative B10-S3 standalone Dense 508.7/613.4; 4.05x vs same-server Dense 408.4) & 1479.7/2394.7 natEOS512 (P20=60.5, Gap95=69.2ms, 2.67x whole / 4.17x steady vs B10-S3 Dense 555.0/574.0); AggQ-Raw 16K 40x256K 1706.0/2514.9 fix256 & 1593.6/2332.8 natEOS512; RET60 64K->16K: Calibrated AggQ-Anchor 60/60 (100%), Dense 60/60, AggQ-Raw 59/60, SampledZ-MaxG 59/60."
+    },
+    {
+      "id": "Stage9_10Item_Correctness_Audit",
+      "paper_location": "Sec 4, Sec 5.1, Appendix",
+      "jsons": [
+        "results/gb10_v51_stage9_correctness_audit.json"
+      ],
+      "script": "tests/run_v51_stage9_correctness_audit.py (+ tests/test_v51_spark_cal_aggq.py)",
+      "gpu": "NVIDIA GB10 (SM121)",
+      "key_results": "ALL 10/10 Stage 9 items + ALL 6/6 Spark SGLang GPU invariants PASSED: Dense G=7 parity RelL2=0.002327, 7B/0.5B tokenizer 100% exact over 151,665 vocab, zero-prob tail=0.0, Leviathan MC TV=0.00301, 5-step CG/Eager Backfill exact parity, G=7 Stage-1 RelL2=0.0003434 & Jaccard=1.0, Anchor adv diff=0.0, SSV u_trunc=0 across all 7 JSONs, 360/360 persisted raw-text re-grades 100% exact."
+    }
+  ]
+}

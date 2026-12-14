@@ -1,118 +1,105 @@
 # Reproduction Guide (`REPRODUCE.md`)
 
-This guide walks through reproducing the experimental claims in *Calibrated Joint Sparse Attention for Batched Speculative Verification* from a clean clone of `EvolveEngine-Spark`.
+This guide walks through reproducing the experimental claims in *Calibrated Joint Sparse Attention for Batched Speculative Verification* (**v5.1**, frozen final research closure) from a clean clone of `EvolveEngine-Spark`.
 
 ---
 
 ## 1. Environment & Pinned Dependencies
 
-- **Python**: `3.12+`
+- **Python**: `3.11+` / `3.12+`
 - **Core stack** (see [`requirements-pinned.txt`](requirements-pinned.txt)):
-  - PyTorch (`2.7+` / CUDA `12.8+` on Blackwell SM120/SM121; CUDA `12.4+` on Ampere SM80)
+  - PyTorch (`2.7+` / CUDA `12.8+` on Blackwell SM120/SM121; CUDA `12.4+` on Ada SM89 & Ampere SM80)
   - Triton (`3.3+`)
   - Transformers (`4.49+`)
-  - **SGLang `0.5.20`** (required *only* for Track B: full GB10 `Spark-X2.6-1.7B-FP8` serving; **not** required for Track A standalone `Qwen2.5-3B + 0.5B` benchmarks)
+  - **SGLang `0.5.20`** (required *only* for Track B: full GB10 `Spark-X2.6-1.7B-FP8` serving; **not** required for Track A standalone `Qwen2.5-3B` / `Qwen2.5-7B` benchmarks)
 
-Install the package and verify CPU-safe packaging, preset synchronization, standalone benchmark imports, and repo hygiene:
+Install the package and verify CPU-safe packaging, preset synchronization, word-bounded graders, and repository hygiene (zero hardcoded private paths or IPs):
 
 ```bash
 git clone https://github.com/Nana1mi/EvolveEngine-Spark.git
 cd EvolveEngine-Spark
 pip install -e .
-pytest -q tests/test_repo_and_presets.py
+pytest -q tests
 ```
 
 ---
 
-## 2. Track A — Standalone Cross-Hardware & Ablation Benchmarks (Any CUDA GPU, No SGLang Required)
+## 2. Track A — Standalone Parameterized `Qwen2.5-7B` / `Qwen2.5-3B` Benchmarks (Any CUDA GPU, No SGLang Required)
 
-All scripts in `benchmarks/` are 100% self-contained (relying only on `benchmarks/_bench_helpers.py` + PyTorch / Triton / Transformers) and automatically download public `Qwen/Qwen2.5-3B-Instruct` and `Qwen/Qwen2.5-0.5B-Instruct` weights from Hugging Face unless overridden via `--target-model` / `--draft-model` or `EE_QWEN_TARGET_MODEL` / `EE_QWEN_DRAFT_MODEL`.
+All benchmarks in `benchmarks/` are self-contained (using `benchmarks/ee_qwen_param_verifier.py` + PyTorch / Triton / Transformers) and default to public Hugging Face checkpoints (`Qwen/Qwen2.5-7B-Instruct`, `Qwen/Qwen2.5-3B-Instruct`, `Qwen/Qwen2.5-0.5B-Instruct`).
 
-### 2.1 Quick Smoke Test (~15–30 seconds on any CUDA GPU)
-Verifies STREAM memory bandwidth, CUDA-Graphed 36-layer Triton attention kernels (Dense, `SSV-Merged` adaptation, `Ours`), and multi-lane CUDA-Graph capture:
-
-```bash
-python benchmarks/run_colab_h100_cross_hw_e2e.py --smoke
-python benchmarks/run_b10_s6_presubmission_audit.py --smoke --stage audit12   # offline kernel/CUDA-Graph smoke
-python benchmarks/run_208_b10_s7_anchor_calibration_ablation.py --help
-```
-
-### 2.2 Cross-Hardware 3-Seed Audit (Table 7 & Figure 8)
-Reproduces the fine-grained $B \in \{1,2,3,4,8,16\}$ 64K crossover, FP8 vs. BF16 summary ablation (on SM $\ge 8.9$), BF16-TC `SSV-Merged` adaptation vs. Idealized $0\text{ ms}$-Selection Gather Baseline, 3-seed CUDA-Graphed online multi-step E2E (`16×64K`, `8×128K`, `12×128K`, `16×128K`), live `6.25%` Needle ($N=12$), and counterfactual slot-0 causality audit:
+### 2.1 Stage-9 10-Item Kernel & Rejection-Sampling Correctness Audit
+Verifies `G=7` non-power-of-2 dense/sparse Triton parity, cross-vocab (`152,064` vs. `151,936`) zero-probability padding & Leviathan Monte Carlo distribution parity, 5-step CG vs. Eager backfill parity, bit-exact Anchor causality, zero SSV union truncation across all logs, and deterministic raw-text re-grading:
 
 ```bash
-python benchmarks/run_b10_s6_presubmission_audit.py \
-  --out results/my_gpu_b10_s6_audit.json
+python tests/run_v51_stage9_correctness_audit.py \
+  --target-7b Qwen/Qwen2.5-7B-Instruct \
+  --draft-05b Qwen/Qwen2.5-0.5B-Instruct \
+  --results-dir results \
+  --out results/my_gpu_stage9_audit.json
 ```
 
-### 2.3 Controlled 4-Way `Anchor × Calibration` Ablation (Table 2)
-Reproduces the controlled 4-way comparison (`Raw Anchor`, `Cosine Anchor`, `Exact Z-Score Anchor`, `Sampled Z-Score Anchor`) across both `CR64` ($\alpha=0.65$) and `Quest-64` at `12.5%` and `6.25%` budgets, L2-aware Stage-1 latency (separating Two-Pass Score-Materialization vs. Recomputation), 3-seed online acceptance, and live `6.25%` Needle:
+### 2.2 Quality–Performance Trade-Off & `SSV-RepQ` Causality (Tables 2–3, Fig. 4, Fig. 5a, §5.3)
+Reproduces exact matched $k \in \{58, 122, 250\}$ (`6.25% / 12.5% / 25%`) retrieval accuracy + logical read volume (`N=60`), timed real bilingual long-context (`N=40`), matched `B=8×64K` 3-seed online serving, and all-slot (`i=0..5`) causality including `SSV-RepQ` (slot $K$):
 
 ```bash
-python benchmarks/run_208_b10_s7_anchor_calibration_ablation.py \
-  --target-model Qwen/Qwen2.5-3B-Instruct \
-  --draft-model Qwen/Qwen2.5-0.5B-Instruct \
-  --out results/my_gpu_b10_s7_ablation.json
+python benchmarks/run_v51_p0_5_iso_quality_and_ssv_repq.py --part matched_pareto_ret60 --out results/my_gpu_ret60.json
+python benchmarks/run_v51_p0_5_iso_quality_and_ssv_repq.py --part matched_pareto_real40 --out results/my_gpu_real40.json
+python benchmarks/run_v51_p0_5_iso_quality_and_ssv_repq.py --part online_b8_64k_a --out results/my_gpu_online_b8_a.json
+python benchmarks/run_v51_p0_5_iso_quality_and_ssv_repq.py --part online_b8_64k_b --out results/my_gpu_online_b8_b.json
+python benchmarks/run_v51_p0_5_iso_quality_and_ssv_repq.py --part ssv_repq_causality --out results/my_gpu_ssv_repq_causality.json
 ```
 
-*(Pass `--prompts-jsonl /path/to/prompts.jsonl.gz` to supply custom 32K–64K documents; if omitted, the script uses deterministic built-in technical prose prompts for standalone clean-clone reproduction.)*
+### 2.3 Mechanism Dissection & Pre-Registered Fixed 8-Seed Paired Stats (Tables 1, 4, Figs. 3b, 5b)
+Reproduces independent exact-$\sigma_g$ `MeanG` scale balance, full $G\times G$ covariance $C_{gh}$, multi-step block-set churn (`t=0..7`), and the pre-registered fixed 8-seed distinct-document paired test (`64K/128K × 6.25%/12.5%`, Holm–Bonferroni):
+
+```bash
+python benchmarks/run_v51_p1_1_meang_mechanism.py --out results/my_gpu_p11_mechanism.json
+python benchmarks/run_v51_p1_2_8seed_paired.py --out results/my_gpu_p12_8seed.json
+```
+
+### 2.4 Cross-Hardware Generalization & All-Arm Paired CG Backfill (Table 7, Figs. 3a, 8)
+Runs `Calibrated AggQ-Anchor`, `AggQ-Raw Anchor`, `SSV-Merged`, and `SSV-RepQ` with all-arm paired Eager vs. CG draft backfill on Ada L4 (`4×64K`), A100, or PRO 6000:
+
+```bash
+python benchmarks/run_v51_p0_2_cross_hw_cal_aggq.py \
+  --target Qwen/Qwen2.5-3B-Instruct --draft Qwen/Qwen2.5-0.5B-Instruct \
+  --prompts /path/to/prompts.jsonl.gz --configs B4_64K \
+  --include-25pct --paired-backfill --out results/my_gpu_cross_hw.json
+python benchmarks/run_b11_fair_raw_and_3b_audit.py --out results/my_gpu_b11_fair_raw_3b.json
+python benchmarks/run_b11_s4c_cal_aggq_real83.py --n-en 43 --n-zh 40 --max-real-len 65536
+```
 
 ---
 
 ## 3. Track B — Full GB10 `Spark-X2.6-1.7B-FP8` Serving Reproduction (SGLang `0.5.20`)
 
-All primary paper tiers use **unmodified public Official Spark DSpark weights** (zero LoRA training) and frozen production sampling parameters ([`configs/sampling_prod_frozen.json`](configs/sampling_prod_frozen.json): `temperature=0.7, top_p=0.95, top_k=-1, min_p=0.0, enable_thinking=True`).
+All primary serving evaluations use **unmodified public Official Spark DSpark weights** (zero LoRA training) and frozen production sampling parameters ([`configs/sampling_prod_frozen.json`](configs/sampling_prod_frozen.json): `temperature=0.7, top_p=0.95, top_k=-1, min_p=0.0, enable_thinking=True`).
 
-### 3.1 Verify Environment & Dry-Run Launch Command
 ```bash
 ee-spark doctor
 ee-spark list-presets
-
-ee-spark launch \
-  --preset sparse-cr64-mean-22k \
+ee-spark launch --preset sparse-cr64-cal-aggq-anchor-22k \
   --model-path /path/to/Spark-X2.6-1.7B-FP8 \
   --draft-model-path /path/to/official-dspark \
   --dry-run
-```
 
-### 3.2 Launch Paper Deployment Tiers
-| Paper Tier | Preset Name | Turnkey Script |
-|---|---|---|
-| Causality-First Fixed-22K (`0.000000` leak) | `sparse-cr64-anchor-22k` | `bash deploy/run_sparse_cr64_anchor_22k.sh` |
-| Tier 2: Quality-Priority Fixed-22K | `sparse-cr64-mean-22k` | `bash deploy/run_sparse_cr64_mean_22k.sh` |
-| Tier 3: Throughput-Priority Fixed-16K | `sparse-cr64-mean-16k` | `bash deploy/run_sparse_cr64_mean_16k.sh` |
-| Tier 1: General-Purpose Dense Mixed-KV | `b4-mixed-int4-dynk` | `bash deploy/run_b4_mixed_int4_dynk.sh` |
-| Conservative FP8-KV Baseline | `b3-fp8-lossless` | `bash deploy/run_b3_fp8_lossless.sh` |
-| Optional Adaptive `Batch-AdaK` (App. B) | `b5-sparse-cr64-badak-256k` | `bash deploy/run_b5_sparse_cr64_badak_256k.sh` |
-
-Example launch:
-```bash
-MODEL_PATH=/path/to/Spark-X2.6-1.7B-FP8 \
-DRAFT_MODEL_PATH=/path/to/official-dspark \
-PORT=30000 \
-bash deploy/run_sparse_cr64_mean_22k.sh
+# Verify all 6 GPU invariants of the SGLang Calibrated AggQ-Anchor Triton kernel
+pytest -q tests/test_v51_spark_cal_aggq.py
 ```
+The full SGLang `0.5.20` Official-DSpark serving matrix (`20×12K` bypass, `20×64K`, `20×256K`, `40×256K`, `Ret60`) is archived verbatim in [`results/gb10_v51_p04_spark_sglang_cal_aggq.json`](results/gb10_v51_p04_spark_sglang_cal_aggq.json).
 
 ---
 
-## 4. Paper Figures, LaTeX Build, & Artifact-to-Result Mapping
+## 4. Paper v5.1 Figures & Dual LaTeX Builds (arXiv & Double-Blind Anonymous)
 
-Regenerate all paper figures directly from the sanitized JSONs in `results/` and recompile [`paper/manuscript.pdf`](paper/manuscript.pdf):
+Regenerate all 9 data-driven vector PDFs from `results/*.json`, compile the TikZ architecture diagram, and build both the non-anonymous arXiv preprint (`acmart[sigconf,nonacm]`) and the double-blind conference submission (`acmart[sigplan,10pt,anonymous,review,nonacm]`):
 
 ```bash
 python paper/scripts/generate_figures.py
-(cd paper && pdflatex manuscript.tex && bibtex manuscript && pdflatex manuscript.tex && pdflatex manuscript.tex)
+(cd paper/figures && pdflatex -interaction=nonstopmode fig0_system_overview.tex)
+(cd paper/arxiv && pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex)
+(cd paper/anonymous && pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex)
 ```
 
-Every raw sanitized JSON artifact backing the paper's tables and figures is archived in [`results/`](results/README.md) with full SHA-256 bank provenance and per-seed breakdowns:
-- **Table 1 / Fig. 3**: `results/gb10_b7_sparse_concurrency.json`, `results/gb10_b9_s3_matched_bypass_and_agent_slo.json`, `results/gb10_b10_s3_dense_eos_and_3seed_slo.json`
-- **Table 2**: `results/gb10_b10_s7_anchor_calibration_ablation.json`, `results/gb10_b10_s8_p0_correctness_audit.json`
-- **Table 3 / Fig. 4**: `results/gb10_b9_s1_2x3_ablation_and_far.json`, `results/gb10_b10_s3_dense_eos_and_3seed_slo.json`
-- **Table 4**: `results/gb10_b10_s1_causality_ssv_skive.json`
-- **Table 5 / Fig. 2b / Fig. 5a**: `results/gb10_b10_s9_postfix_pareto_needle.json`
-- **Fig. 5b**: `results/gb10_b10_s3_dense_eos_and_3seed_slo.json`
-- **Table 6 / Fig. 6a**: `results/gb10_b9_s2_active_sparse_quality.json`
-- **Table 7 / Fig. 6b**: `results/gb10_b10_s4_sealed_holdout_cert.json`, `results/gb10_b10_s4_zh180_fixed.json`
-- **Table 8 / Fig. 7**: `results/gb10_b10_s6_*.json`, `results/gb10_b10_s8_p0_correctness_audit.json`, `results/gb10_b10_s9_postfix_pareto_needle.json`, `results/colab_rtx_pro_6000_*_postfix.json`, `results/colab_a100_*_postfix.json`
-- **Appendix A / Fig. 8**: `results/gb10_b7_official_vs_lora.json`
-- **Appendix B / Fig. 9**: `results/gb10_b7_paper_ablations.json`
+See [`results/README.md`](results/README.md) and [`results/paper_claims_provenance.json`](results/paper_claims_provenance.json) for the complete machine-verifiable claim-to-JSON mapping across all 47 sanitized JSON artifacts.

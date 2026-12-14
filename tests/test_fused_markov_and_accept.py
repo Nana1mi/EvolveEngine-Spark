@@ -5,6 +5,9 @@ Standalone Unit Parity + CUDA-Graph + Speed Benchmark on .216 for:
 """
 import sys
 from pathlib import Path
+if "pytest" in sys.modules:
+    import pytest
+    pytest.importorskip("triton")
 import torch
 import torch.nn as nn
 

@@ -1,0 +1,329 @@
+%%% -*-BibTeX-*-
+%%% Do NOT edit. File created by BibTeX with style
+%%% ACM-Reference-Format-Journals [18-Jan-2012].
+
+\begin{thebibliography}{23}
+
+%%% ====================================================================
+%%% NOTE TO THE USER: you can override these defaults by providing
+%%% customized versions of any of these macros before the \bibliography
+%%% command.  Each of them MUST provide its own final punctuation,
+%%% except for \shownote{} and \showURL{}.  The latter does
+%%% not use final punctuation, in order to avoid confusing it with
+%%% the Web address.
+%%%
+%%% To suppress output of a particular field, define its macro to expand
+%%% to an empty string, or better, \unskip, like this:
+%%%
+%%% \newcommand{\showURL}[1]{\unskip}   % LaTeX syntax
+%%%
+%%% \def \showURL #1{\unskip}           % plain TeX syntax
+%%%
+%%% ====================================================================
+
+\ifx \showCODEN    \undefined \def \showCODEN     #1{\unskip}     \fi
+\ifx \showISBNx    \undefined \def \showISBNx     #1{\unskip}     \fi
+\ifx \showISBNxiii \undefined \def \showISBNxiii  #1{\unskip}     \fi
+\ifx \showISSN     \undefined \def \showISSN      #1{\unskip}     \fi
+\ifx \showLCCN     \undefined \def \showLCCN      #1{\unskip}     \fi
+\ifx \shownote     \undefined \def \shownote      #1{#1}          \fi
+\ifx \showarticletitle \undefined \def \showarticletitle #1{#1}   \fi
+\ifx \showURL      \undefined \def \showURL       {\relax}        \fi
+% The following commands are used for tagged output and should be
+% invisible to TeX
+\providecommand\bibfield[2]{#2}
+\providecommand\bibinfo[2]{#2}
+\providecommand\natexlab[1]{#1}
+\providecommand\showeprint[2][]{arXiv:#2}
+\makeatletter
+\@ifundefined{NAT@parse@date}{}{\let\NAT@parse@date@orig\NAT@parse@date}
+\@ifundefined{NAT@parse@date}{}{\def\NAT@parse@date#1#2#3#4#5#6@@{\NAT@parse@date@orig#1#2#3#4#5#6@@\def\NAT@tempyear{0000}\def\NAT@tempexlab{{?}}\ifx\NAT@year\NAT@tempyear\ifx\NAT@exlab\NAT@tempexlab\def\NAT@date{[n.\,d.]}\else\edef\NAT@date{[n.\,d.]\NAT@exlab}\fi\fi}}
+\makeatother
+
+\bibitem[Ainslie et~al\mbox{.}(2023)]%
+        {ainslie2023gqa}
+\bibfield{author}{\bibinfo{person}{Joshua Ainslie}, \bibinfo{person}{James
+  Lee-Thorp}, \bibinfo{person}{Michiel de Jong}, \bibinfo{person}{Yury
+  Zemlyanskiy}, \bibinfo{person}{Federico Lebr{\'o}n}, {and}
+  \bibinfo{person}{Sumit Sanghai}.} \bibinfo{year}{2023}\natexlab{}.
+\newblock \showarticletitle{{GQA}: Training Generalized Multi-Query Transformer
+  Models from Multi-Head Checkpoints}. In \bibinfo{booktitle}{\emph{Proceedings
+  of the 2023 Conference on Empirical Methods in Natural Language Processing
+  (EMNLP)}}.
+\newblock
+
+
+\bibitem[Anonymous(2026)]%
+        {anonymous2026skive}
+\bibfield{author}{\bibinfo{person}{Anonymous}.}
+  \bibinfo{year}{2026}\natexlab{}.
+\newblock \bibinfo{title}{{SKIVE}: Sparse-{KV} Importance-Scheduled
+  Verification by Expected True Positives}.
+\newblock \bibinfo{howpublished}{OpenReview Preprint (ICLR 2027 Submission
+  50368, under review)}.
+\newblock
+
+
+\bibitem[Ashkboos et~al\mbox{.}(2024)]%
+        {ashkboos2024quarot}
+\bibfield{author}{\bibinfo{person}{Saleh Ashkboos}, \bibinfo{person}{Amirkeivan
+  Mohtashami}, \bibinfo{person}{Maximilian~L. Croci}, \bibinfo{person}{Bo Li},
+  \bibinfo{person}{Pashmina Cameron}, \bibinfo{person}{Martin Jaggi},
+  \bibinfo{person}{Dan Alistarh}, \bibinfo{person}{Torsten Hoefler}, {and}
+  \bibinfo{person}{James Hensman}.} \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{{QuaRot}: Outlier-Free 4-Bit Inference in Rotated
+  {LLMs}}. In \bibinfo{booktitle}{\emph{Advances in Neural Information
+  Processing Systems (NeurIPS)}}.
+\newblock
+
+
+\bibitem[Bai et~al\mbox{.}(2024)]%
+        {bai2024longbench2}
+\bibfield{author}{\bibinfo{person}{Yushi Bai}, \bibinfo{person}{Shangqing Tu},
+  \bibinfo{person}{Jiajie Zhang}, \bibinfo{person}{Hao Peng},
+  \bibinfo{person}{Xiaozhi Wang}, \bibinfo{person}{Xin Lv},
+  \bibinfo{person}{Shulin Zheng}, \bibinfo{person}{Jiazheng Xu},
+  \bibinfo{person}{Lei Chen}, \bibinfo{person}{Lei Hou},
+  \bibinfo{person}{Yuxiao Dong}, \bibinfo{person}{Jie Tang}, {and}
+  \bibinfo{person}{Juanzi Li}.} \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{{LongBench v2}: Towards Deeper Understanding and
+  Reasoning on Realistic Long-Context Multitasks}.
+\newblock \bibinfo{journal}{\emph{arXiv preprint arXiv:2412.15204}}
+  (\bibinfo{year}{2024}).
+\newblock
+
+
+\bibitem[Chen et~al\mbox{.}(2023)]%
+        {chen2023accelerating}
+\bibfield{author}{\bibinfo{person}{Charlie Chen}, \bibinfo{person}{Sebastian
+  Borgeaud}, \bibinfo{person}{Geoffrey Irving}, \bibinfo{person}{Jean-Baptiste
+  Lespiau}, \bibinfo{person}{Laurent Sifre}, {and} \bibinfo{person}{John
+  Jumper}.} \bibinfo{year}{2023}\natexlab{}.
+\newblock \showarticletitle{Accelerating Large Language Model Decoding with
+  Speculative Sampling}.
+\newblock \bibinfo{journal}{\emph{arXiv preprint arXiv:2302.01318}}
+  (\bibinfo{year}{2023}).
+\newblock
+
+
+\bibitem[Chen et~al\mbox{.}(2026)]%
+        {chen2026longbenchpro}
+\bibfield{author}{\bibinfo{person}{Ziyang Chen}, \bibinfo{person}{Xing Wu},
+  \bibinfo{person}{Junlong Jia}, \bibinfo{person}{Chaochen Gao},
+  \bibinfo{person}{Qi Fu}, \bibinfo{person}{Debing Zhang}, {and}
+  \bibinfo{person}{Songlin Hu}.} \bibinfo{year}{2026}\natexlab{}.
+\newblock \showarticletitle{{LongBench Pro}: A More Realistic and Comprehensive
+  Bilingual Long-Context Evaluation Benchmark}.
+\newblock \bibinfo{journal}{\emph{arXiv preprint arXiv:2601.02872}}
+  (\bibinfo{year}{2026}).
+\newblock
+
+
+\bibitem[Hooper et~al\mbox{.}(2024)]%
+        {hooper2024kvquant}
+\bibfield{author}{\bibinfo{person}{Coleman Hooper}, \bibinfo{person}{Sehoon
+  Kim}, \bibinfo{person}{Hiva Mohammadzadeh}, \bibinfo{person}{Michael~W.
+  Mahoney}, \bibinfo{person}{Yakun~Sophia Shao}, \bibinfo{person}{Kurt
+  Keutzer}, {and} \bibinfo{person}{Amir Gholami}.}
+  \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{{KVQuant}: Towards 10 Million Context Length {LLM}
+  Inference with {KV} Cache Quantization}. In
+  \bibinfo{booktitle}{\emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}}.
+\newblock
+
+
+\bibitem[Hsieh et~al\mbox{.}(2024)]%
+        {hsieh2024ruler}
+\bibfield{author}{\bibinfo{person}{Cheng-Ping Hsieh}, \bibinfo{person}{Simeng
+  Sun}, \bibinfo{person}{Samuel Kriman}, \bibinfo{person}{Shantanu Acharya},
+  \bibinfo{person}{Dima Rekesh}, \bibinfo{person}{Fei Jia},
+  \bibinfo{person}{Yang Zhang}, {and} \bibinfo{person}{Boris Ginsburg}.}
+  \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{{RULER}: What's the Real Context Size of Your
+  Long-Context Language Models?}. In \bibinfo{booktitle}{\emph{Conference on
+  Language Modeling (COLM)}}.
+\newblock
+
+
+\bibitem[{iFLYTEK Spark Team}(2026)]%
+        {iflytek2026spark}
+\bibfield{author}{\bibinfo{person}{{iFLYTEK Spark Team}}.}
+  \bibinfo{year}{2026}\natexlab{}.
+\newblock \bibinfo{title}{{Spark-X2.6-1.7B} and Official {DSpark} Open-Weight
+  Checkpoints}.
+\newblock \bibinfo{howpublished}{Open-weight model release (Apache-2.0),
+  Hugging Face / ModelScope (\texttt{XHToken})}.
+\newblock
+
+
+\bibitem[Leviathan et~al\mbox{.}(2023)]%
+        {leviathan2023fast}
+\bibfield{author}{\bibinfo{person}{Yaniv Leviathan}, \bibinfo{person}{Matan
+  Kalman}, {and} \bibinfo{person}{Yossi Matias}.}
+  \bibinfo{year}{2023}\natexlab{}.
+\newblock \showarticletitle{Fast Inference from {Transformers} via Speculative
+  Decoding}. In \bibinfo{booktitle}{\emph{Proceedings of the 40th International
+  Conference on Machine Learning (ICML)}}.
+\newblock
+
+
+\bibitem[Li et~al\mbox{.}(2024)]%
+        {li2024snapkv}
+\bibfield{author}{\bibinfo{person}{Yuhong Li}, \bibinfo{person}{Yingbing
+  Huang}, \bibinfo{person}{Bowen Yang}, \bibinfo{person}{Bharat Venkitesh},
+  \bibinfo{person}{Acyr Locatelli}, \bibinfo{person}{Hanchen Ye},
+  \bibinfo{person}{Tianle Cai}, \bibinfo{person}{Patrick Lewis}, {and}
+  \bibinfo{person}{Deming Chen}.} \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{{SnapKV}: {LLM} Knows What You are Looking for
+  Before Generation}. In \bibinfo{booktitle}{\emph{Advances in Neural
+  Information Processing Systems (NeurIPS)}}.
+\newblock
+
+
+\bibitem[Liu et~al\mbox{.}(2024)]%
+        {liu2024kivi}
+\bibfield{author}{\bibinfo{person}{Zirui Liu}, \bibinfo{person}{Jiayi Yuan},
+  \bibinfo{person}{Hongye Jin}, \bibinfo{person}{Shaochen Zhong},
+  \bibinfo{person}{Zhaozhuo Xu}, \bibinfo{person}{Vladimir Braverman},
+  \bibinfo{person}{Beidi Chen}, {and} \bibinfo{person}{Xia Hu}.}
+  \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{{KIVI}: A Tuning-Free Asymmetric 2bit Quantization
+  for {KV} Cache}. In \bibinfo{booktitle}{\emph{Proceedings of the 41st
+  International Conference on Machine Learning (ICML)}}.
+\newblock
+
+
+\bibitem[Peng et~al\mbox{.}(2024)]%
+        {peng2024yarn}
+\bibfield{author}{\bibinfo{person}{Bowen Peng}, \bibinfo{person}{Jeffrey
+  Quesnelle}, \bibinfo{person}{Honglu Fan}, {and} \bibinfo{person}{Enrico
+  Shippole}.} \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{{YaRN}: Efficient Context Window Extension of Large
+  Language Models}. In \bibinfo{booktitle}{\emph{International Conference on
+  Learning Representations (ICLR)}}.
+\newblock
+
+
+\bibitem[{Qwen Team}(2024)]%
+        {yang2024qwen25}
+\bibfield{author}{\bibinfo{person}{{Qwen Team}}.}
+  \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{{Qwen2.5} Technical Report}.
+\newblock \bibinfo{journal}{\emph{arXiv preprint arXiv:2412.15115}}
+  (\bibinfo{year}{2024}).
+\newblock
+
+
+\bibitem[Sadhukhan et~al\mbox{.}(2025)]%
+        {sadhukhan2025magicdec}
+\bibfield{author}{\bibinfo{person}{Ranajoy Sadhukhan}, \bibinfo{person}{Jian
+  Chen}, \bibinfo{person}{Zhuoming Chen}, \bibinfo{person}{Vashisth Tiwari},
+  \bibinfo{person}{Ruihang Lai}, \bibinfo{person}{Jinyuan Shi},
+  \bibinfo{person}{Ian En-Hsu Yen}, \bibinfo{person}{Avner May},
+  \bibinfo{person}{Tianqi Chen}, {and} \bibinfo{person}{Beidi Chen}.}
+  \bibinfo{year}{2025}\natexlab{}.
+\newblock \showarticletitle{{MagicDec}: Breaking the Latency-Throughput
+  Tradeoff for Long Context Generation with Speculative Decoding}. In
+  \bibinfo{booktitle}{\emph{International Conference on Learning
+  Representations (ICLR)}}.
+\newblock
+
+
+\bibitem[Shah(2025)]%
+        {shah2025specattn}
+\bibfield{author}{\bibinfo{person}{Harsh Shah}.}
+  \bibinfo{year}{2025}\natexlab{}.
+\newblock \showarticletitle{{SpecAttn}: Speculating Sparse Attention}.
+\newblock \bibinfo{journal}{\emph{arXiv preprint arXiv:2510.27641}}
+  (\bibinfo{year}{2025}).
+\newblock
+
+
+\bibitem[Sun et~al\mbox{.}(2024)]%
+        {sun2024triforce}
+\bibfield{author}{\bibinfo{person}{Hanshi Sun}, \bibinfo{person}{Zhuoming
+  Chen}, \bibinfo{person}{Xinyu Yang}, \bibinfo{person}{Yuandong Tian}, {and}
+  \bibinfo{person}{Beidi Chen}.} \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{{TriForce}: Lossless Acceleration of Long Sequence
+  Generation with Hierarchical Speculative Decoding}. In
+  \bibinfo{booktitle}{\emph{Conference on Language Modeling (COLM)}}.
+\newblock
+
+
+\bibitem[Tang et~al\mbox{.}(2024)]%
+        {tang2024quest}
+\bibfield{author}{\bibinfo{person}{Jiaming Tang}, \bibinfo{person}{Yilong
+  Zhao}, \bibinfo{person}{Kan Zhu}, \bibinfo{person}{Guangxuan Xiao},
+  \bibinfo{person}{Baris Kasikci}, {and} \bibinfo{person}{Song Han}.}
+  \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{{Quest}: Query-Aware Sparsity for Efficient
+  Long-Context {LLM} Inference}. In \bibinfo{booktitle}{\emph{Proceedings of
+  the 41st International Conference on Machine Learning (ICML)}}.
+\newblock
+
+
+\bibitem[Wang et~al\mbox{.}(2026)]%
+        {wang2026ssv}
+\bibfield{author}{\bibinfo{person}{Zhibin Wang}, \bibinfo{person}{Ziyu Zhong},
+  \bibinfo{person}{Nuo Shen}, \bibinfo{person}{Yuhang Zhou},
+  \bibinfo{person}{Rong Gu}, {and} \bibinfo{person}{Sheng Zhong}.}
+  \bibinfo{year}{2026}\natexlab{}.
+\newblock \showarticletitle{{SSV}: Sparse Speculative Verification for
+  Efficient {LLM} Inference}.
+\newblock \bibinfo{journal}{\emph{arXiv preprint arXiv:2605.19893}}
+  (\bibinfo{year}{2026}).
+\newblock
+
+
+\bibitem[Xiao et~al\mbox{.}(2024)]%
+        {xiao2024streamingllm}
+\bibfield{author}{\bibinfo{person}{Guangxuan Xiao}, \bibinfo{person}{Yuandong
+  Tian}, \bibinfo{person}{Beidi Chen}, \bibinfo{person}{Song Han}, {and}
+  \bibinfo{person}{Mike Lewis}.} \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{Efficient Streaming Language Models with Attention
+  Sinks}. In \bibinfo{booktitle}{\emph{International Conference on Learning
+  Representations (ICLR)}}.
+\newblock
+
+
+\bibitem[Yue et~al\mbox{.}(2026)]%
+        {yue2026vegas}
+\bibfield{author}{\bibinfo{person}{Yikang Yue}, \bibinfo{person}{Yuqi Xue},
+  {and} \bibinfo{person}{Jian Huang}.} \bibinfo{year}{2026}\natexlab{}.
+\newblock \showarticletitle{{Vegas}: Self-Speculative Decoding with
+  Verification-Guided Sparse Attention}. In
+  \bibinfo{booktitle}{\emph{Proceedings of the 43rd International Conference on
+  Machine Learning (ICML) (arXiv:2602.07223)}}.
+\newblock
+
+
+\bibitem[Zheng et~al\mbox{.}(2024)]%
+        {zheng2024sglang}
+\bibfield{author}{\bibinfo{person}{Lianmin Zheng}, \bibinfo{person}{Liangsheng
+  Yin}, \bibinfo{person}{Zhiqiang Xie}, \bibinfo{person}{Chuyue Sun},
+  \bibinfo{person}{Jeff Huang}, \bibinfo{person}{Cody~Hao Yu},
+  \bibinfo{person}{Shiyi Cao}, \bibinfo{person}{Christos Kozyrakis},
+  \bibinfo{person}{Ion Stoica}, \bibinfo{person}{Joseph~E. Gonzalez},
+  \bibinfo{person}{Clark Barrett}, {and} \bibinfo{person}{Ying Sheng}.}
+  \bibinfo{year}{2024}\natexlab{}.
+\newblock \showarticletitle{{SGLang}: Efficient Execution of Structured
+  Language Model Programs}. In \bibinfo{booktitle}{\emph{Advances in Neural
+  Information Processing Systems (NeurIPS)}}.
+\newblock
+
+
+\bibitem[Zhu et~al\mbox{.}(2026)]%
+        {zhu2026tracelab}
+\bibfield{author}{\bibinfo{person}{Kan Zhu}, \bibinfo{person}{Mathew Jacob},
+  \bibinfo{person}{Chenxi Ma}, \bibinfo{person}{Yi Pan},
+  \bibinfo{person}{Stephanie Wang}, \bibinfo{person}{Arvind Krishnamurthy},
+  {and} \bibinfo{person}{Baris Kasikci}.} \bibinfo{year}{2026}\natexlab{}.
+\newblock \showarticletitle{{TraceLab}: Characterizing Coding Agent Workloads
+  for {LLM} Serving}.
+\newblock \bibinfo{journal}{\emph{arXiv preprint arXiv:2606.30560}}
+  (\bibinfo{year}{2026}).
+\newblock
+
+
+\end{thebibliography}

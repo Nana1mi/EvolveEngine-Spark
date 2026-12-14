@@ -1,0 +1,37 @@
+================================================================================
+arXiv Submission Metadata Draft — FOR HUMAN AUTHOR CONFIRMATION BEFORE UPLOAD
+(Paper v5.1 — Frozen Final Research Closure)
+================================================================================
+
+[TITLE]
+Calibrated Joint Sparse Attention for Batched Speculative Verification
+
+[AUTHORS — CONFIRM / ADD ANY CO-AUTHORS BEFORE SUBMISSION]
+Jiazheng Sun (School of Computer Science, Nanjing University, hainatsu@gmail.com)
+# NOTE: Do NOT upload until co-author list/order (if any) and final approvals
+# are confirmed.
+
+[CATEGORIES]
+Primary:   cs.DC (Distributed, Parallel, and Cluster Computing)
+Secondary: cs.LG (Machine Learning)
+Optional:  cs.AR (Hardware Architecture)
+
+[COMMENTS — UPDATE PAGE COUNT IF EDITED]
+16 pages, 10 figures, 8 tables. Source code, standalone multi-GPU benchmarks (Qwen2.5-7B/3B and Spark-X2.6-1.7B), 47 sanitized experimental logs (including paper_claims_provenance.json and full raw outputs for audited real long-context tasks), and reproduction guides available at https://github.com/Nana1mi/EvolveEngine-Spark.
+
+[REPORT-NO / JOURNAL-REF / DOI]
+(Leave BLANK — do NOT fill fabricated arXiv ID, venue, or DOI.)
+
+[ABSTRACT — PLAIN TEXT FOR arXiv WEB FORM (243 WORDS)]
+High-concurrency long-context LLM serving is bounded by key-value (KV) cache bandwidth. In batched speculative decoding verifying K+1 tokens across G grouped-query attention (GQA) heads, independent per-query and per-head block sparsity inflates unique KV block fetches by 2.44x-3.43x (4:1), 2.58x-3.74x (7:1), and 2.96x-3.64x (8:1 GQA). Enforcing a shared 1.0x read budget eliminates union blowup, but couples causal routing, cross-head score balance, and multi-step retrieval stability.
+
+We present calibrated joint sparse verification, combining: (1) shared-budget verification with Split-K gather and CUDA-Graphed draft backfill; (2) window-conditional causality under fixed-budget Anchor (slot-0) routing; and (3) calibrated query pre-aggregation (Calibrated AggQ-Anchor), which equalizes head score scales via S=128 sampled moments and proves exact-arithmetic centering invariance for single-dot scoring.
+
+Across Qwen2.5-7B, Qwen2.5-3B, and full SGLang Spark-X2.6-1.7B serving on four GPUs (GB10, L4, RTX PRO 6000, A100), fair same-kernel evaluations establish clear attribution. At 25% KV on Qwen2.5-7B (64K), Calibrated AggQ-Anchor reaches 91.7% retrieval (55/60 vs. 56/60 dense) at 0.91 GiB/step (147.1 tok/s at B=8, 1.52x dense), outperforming read-matched SSV-Merged (80.0% at 1.15 GiB, p=0.0156) and longest-prefix SSV-RepQ (41.7%-83.3%, p<10^-6 at 6.25%, 8.3%-10.4% causality flips vs. 0/48). In full SGLang serving with unmodified zero-training Official DSpark, it serves 40x256K private contexts at 1,480-1,656 whole (2,395-2,435 steady) tok/s (2.67x-3.25x dense, 60/60 retrieval). Pre-registered 8-seed distinct-document tests confirm statistical throughput parity with fair AggQ-Raw (-0.06 tok/s, p=0.98), explained by mild MeanG scale variance (22.1% -> 2.7%) versus severe MaxG head monopoly (86.1% -> 28.6%) and block churn. Tight 6.25% sparsity degrades retrieval (76.7%), and evaluation is scoped to single-GPU <=7B models.
+
+[CODE & ARTIFACT REPOSITORY]
+https://github.com/Nana1mi/EvolveEngine-Spark (Apache-2.0)
+
+[arXiv LICENSE OPTIONS — AUTHOR TO SELECT ON SUBMISSION FORM]
+1. arXiv.org perpetual, non-exclusive license to distribute (RECOMMENDED default for future ACM/USENIX submissions).
+2. CC BY 4.0 (Creative Commons Attribution 4.0 International).

@@ -1,0 +1,4173 @@
+{
+  "entry_id": "B11_S4C_CALIBRATED_AGGQ_REAL83_QUALITY",
+  "hardware": {
+    "gpu_name": "NVIDIA GB10",
+    "vram_gib": 119.69
+  },
+  "target_model": "qwen25_7b_instruct",
+  "draft_model": "qwen25_05b_instruct",
+  "completed_items": 83,
+  "total_items": 83,
+  "dense_determinism_checks": [
+    {
+      "id": "en_66f6a14dbb02136c067c2453",
+      "exact_head_match": true,
+      "exact_n_tokens_match": true,
+      "exact_grade_match": true
+    },
+    {
+      "id": "en_66f6b623bb02136c067c2646",
+      "exact_head_match": true,
+      "exact_n_tokens_match": true,
+      "exact_grade_match": true
+    },
+    {
+      "id": "lbpro-zh-28f1254456fbb6953e9df346b17ba2f3d7d712b0b347d72171c2865ef565499b",
+      "exact_head_match": true,
+      "exact_n_tokens_match": true,
+      "exact_grade_match": true
+    },
+    {
+      "id": "lbpro-zh-285c204f795e9c1163f11c5f26f615ade2b14055ebc1110ef4b281dcf0955909",
+      "exact_head_match": true,
+      "exact_n_tokens_match": true,
+      "exact_grade_match": true
+    }
+  ],
+  "suites": {
+    "en_longbench_v2": {
+      "n": 43,
+      "mean_L": 33213.0,
+      "min_L": 16503,
+      "max_L": 62481,
+      "active_sparse_pct": 100.0,
+      "arms": {
+        "Dense_BF16": {
+          "correct": 15,
+          "n": 43,
+          "acc_pct": 34.88,
+          "mean_spec_acc_pct": 30.38
+        },
+        "AggQ_Raw_Anchor": {
+          "correct": 15,
+          "n": 43,
+          "acc_pct": 34.88,
+          "mean_spec_acc_pct": 27.75
+        },
+        "AggQ_Raw_Mean": {
+          "correct": 17,
+          "n": 43,
+          "acc_pct": 39.53,
+          "mean_spec_acc_pct": 29.61
+        },
+        "Fused_Raw_MaxG_Anchor": {
+          "correct": 13,
+          "n": 43,
+          "acc_pct": 30.23,
+          "mean_spec_acc_pct": 27.74
+        },
+        "Ours_SampledZ_Anchor": {
+          "correct": 14,
+          "n": 43,
+          "acc_pct": 32.56,
+          "mean_spec_acc_pct": 29.23
+        },
+        "Ours_SampledZ_Mean": {
+          "correct": 15,
+          "n": 43,
+          "acc_pct": 34.88,
+          "mean_spec_acc_pct": 30.49
+        },
+        "Calibrated_AggQ_Anchor": {
+          "correct": 17,
+          "n": 43,
+          "acc_pct": 39.53,
+          "mean_spec_acc_pct": 29.18
+        },
+        "Calibrated_AggQ_Mean": {
+          "correct": 18,
+          "n": 43,
+          "acc_pct": 41.86,
+          "mean_spec_acc_pct": 30.24
+        }
+      },
+      "paired_cal_anchor_vs": {
+        "Dense_BF16": {
+          "n": 43,
+          "ref_acc_pct": 34.88,
+          "cand_acc_pct": 39.53,
+          "delta_pp": 4.65,
+          "ci95_pp": [
+            -6.56,
+            15.86
+          ],
+          "wins": 4,
+          "losses": 2,
+          "mcnemar_p": 0.6875
+        },
+        "AggQ_Raw_Anchor": {
+          "n": 43,
+          "ref_acc_pct": 34.88,
+          "cand_acc_pct": 39.53,
+          "delta_pp": 4.65,
+          "ci95_pp": [
+            -1.72,
+            11.02
+          ],
+          "wins": 2,
+          "losses": 0,
+          "mcnemar_p": 0.5
+        },
+        "AggQ_Raw_Mean": {
+          "n": 43,
+          "ref_acc_pct": 39.53,
+          "cand_acc_pct": 39.53,
+          "delta_pp": 0.0,
+          "ci95_pp": [
+            -9.22,
+            9.22
+          ],
+          "wins": 2,
+          "losses": 2,
+          "mcnemar_p": 1.0
+        },
+        "Fused_Raw_MaxG_Anchor": {
+          "n": 43,
+          "ref_acc_pct": 30.23,
+          "cand_acc_pct": 39.53,
+          "delta_pp": 9.3,
+          "ci95_pp": [
+            0.52,
+            18.09
+          ],
+          "wins": 4,
+          "losses": 0,
+          "mcnemar_p": 0.125
+        },
+        "Ours_SampledZ_Anchor": {
+          "n": 43,
+          "ref_acc_pct": 32.56,
+          "cand_acc_pct": 39.53,
+          "delta_pp": 6.98,
+          "ci95_pp": [
+            -5.04,
+            19.0
+          ],
+          "wins": 5,
+          "losses": 2,
+          "mcnemar_p": 0.4531
+        },
+        "Ours_SampledZ_Mean": {
+          "n": 43,
+          "ref_acc_pct": 34.88,
+          "cand_acc_pct": 39.53,
+          "delta_pp": 4.65,
+          "ci95_pp": [
+            -6.56,
+            15.86
+          ],
+          "wins": 4,
+          "losses": 2,
+          "mcnemar_p": 0.6875
+        },
+        "Calibrated_AggQ_Mean": {
+          "n": 43,
+          "ref_acc_pct": 41.86,
+          "cand_acc_pct": 39.53,
+          "delta_pp": -2.33,
+          "ci95_pp": [
+            -12.61,
+            7.96
+          ],
+          "wins": 2,
+          "losses": 3,
+          "mcnemar_p": 1.0
+        }
+      },
+      "paired_vs_dense": {
+        "AggQ_Raw_Anchor": {
+          "n": 43,
+          "ref_acc_pct": 34.88,
+          "cand_acc_pct": 34.88,
+          "delta_pp": 0.0,
+          "ci95_pp": [
+            -9.22,
+            9.22
+          ],
+          "wins": 2,
+          "losses": 2,
+          "mcnemar_p": 1.0
+        },
+        "AggQ_Raw_Mean": {
+          "n": 43,
+          "ref_acc_pct": 34.88,
+          "cand_acc_pct": 39.53,
+          "delta_pp": 4.65,
+          "ci95_pp": [
+            -1.72,
+            11.02
+          ],
+          "wins": 2,
+          "losses": 0,
+          "mcnemar_p": 0.5
+        },
+        "Fused_Raw_MaxG_Anchor": {
+          "n": 43,
+          "ref_acc_pct": 34.88,
+          "cand_acc_pct": 30.23,
+          "delta_pp": -4.65,
+          "ci95_pp": [
+            -13.77,
+            4.47
+          ],
+          "wins": 1,
+          "losses": 3,
+          "mcnemar_p": 0.625
+        },
+        "Ours_SampledZ_Anchor": {
+          "n": 43,
+          "ref_acc_pct": 34.88,
+          "cand_acc_pct": 32.56,
+          "delta_pp": -2.33,
+          "ci95_pp": [
+            -6.88,
+            2.23
+          ],
+          "wins": 0,
+          "losses": 1,
+          "mcnemar_p": 1.0
+        },
+        "Ours_SampledZ_Mean": {
+          "n": 43,
+          "ref_acc_pct": 34.88,
+          "cand_acc_pct": 34.88,
+          "delta_pp": 0.0,
+          "ci95_pp": [
+            -9.22,
+            9.22
+          ],
+          "wins": 2,
+          "losses": 2,
+          "mcnemar_p": 1.0
+        },
+        "Calibrated_AggQ_Anchor": {
+          "n": 43,
+          "ref_acc_pct": 34.88,
+          "cand_acc_pct": 39.53,
+          "delta_pp": 4.65,
+          "ci95_pp": [
+            -6.56,
+            15.86
+          ],
+          "wins": 4,
+          "losses": 2,
+          "mcnemar_p": 0.6875
+        },
+        "Calibrated_AggQ_Mean": {
+          "n": 43,
+          "ref_acc_pct": 34.88,
+          "cand_acc_pct": 41.86,
+          "delta_pp": 6.98,
+          "ci95_pp": [
+            -0.73,
+            14.68
+          ],
+          "wins": 3,
+          "losses": 0,
+          "mcnemar_p": 0.25
+        }
+      }
+    },
+    "zh_longbench_pro": {
+      "n": 40,
+      "mean_L": 26391.0,
+      "min_L": 16494,
+      "max_L": 35328,
+      "active_sparse_pct": 100.0,
+      "arms": {
+        "Dense_BF16": {
+          "recall_pct": 29.34,
+          "f1_pct": 53.91,
+          "mean_spec_acc_pct": 31.97
+        },
+        "AggQ_Raw_Anchor": {
+          "recall_pct": 29.06,
+          "f1_pct": 53.91,
+          "mean_spec_acc_pct": 33.22
+        },
+        "AggQ_Raw_Mean": {
+          "recall_pct": 29.46,
+          "f1_pct": 53.09,
+          "mean_spec_acc_pct": 33.24
+        },
+        "Fused_Raw_MaxG_Anchor": {
+          "recall_pct": 30.15,
+          "f1_pct": 58.0,
+          "mean_spec_acc_pct": 35.0
+        },
+        "Ours_SampledZ_Anchor": {
+          "recall_pct": 31.52,
+          "f1_pct": 57.0,
+          "mean_spec_acc_pct": 35.1
+        },
+        "Ours_SampledZ_Mean": {
+          "recall_pct": 26.48,
+          "f1_pct": 53.63,
+          "mean_spec_acc_pct": 33.52
+        },
+        "Calibrated_AggQ_Anchor": {
+          "recall_pct": 37.5,
+          "f1_pct": 60.67,
+          "mean_spec_acc_pct": 30.7
+        },
+        "Calibrated_AggQ_Mean": {
+          "recall_pct": 31.37,
+          "f1_pct": 52.99,
+          "mean_spec_acc_pct": 32.53
+        }
+      },
+      "paired_cal_anchor_vs": {
+        "Dense_BF16": {
+          "recall": {
+            "n": 40,
+            "ref_mean_pct": 29.34,
+            "cand_mean_pct": 37.5,
+            "delta_pp": 8.16,
+            "ci95_pp": [
+              0.59,
+              15.73
+            ]
+          },
+          "f1": {
+            "n": 40,
+            "ref_mean_pct": 53.91,
+            "cand_mean_pct": 60.67,
+            "delta_pp": 6.76,
+            "ci95_pp": [
+              0.34,
+              13.18
+            ]
+          }
+        },
+        "AggQ_Raw_Anchor": {
+          "recall": {
+            "n": 40,
+            "ref_mean_pct": 29.06,
+            "cand_mean_pct": 37.5,
+            "delta_pp": 8.44,
+            "ci95_pp": [
+              0.14,
+              16.73
+            ]
+          },
+          "f1": {
+            "n": 40,
+            "ref_mean_pct": 53.91,
+            "cand_mean_pct": 60.67,
+            "delta_pp": 6.77,
+            "ci95_pp": [
+              -0.58,
+              14.11
+            ]
+          }
+        },
+        "AggQ_Raw_Mean": {
+          "recall": {
+            "n": 40,
+            "ref_mean_pct": 29.46,
+            "cand_mean_pct": 37.5,
+            "delta_pp": 8.04,
+            "ci95_pp": [
+              -2.04,
+              18.13
+            ]
+          },
+          "f1": {
+            "n": 40,
+            "ref_mean_pct": 53.09,
+            "cand_mean_pct": 60.67,
+            "delta_pp": 7.58,
+            "ci95_pp": [
+              -0.81,
+              15.98
+            ]
+          }
+        },
+        "Fused_Raw_MaxG_Anchor": {
+          "recall": {
+            "n": 40,
+            "ref_mean_pct": 30.15,
+            "cand_mean_pct": 37.5,
+            "delta_pp": 7.35,
+            "ci95_pp": [
+              0.04,
+              14.66
+            ]
+          },
+          "f1": {
+            "n": 40,
+            "ref_mean_pct": 58.0,
+            "cand_mean_pct": 60.67,
+            "delta_pp": 2.68,
+            "ci95_pp": [
+              -3.6,
+              8.96
+            ]
+          }
+        },
+        "Ours_SampledZ_Anchor": {
+          "recall": {
+            "n": 40,
+            "ref_mean_pct": 31.52,
+            "cand_mean_pct": 37.5,
+            "delta_pp": 5.98,
+            "ci95_pp": [
+              0.03,
+              11.94
+            ]
+          },
+          "f1": {
+            "n": 40,
+            "ref_mean_pct": 57.0,
+            "cand_mean_pct": 60.67,
+            "delta_pp": 3.67,
+            "ci95_pp": [
+              -3.49,
+              10.83
+            ]
+          }
+        },
+        "Ours_SampledZ_Mean": {
+          "recall": {
+            "n": 40,
+            "ref_mean_pct": 26.48,
+            "cand_mean_pct": 37.5,
+            "delta_pp": 11.02,
+            "ci95_pp": [
+              2.24,
+              19.79
+            ]
+          },
+          "f1": {
+            "n": 40,
+            "ref_mean_pct": 53.63,
+            "cand_mean_pct": 60.67,
+            "delta_pp": 7.04,
+            "ci95_pp": [
+              -1.2,
+              15.29
+            ]
+          }
+        },
+        "Calibrated_AggQ_Mean": {
+          "recall": {
+            "n": 40,
+            "ref_mean_pct": 31.38,
+            "cand_mean_pct": 37.5,
+            "delta_pp": 6.13,
+            "ci95_pp": [
+              -0.81,
+              13.06
+            ]
+          },
+          "f1": {
+            "n": 40,
+            "ref_mean_pct": 52.99,
+            "cand_mean_pct": 60.67,
+            "delta_pp": 7.69,
+            "ci95_pp": [
+              1.16,
+              14.21
+            ]
+          }
+        }
+      },
+      "paired_vs_dense": {
+        "AggQ_Raw_Anchor": {
+          "recall": {
+            "n": 40,
+            "ref_mean_pct": 29.34,
+            "cand_mean_pct": 29.06,
+            "delta_pp": -0.28,
+            "ci95_pp": [
+              -6.38,
+              5.82
+            ]
+          },
+          "f1": {
+            "n": 40,
+            "ref_mean_pct": 53.91,
+            "cand_mean_pct": 53.91,
+            "delta_pp": -0.0,
+            "ci95_pp": [
+              -5.58,
+              5.57
+            ]
+          }
+        },
+        "AggQ_Raw_Mean": {
+          "recall": {
+            "n": 40,
+            "ref_mean_pct": 29.34,
+            "cand_mean_pct": 29.46,
+            "delta_pp": 0.12,
+            "ci95_pp": [
+              -7.45,
+              7.68
+            ]
+          },
+          "f1": {
+            "n": 40,
+            "ref_mean_pct": 53.91,
+            "cand_mean_pct": 53.09,
+            "delta_pp": -0.82,
+            "ci95_pp": [
+              -7.69,
+              6.05
+            ]
+          }
+        },
+        "Fused_Raw_MaxG_Anchor": {
+          "recall": {
+            "n": 40,
+            "ref_mean_pct": 29.34,
+            "cand_mean_pct": 30.15,
+            "delta_pp": 0.81,
+            "ci95_pp": [
+              -6.75,
+              8.36
+            ]
+          },
+          "f1": {
+            "n": 40,
+            "ref_mean_pct": 53.91,
+            "cand_mean_pct": 58.0,
+            "delta_pp": 4.09,
+            "ci95_pp": [
+              -3.94,
+              12.12
+            ]
+          }
+        },
+        "Ours_SampledZ_Anchor": {
+          "recall": {
+            "n": 40,
+            "ref_mean_pct": 29.34,
+            "cand_mean_pct": 31.52,
+            "delta_pp": 2.18,
+            "ci95_pp": [
+              -6.89,
+              11.25
+            ]
+          },
+          "f1": {
+            "n": 40,
+            "ref_mean_pct": 53.91,
+            "cand_mean_pct": 57.0,
+            "delta_pp": 3.09,
+            "ci95_pp": [
+              -6.57,
+              12.75
+            ]
+          }
+        },
+        "Ours_SampledZ_Mean": {
+          "recall": {
+            "n": 40,
+            "ref_mean_pct": 29.34,
+            "cand_mean_pct": 26.48,
+            "delta_pp": -2.86,
+            "ci95_pp": [
+              -7.79,
+              2.07
+            ]
+          },
+          "f1": {
+            "n": 40,
+            "ref_mean_pct": 53.91,
+            "cand_mean_pct": 53.63,
+            "delta_pp": -0.28,
+            "ci95_pp": [
+              -6.96,
+              6.39
+            ]
+          }
+        },
+        "Calibrated_AggQ_Anchor": {
+          "recall": {
+            "n": 40,
+            "ref_mean_pct": 29.34,
+            "cand_mean_pct": 37.5,
+            "delta_pp": 8.16,
+            "ci95_pp": [
+              0.59,
+              15.73
+            ]
+          },
+          "f1": {
+            "n": 40,
+            "ref_mean_pct": 53.91,
+            "cand_mean_pct": 60.67,
+            "delta_pp": 6.76,
+            "ci95_pp": [
+              0.34,
+              13.18
+            ]
+          }
+        },
+        "Calibrated_AggQ_Mean": {
+          "recall": {
+            "n": 40,
+            "ref_mean_pct": 29.34,
+            "cand_mean_pct": 31.38,
+            "delta_pp": 2.03,
+            "ci95_pp": [
+              -5.89,
+              9.96
+            ]
+          },
+          "f1": {
+            "n": 40,
+            "ref_mean_pct": 53.91,
+            "cand_mean_pct": 52.99,
+            "delta_pp": -0.92,
+            "ci95_pp": [
+              -8.75,
+              6.9
+            ]
+          }
+        }
+      }
+    }
+  },
+  "per_item": [
+    {
+      "id": "en_66f6a14dbb02136c067c2453",
+      "suite": "en_longbench_v2",
+      "L": 35137,
+      "sparsity_frac": 0.125,
+      "k_sel": 68,
+      "gold": "D",
+      "prefill_s": 14.15,
+      "item_wall_s": 19.85,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 104,
+          "acc_rate_pct": 33.33,
+          "steps": 35,
+          "k_eff": 68,
+          "M": 543,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "D"
+          },
+          "full_text": "Option A is correct as it describes the process of adjusting the projector's angle and retracting the adjustment feet accurately. Option B is incorrect because the language selection can be changed later. Option C is incorrect because focusing should be done with a still image, not a non-static one. Option D is partially correct but the method of replacing the lamp is not as described in the document. The document does not mention turning the projector upside down or removing screws to replace the lamp. \n\nFinal Answer: \\boxed{A}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 34,
+          "acc_rate_pct": 48.15,
+          "steps": 9,
+          "k_eff": 68,
+          "M": 543,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "D"
+          },
+          "full_text": "Option A correctly describes the projection angle adjustment process, while options B, C, and D contain inaccuracies or incomplete information. Final Answer: \\boxed{A}"
+        }
+      },
+      "dense_parity_check": {
+        "id": "en_66f6a14dbb02136c067c2453",
+        "exact_head_match": true,
+        "exact_n_tokens_match": true,
+        "exact_grade_match": true
+      }
+    },
+    {
+      "id": "en_66f6b623bb02136c067c2646",
+      "suite": "en_longbench_v2",
+      "L": 55084,
+      "sparsity_frac": 0.125,
+      "k_sel": 107,
+      "gold": "A",
+      "prefill_s": 26.26,
+      "item_wall_s": 36.02,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 73,
+          "acc_rate_pct": 18.57,
+          "steps": 35,
+          "k_eff": 107,
+          "M": 854,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "C",
+            "gold": "A"
+          },
+          "full_text": "The initial investigations, particularly the coroner's inquest, returned an open verdict and suggested that Teoh Beng Hock's death was a suicide due to stress from interrogation, but this was not definitively ruled as the cause. Given the context, the primary cause as initially suggested was suicide due to stress from interrogation. Final Answer: \\boxed{C}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 91,
+          "acc_rate_pct": 20.73,
+          "steps": 41,
+          "k_eff": 107,
+          "M": 854,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "C",
+            "gold": "A"
+          },
+          "full_text": "The initial investigations, as reported by the coroner, were unable to rule out either suicide or homicide, but suggested that TBH was found dead on the fifth-floor landing of the Plaza Masalam building, which led to the conclusion that his death was due to a fall. Given the context and the detailed analysis in the document, the primary cause suggested was suicide due to the aggressive and oppressive interrogation he underwent. Final Answer: \\boxed{C}"
+        }
+      },
+      "dense_parity_check": {
+        "id": "en_66f6b623bb02136c067c2646",
+        "exact_head_match": true,
+        "exact_n_tokens_match": true,
+        "exact_grade_match": true
+      }
+    },
+    {
+      "id": "en_66ebc0c95a08c7b9b35de7f3",
+      "suite": "en_longbench_v2",
+      "L": 28993,
+      "sparsity_frac": 0.125,
+      "k_sel": 56,
+      "gold": "C",
+      "prefill_s": 10.55,
+      "item_wall_s": 19.69,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 115,
+          "acc_rate_pct": 25.36,
+          "steps": 46,
+          "k_eff": 56,
+          "M": 447,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "B",
+            "gold": "C"
+          },
+          "full_text": "The document lists the pre-training data sources and their proportions, indicating that the ArXiv dataset, which contains code data, was 2.5% of the total pre-training data. However, it specifically mentions that we use 4.5% of the Gutenberg and Books3 datasets, and does not provide a direct percentage for code data. Given the options and the information provided, the closest and most accurate answer is B. 2.5%, as it is the only percentage related to code data among the choices.\n\nFinal Answer: \\boxed{B}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 48,
+          "acc_rate_pct": 14.74,
+          "steps": 26,
+          "k_eff": 56,
+          "M": 447,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "C",
+            "gold": "C"
+          },
+          "full_text": "The document lists the pre-training data sources and their proportions, indicating that the code data sources, including Gutenberg and Books3, represent 4.5% of the total pre-training dataset. \n\nFinal Answer: \\boxed{C}"
+        }
+      }
+    },
+    {
+      "id": "en_66ebc7445a08c7b9b35df155",
+      "suite": "en_longbench_v2",
+      "L": 27611,
+      "sparsity_frac": 0.125,
+      "k_sel": 53,
+      "gold": "D",
+      "prefill_s": 9.88,
+      "item_wall_s": 15.09,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 78,
+          "acc_rate_pct": 50.0,
+          "steps": 20,
+          "k_eff": 53,
+          "M": 425,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "D",
+            "gold": "D"
+          },
+          "full_text": "The role of \\(\\alpha_{wdt}\\) is to modulate the sigmoid function, affecting the model's sensitivity to geometric changes in the mesh. A higher \\(\\alpha_{wdt}\\) makes the sigmoid transition sharper, leading to more significant changes in the face inclusion probability for small variations in \\(\\Delta(F_3)\\).\n\nFinal Answer: \\boxed{D}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 78,
+          "acc_rate_pct": 50.0,
+          "steps": 20,
+          "k_eff": 53,
+          "M": 425,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "D",
+            "gold": "D"
+          },
+          "full_text": "The role of \\(\\alpha_{wdt}\\) is to modulate the sigmoid function, affecting the model's sensitivity to geometric changes in the mesh. A higher \\(\\alpha_{wdt}\\) makes the sigmoid transition sharper, leading to more significant changes in the face inclusion probability for small variations in \\(\\Delta(F_3)\\).\n\nFinal Answer: \\boxed{D}"
+        }
+      }
+    },
+    {
+      "id": "en_66ebce825a08c7b9b35dfc75",
+      "suite": "en_longbench_v2",
+      "L": 23874,
+      "sparsity_frac": 0.125,
+      "k_sel": 46,
+      "gold": "C",
+      "prefill_s": 8.18,
+      "item_wall_s": 12.42,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 47,
+          "acc_rate_pct": 40.48,
+          "steps": 14,
+          "k_eff": 46,
+          "M": 367,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "D",
+            "gold": "C"
+          },
+          "full_text": "During the pre-training phase, the batch size was ramped up to 2304 with 768 GPUs, indicating the maximum GPU usage was 768. \n\nFinal Answer: \\boxed{D}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 57,
+          "acc_rate_pct": 34.21,
+          "steps": 19,
+          "k_eff": 46,
+          "M": 367,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "D",
+            "gold": "C"
+          },
+          "full_text": "During the pre-training phase, Nemotron-4-340B used a total of 8 nodes, each containing 8 GPUs (since each node has 8 GPUs), resulting in a maximum of 768 GPUs. Final Answer: \\boxed{D}"
+        }
+      }
+    },
+    {
+      "id": "en_66ebd22e5a08c7b9b35e0126",
+      "suite": "en_longbench_v2",
+      "L": 18424,
+      "sparsity_frac": 0.125,
+      "k_sel": 35,
+      "gold": "B",
+      "prefill_s": 5.84,
+      "item_wall_s": 10.93,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 43,
+          "acc_rate_pct": 18.25,
+          "steps": 21,
+          "k_eff": 35,
+          "M": 281,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "B"
+          },
+          "full_text": "Chinese courts can directly apply international treaties when these treaties have explicit provisions that bear on the matter at hand and when the relevant domestic laws or judicial interpretations allow for such application. Final Answer: \\boxed{A}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 43,
+          "acc_rate_pct": 21.93,
+          "steps": 19,
+          "k_eff": 35,
+          "M": 281,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "D",
+            "gold": "B"
+          },
+          "full_text": "Chinese courts can directly apply international treaties when these treaties have explicit provisions allowing for direct application or when the relevant domestic laws stipulate that \"international practice\" can be applied. Final Answer: \\boxed{D}"
+        }
+      }
+    },
+    {
+      "id": "en_66ebd92d5a08c7b9b35e0bf0",
+      "suite": "en_longbench_v2",
+      "L": 17613,
+      "sparsity_frac": 0.125,
+      "k_sel": 34,
+      "gold": "B",
+      "prefill_s": 5.53,
+      "item_wall_s": 10.5,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 53,
+          "acc_rate_pct": 28.33,
+          "steps": 20,
+          "k_eff": 34,
+          "M": 269,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "D",
+            "gold": "B"
+          },
+          "full_text": "Justification: The text indicates that Susan forgave her husband because she believed the infidelity was not a serious matter and that it was inevitable for a man like Matthew to be tempted. This aligns with option D.\n\nFinal Answer: \\boxed{D}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 48,
+          "acc_rate_pct": 26.32,
+          "steps": 19,
+          "k_eff": 34,
+          "M": 269,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "C",
+            "gold": "B"
+          },
+          "full_text": "Justification: The text indicates that Susan forgave her husband because she believed their situation was normal and that such temptations were inevitable for a man like Matthew. This aligns with option C.\n\nFinal Answer: \\boxed{C}"
+        }
+      }
+    },
+    {
+      "id": "en_66ebda775a08c7b9b35e0dcb",
+      "suite": "en_longbench_v2",
+      "L": 16503,
+      "sparsity_frac": 0.125,
+      "k_sel": 31,
+      "gold": "C",
+      "prefill_s": 5.17,
+      "item_wall_s": 11.78,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 73,
+          "acc_rate_pct": 30.77,
+          "steps": 26,
+          "k_eff": 31,
+          "M": 251,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "C",
+            "gold": "C"
+          },
+          "full_text": "The Meta-Rewarding training improved the length-controlled (LC) win rate from 22.92% for the seed model Llama-3-8B-Instruct to 39.44% after the fourth iteration. This shows a significant improvement of 16.52 percentage points. Final Answer: \\boxed{C}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 71,
+          "acc_rate_pct": 29.49,
+          "steps": 26,
+          "k_eff": 31,
+          "M": 251,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "C",
+            "gold": "C"
+          },
+          "full_text": "The Meta-Rewarding training improved the length-controlled (LC) win rate from 22.92% for the seed model to 39.44% after the fourth iteration on AlpacaEval 2. This shows a significant improvement of 16.52 percentage points. Final Answer: \\boxed{C}"
+        }
+      }
+    },
+    {
+      "id": "en_66ebde0f5a08c7b9b35e1256",
+      "suite": "en_longbench_v2",
+      "L": 21143,
+      "sparsity_frac": 0.125,
+      "k_sel": 40,
+      "gold": "D",
+      "prefill_s": 7.01,
+      "item_wall_s": 15.52,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 86,
+          "acc_rate_pct": 19.11,
+          "steps": 41,
+          "k_eff": 40,
+          "M": 324,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "D",
+            "gold": "D"
+          },
+          "full_text": "The dual-stream paradigm in DynamiCrafter ensures that the model can handle both high-level motion semantics and low-level visual details effectively, allowing for a balance between semantic understanding and fine details without compromising either. This is achieved by using the text-aligned context for semantic motion synthesis and the visual detail guidance to directly embed image information into the noise, thus maintaining spatial fidelity and temporal coherence.\n\nFinal Answer: \\boxed{D}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 71,
+          "acc_rate_pct": 30.13,
+          "steps": 26,
+          "k_eff": 40,
+          "M": 324,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "D",
+            "gold": "D"
+          },
+          "full_text": "The dual-stream paradigm in DynamiCrafter ensures that the model can handle larger structural dynamics while maintaining fine-grained details, by separately focusing on high-level context and low-level visual information. This separation allows for a more robust handling of complex motions and scene changes without losing either semantic understanding or fine details.\n\nFinal Answer: \\boxed{D}"
+        }
+      }
+    },
+    {
+      "id": "en_66ebe68d5a08c7b9b35e190b",
+      "suite": "en_longbench_v2",
+      "L": 17233,
+      "sparsity_frac": 0.125,
+      "k_sel": 33,
+      "gold": "C",
+      "prefill_s": 5.4,
+      "item_wall_s": 12.98,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 69,
+          "acc_rate_pct": 17.65,
+          "steps": 34,
+          "k_eff": 33,
+          "M": 263,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "D",
+            "gold": "C"
+          },
+          "full_text": "The USCO determined that the images were not original works of authorship due to Midjourney's AI technology, and thus, the original certification was canceled. The Office does not consider the effort or time spent by Ms. Kashtanova to be sufficient for copyright protection of the AI-generated images. Final Answer: \\boxed{D}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 57,
+          "acc_rate_pct": 20.51,
+          "steps": 26,
+          "k_eff": 33,
+          "M": 263,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "C",
+            "gold": "C"
+          },
+          "full_text": "The USCO concluded that the images were not original works of authorship due to the lack of human creativity, while affirming that the text and the selection, coordination, and arrangement of the images are copyrighted by Ms. Kashtanova. Final Answer: \\boxed{C}"
+        }
+      }
+    },
+    {
+      "id": "en_66ebed525a08c7b9b35e1cb4",
+      "suite": "en_longbench_v2",
+      "L": 24228,
+      "sparsity_frac": 0.125,
+      "k_sel": 46,
+      "gold": "B",
+      "prefill_s": 8.36,
+      "item_wall_s": 13.75,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 53,
+          "acc_rate_pct": 33.33,
+          "steps": 18,
+          "k_eff": 46,
+          "M": 372,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "B"
+          },
+          "full_text": "Miller's concept of performing a reading in the strong sense implies that each reader must engage actively and responsibly, generating their own language and testimony. This aligns with the idea that readers must read for themselves and testify anew.\n\nFinal Answer: \\boxed{A}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 57,
+          "acc_rate_pct": 23.61,
+          "steps": 24,
+          "k_eff": 46,
+          "M": 372,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "B"
+          },
+          "full_text": "Miller's concept implies that each reader must engage actively and responsibly, generating their own response and testimony, rather than passively accepting the text. This aligns with the idea that readers should read for themselves and not rely on others' interpretations. Final Answer: \\boxed{A}"
+        }
+      }
+    },
+    {
+      "id": "en_66ebee0a5a08c7b9b35e1d05",
+      "suite": "en_longbench_v2",
+      "L": 30428,
+      "sparsity_frac": 0.125,
+      "k_sel": 59,
+      "gold": "D",
+      "prefill_s": 11.34,
+      "item_wall_s": 12.16,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 9,
+          "acc_rate_pct": 27.78,
+          "steps": 3,
+          "k_eff": 59,
+          "M": 469,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "D",
+            "gold": "D"
+          },
+          "full_text": "Final Answer: \\boxed{D}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 9,
+          "acc_rate_pct": 27.78,
+          "steps": 3,
+          "k_eff": 59,
+          "M": 469,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "D",
+            "gold": "D"
+          },
+          "full_text": "Final Answer: \\boxed{D}"
+        }
+      }
+    },
+    {
+      "id": "en_66ec0d51821e116aacb19b0f",
+      "suite": "en_longbench_v2",
+      "L": 24726,
+      "sparsity_frac": 0.125,
+      "k_sel": 48,
+      "gold": "D",
+      "prefill_s": 8.64,
+      "item_wall_s": 15.26,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 69,
+          "acc_rate_pct": 27.16,
+          "steps": 27,
+          "k_eff": 48,
+          "M": 380,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "D",
+            "gold": "D"
+          },
+          "full_text": "Justification: The article demonstrates that the structured version of the multigrid setup and application kernels can be significantly faster, and it also shows that the method can reduce the number of iterations needed for convergence. However, the actual performance improvement depends on both the faster computation kernels and the reduced iteration counts.\n\nFinal Answer: \\boxed{D}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 74,
+          "acc_rate_pct": 34.0,
+          "steps": 25,
+          "k_eff": 48,
+          "M": 380,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "D",
+            "gold": "D"
+          },
+          "full_text": "Justification: The article demonstrates that the structured version of the multigrid kernels can be significantly faster than the unstructured version, and it also shows that the structured multigrid can reduce the number of iterations needed for convergence. However, the actual performance improvement depends on both the faster computation kernels and the reduced iteration counts.\n\nFinal Answer: \\boxed{D}"
+        }
+      }
+    },
+    {
+      "id": "en_66ec0f7f821e116aacb19dde",
+      "suite": "en_longbench_v2",
+      "L": 41234,
+      "sparsity_frac": 0.125,
+      "k_sel": 80,
+      "gold": "B",
+      "prefill_s": 17.37,
+      "item_wall_s": 22.46,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 60,
+          "acc_rate_pct": 37.96,
+          "steps": 18,
+          "k_eff": 80,
+          "M": 638,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "B",
+            "gold": "B"
+          },
+          "full_text": "Final Answer: \\boxed{B} (ReGS addresses the multi-view consistency problem through a depth-based regularization and structured densification of Gaussians, ensuring that each Gaussian accurately represents fine texture details, which leads to more consistent stylization across different viewpoints.)\n\nFinal Answer: \\boxed{B}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 79,
+          "acc_rate_pct": 45.24,
+          "steps": 21,
+          "k_eff": 80,
+          "M": 638,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "B",
+            "gold": "B"
+          },
+          "full_text": "Final Answer: \\boxed{B} (ReGS addresses the multi-view consistency problem through a depth-based regularization and structured densification of Gaussians, ensuring that each Gaussian splat is adjusted to match fine texture details, which mathematically improves consistency across views by using a pseudo-view supervision loss that aligns style across occluded areas and viewpoints.)\n\nFinal Answer: \\boxed{B}"
+        }
+      }
+    },
+    {
+      "id": "en_66ec18a7821e116aacb1a72e",
+      "suite": "en_longbench_v2",
+      "L": 44751,
+      "sparsity_frac": 0.125,
+      "k_sel": 87,
+      "gold": "C",
+      "prefill_s": 19.52,
+      "item_wall_s": 24.19,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 45,
+          "acc_rate_pct": 28.7,
+          "steps": 18,
+          "k_eff": 87,
+          "M": 693,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "C"
+          },
+          "full_text": "The carbonyl group's ability to coordinate with two PhCNs simultaneously and to withdraw electrons helps in lowering the activation energy and increasing selectivity, allowing transformations at lower temperatures. Final Answer: \\boxed{A}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 56,
+          "acc_rate_pct": 37.04,
+          "steps": 18,
+          "k_eff": 87,
+          "M": 693,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "C"
+          },
+          "full_text": "The carbonyl group's ability to coordinate with two PhCNs simultaneously and to withdraw electrons helps in lowering the electron density, making the coordination of the organic compound more sufficient and leading to transformations at lower temperatures with higher selectivity. Final Answer: \\boxed{A}"
+        }
+      }
+    },
+    {
+      "id": "en_66ec1aef821e116aacb1aa1a",
+      "suite": "en_longbench_v2",
+      "L": 62481,
+      "sparsity_frac": 0.125,
+      "k_sel": 121,
+      "gold": "C",
+      "prefill_s": 32.31,
+      "item_wall_s": 39.63,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 89,
+          "acc_rate_pct": 38.69,
+          "steps": 28,
+          "k_eff": 121,
+          "M": 970,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "C"
+          },
+          "full_text": "Justification: FIFO-Diffusion and MotionCtrl together offer the most efficient and flexible solution for long video generation, leveraging FIFO-Diffusion's constant memory consumption and MotionCtrl's explicit control over predefined motion trajectories, which ensures both temporal coherence and fine motion details. However, FIFO-Diffusion struggles with maintaining fine control over motion details, which MotionCtrl addresses by providing explicit user-directed motion paths.\n\nFinal Answer: \\boxed{A}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 83,
+          "acc_rate_pct": 35.12,
+          "steps": 28,
+          "k_eff": 121,
+          "M": 970,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "C"
+          },
+          "full_text": "Justification: FIFO-Diffusion and MotionCtrl together offer the most efficient and flexible solution for long video generation, leveraging FIFO-Diffusion's constant memory consumption and MotionCtrl's explicit user-directed motion paths, which ensure both temporal coherence and fine motion control. However, FIFO-Diffusion struggles with fine motion details, which MotionCtrl addresses by providing explicit user guidance.\n\nFinal Answer: \\boxed{A}"
+        }
+      }
+    },
+    {
+      "id": "en_66ec2e2a821e116aacb1bb9f",
+      "suite": "en_longbench_v2",
+      "L": 22525,
+      "sparsity_frac": 0.125,
+      "k_sel": 43,
+      "gold": "D",
+      "prefill_s": 7.58,
+      "item_wall_s": 12.46,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 63,
+          "acc_rate_pct": 27.78,
+          "steps": 24,
+          "k_eff": 43,
+          "M": 345,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "C",
+            "gold": "D"
+          },
+          "full_text": "The VR Headset allows for the rendering of virtual slanted surfaces and the recording of participant movement trajectories, which helps in understanding haptic slant adaptation without the need for physical surfaces. This is particularly useful for investigating posture-based adaptation rather than surface-based haptic feedback. Final Answer: \\boxed{C}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 46,
+          "acc_rate_pct": 39.29,
+          "steps": 14,
+          "k_eff": 43,
+          "M": 345,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "C",
+            "gold": "D"
+          },
+          "full_text": "The VR Headset allows for the rendering of virtual slanted surfaces and the recording of participant movement trajectories, which helps in understanding haptic slant adaptation without the need for physical surfaces. Final Answer: \\boxed{C}"
+        }
+      }
+    },
+    {
+      "id": "en_66ec332a821e116aacb1c042",
+      "suite": "en_longbench_v2",
+      "L": 55086,
+      "sparsity_frac": 0.125,
+      "k_sel": 107,
+      "gold": "B",
+      "prefill_s": 26.63,
+      "item_wall_s": 30.19,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 49,
+          "acc_rate_pct": 42.86,
+          "steps": 14,
+          "k_eff": 107,
+          "M": 854,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "B"
+          },
+          "full_text": "Using the Black-Scholes formula, the call option value is calculated by substituting the given parameters into the formula, which results in a value of approximately $5.47 for the option. Final Answer: \\boxed{A}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 46,
+          "acc_rate_pct": 47.44,
+          "steps": 13,
+          "k_eff": 107,
+          "M": 854,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "B"
+          },
+          "full_text": "Using the Black-Scholes formula, the call option value is calculated by substituting the given parameters into the formula, which results in a value of approximately $5.47. Final Answer: \\boxed{A}"
+        }
+      }
+    },
+    {
+      "id": "en_66ec7ba6821e116aacb1d114",
+      "suite": "en_longbench_v2",
+      "L": 39416,
+      "sparsity_frac": 0.125,
+      "k_sel": 76,
+      "gold": "C",
+      "prefill_s": 16.28,
+      "item_wall_s": 23.51,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 100,
+          "acc_rate_pct": 35.42,
+          "steps": 32,
+          "k_eff": 76,
+          "M": 609,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "B",
+            "gold": "C"
+          },
+          "full_text": "Final Answer: \\boxed{B} (where B is the correct option).\n\nJustification: Paper 1 describes the WorldGaze method which uses the front and rear cameras of a smartphone to track head direction and raycast it into the 3D world scene. Paper 2 introduces an occlusion-based method where the phone's positioning and the occlusion area estimated from both front and rear cameras are used to determine the target, simplifying the user interaction by not requiring precise head orientation."
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 92,
+          "acc_rate_pct": 47.92,
+          "steps": 24,
+          "k_eff": 76,
+          "M": 609,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "B",
+            "gold": "C"
+          },
+          "full_text": "Final Answer: \\boxed{B} (where B is the correct option).\n\nJustification: Paper 1 describes using the front and rear cameras to track head direction and raycast it into the 3D world scene. Paper 2 simplifies this by using the phone's built-in cameras to estimate the occlusion area and then calculates the user's gaze direction based on the phone's positioning and the occlusion area, without requiring precise head orientation."
+        }
+      }
+    },
+    {
+      "id": "en_66ed3148821e116aacb1f2ce",
+      "suite": "en_longbench_v2",
+      "L": 47053,
+      "sparsity_frac": 0.125,
+      "k_sel": 91,
+      "gold": "B",
+      "prefill_s": 21.05,
+      "item_wall_s": 30.43,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 75,
+          "acc_rate_pct": 21.72,
+          "steps": 33,
+          "k_eff": 91,
+          "M": 729,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "B",
+            "gold": "B"
+          },
+          "full_text": "The panel's interpretation of \"on a commercial scale\" in Article 61 of the TRIPS Agreement suggests that it is a flexible standard based on specific circumstances, and the thresholds set by China's Criminal Law and judicial interpretations are consistent with this relative standard, ensuring that only certain infringements are subject to criminal procedures and penalties.\n\nFinal Answer: \\boxed{B}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 83,
+          "acc_rate_pct": 18.33,
+          "steps": 40,
+          "k_eff": 91,
+          "M": 729,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "B",
+            "gold": "B"
+          },
+          "full_text": "The panel's interpretation of \"scale\" in the context of Article 61 of the TRIPS Agreement indicates that the term is flexible and context-dependent, and China's thresholds, while excluding certain acts, are still within the bounds of the agreement's relative standard. Therefore, the thresholds do not necessarily violate the agreement as they are set according to specific circumstances and needs.\n\nFinal Answer: \\boxed{B}"
+        }
+      }
+    },
+    {
+      "id": "en_66ed3ae5821e116aacb1f729",
+      "suite": "en_longbench_v2",
+      "L": 34317,
+      "sparsity_frac": 0.125,
+      "k_sel": 66,
+      "gold": "C",
+      "prefill_s": 13.37,
+      "item_wall_s": 21.58,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 84,
+          "acc_rate_pct": 27.6,
+          "steps": 32,
+          "k_eff": 66,
+          "M": 530,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "C"
+          },
+          "full_text": "The analysis first determines the ordinary meaning of the terms in Article 7 (d) of China's Schedule of Concessions, then examines the context and structure of the GATS to confirm the meaning, and finally considers the object and purpose of the GATS. This process confirms that EPS falls under item (d) of Article 7 of China's schedule of concessions. Final Answer: \\boxed{A}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 68,
+          "acc_rate_pct": 19.27,
+          "steps": 32,
+          "k_eff": 66,
+          "M": 530,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "C",
+            "gold": "C"
+          },
+          "full_text": "The analysis first interprets the terms \"payment\", \"money\", and \"transmission\" using dictionary definitions and then examines the context and structure of the GATS to confirm the interpretation. Finally, it considers the object and purpose of the GATS to ensure the interpretation aligns with its goals. Final Answer: \\boxed{C}"
+        }
+      }
+    },
+    {
+      "id": "en_66ed3e90821e116aacb1f82f",
+      "suite": "en_longbench_v2",
+      "L": 61572,
+      "sparsity_frac": 0.125,
+      "k_sel": 120,
+      "gold": "C",
+      "prefill_s": 31.63,
+      "item_wall_s": 39.21,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 108,
+          "acc_rate_pct": 35.24,
+          "steps": 35,
+          "k_eff": 120,
+          "M": 956,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "C",
+            "gold": "C"
+          },
+          "full_text": "To modify the internal computation logic of the attention mechanism within the middleware for the VQA architecture while loading parameters from the caption architecture, you would need to focus on the `BertSelfAttention` class, as it directly handles the attention mechanism. The `BertLayer` class contains the `BertSelfAttention` and `BertIntermediate` classes, but modifying it would affect more than just the attention mechanism. Therefore, the most precise class to modify is `BertSelfAttention`.\n\nFinal Answer: \\boxed{C}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 69,
+          "acc_rate_pct": 34.06,
+          "steps": 23,
+          "k_eff": 120,
+          "M": 956,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "C",
+            "gold": "C"
+          },
+          "full_text": "To modify the internal computation logic of the attention mechanism within the middleware specifically for the VQA architecture while loading parameters from the caption architecture, you would need to modify the class that handles the self-attention mechanism. This is the `BertSelfAttention` class. Therefore, the correct answer is:\n\nFinal Answer: \\boxed{C}"
+        }
+      }
+    },
+    {
+      "id": "en_66eefe85821e116aacb228dc",
+      "suite": "en_longbench_v2",
+      "L": 30315,
+      "sparsity_frac": 0.125,
+      "k_sel": 58,
+      "gold": "A",
+      "prefill_s": 11.27,
+      "item_wall_s": 19.79,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 63,
+          "acc_rate_pct": 16.67,
+          "steps": 32,
+          "k_eff": 58,
+          "M": 467,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "A",
+            "gold": "A"
+          },
+          "full_text": "Final Answer: \\boxed{A} \n\nThe first article does not mention removing unimportant leaves; instead, it focuses on culling methods based on occlusion and camera distance to optimize performance. The second article does not explicitly state it uses LOD algorithms, but rather focuses on wind force modeling through fluid simulation."
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 70,
+          "acc_rate_pct": 17.14,
+          "steps": 35,
+          "k_eff": 58,
+          "M": 467,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "A",
+            "gold": "A"
+          },
+          "full_text": "Final Answer: \\boxed{A} \n\nThe first article does not mention removing unimportant leaves; instead, it focuses on accurate culling methods and rendering each blade as a tessellated 2D object. The second article does not explicitly state using LOD for performance optimization, but rather uses a 2D fluid simulation for wind effects."
+        }
+      }
+    },
+    {
+      "id": "en_66f14c70821e116aacb271ee",
+      "suite": "en_longbench_v2",
+      "L": 24640,
+      "sparsity_frac": 0.125,
+      "k_sel": 47,
+      "gold": "C",
+      "prefill_s": 8.62,
+      "item_wall_s": 14.01,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 60,
+          "acc_rate_pct": 46.88,
+          "steps": 16,
+          "k_eff": 47,
+          "M": 379,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "D",
+            "gold": "C"
+          },
+          "full_text": "Justification: DAIR-V2X is the first measured dataset that includes both V2V and V2I, while V2X-Sim provides simulated data for both V2V and V2I, but does not include actual measured data.\n\nFinal Answer: \\boxed{D}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 57,
+          "acc_rate_pct": 20.51,
+          "steps": 26,
+          "k_eff": 47,
+          "M": 379,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "D",
+            "gold": "C"
+          },
+          "full_text": "Justification: DAIR-V2X is the first large-scale, real-world dataset for vehicle-infrastructure cooperative 3D object detection, while V2X-Sim provides a simulated multi-agent collaborative perception dataset for V2X communication.\n\nFinal Answer: \\boxed{D}"
+        }
+      }
+    },
+    {
+      "id": "en_66f284ff821e116aacb29763",
+      "suite": "en_longbench_v2",
+      "L": 19073,
+      "sparsity_frac": 0.125,
+      "k_sel": 36,
+      "gold": "C",
+      "prefill_s": 6.16,
+      "item_wall_s": 16.08,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 106,
+          "acc_rate_pct": 24.07,
+          "steps": 45,
+          "k_eff": 36,
+          "M": 292,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "D",
+            "gold": "C"
+          },
+          "full_text": "The document mentions that the macro policies will keep major economic indicators within an appropriate range, and it specifically states a GDP growth target of over 6 percent and a surveyed urban unemployment rate of around 5.5 percent, not 6.5 percent. It also does not mention a 30 percent tax deduction on R&D costs but does state a 75 percent deduction that will be raised to 100 percent for manufacturing enterprises. Therefore, the correct description is:\n\nFinal Answer: \\boxed{D}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 112,
+          "acc_rate_pct": 41.92,
+          "steps": 33,
+          "k_eff": 36,
+          "M": 292,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "B",
+            "gold": "C"
+          },
+          "full_text": "The document mentions that the government aims to create over 11 million new urban jobs, achieve GDP growth of over 6 percent, reduce energy consumption per unit of GDP by around 3 percent, and keep the surveyed urban unemployment rate around 5.5 percent in 2021. It also states that the 14th Five-Year Plan is the first five years in which China will embark on a new journey to build a modern socialist country in all respects. Therefore, the correct description is:\n\nFinal Answer: \\boxed{B}"
+        }
+      }
+    },
+    {
+      "id": "en_66f2ad89821e116aacb2ac92",
+      "suite": "en_longbench_v2",
+      "L": 51619,
+      "sparsity_frac": 0.125,
+      "k_sel": 100,
+      "gold": "D",
+      "prefill_s": 24.11,
+      "item_wall_s": 32.8,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 66,
+          "acc_rate_pct": 31.16,
+          "steps": 23,
+          "k_eff": 100,
+          "M": 800,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "D",
+            "gold": "D"
+          },
+          "full_text": "The WebGLM system uses a GLM-10B model and two Contriever models, totaling 3 neural network models. The WebGPT system uses a 175B parameter model and a 13B parameter model, totaling 2 neural network models.\n\nFinal Answer: \\boxed{D}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 127,
+          "acc_rate_pct": 31.82,
+          "steps": 44,
+          "k_eff": 100,
+          "M": 800,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "C",
+            "gold": "D"
+          },
+          "full_text": "The WebGLM system uses a GLM-10B model and a few Contriever models, while the WebGPT system uses GPT-3 and GPT-175B models. Therefore, we can consider WebGLM to use 2 models (1 GLM-10B and a couple of Contriever models) and WebGPT to use 3 models (GPT-3, GPT-175B, and GPT-13B). Given the options, the closest match is C. 2 / 3.\n\nFinal Answer: \\boxed{C}"
+        }
+      }
+    },
+    {
+      "id": "en_66f3918f821e116aacb2d8b7",
+      "suite": "en_longbench_v2",
+      "L": 18053,
+      "sparsity_frac": 0.125,
+      "k_sel": 34,
+      "gold": "D",
+      "prefill_s": 5.73,
+      "item_wall_s": 11.39,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 54,
+          "acc_rate_pct": 37.25,
+          "steps": 17,
+          "k_eff": 34,
+          "M": 276,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "D"
+          },
+          "full_text": "The demographic of high-income women aged 30-55 is large, has strong growth potential, high purchasing power, and aligns well with Calyx & Corolla's strengths in providing upscale and fresh flower options. Final Answer: \\boxed{A}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 84,
+          "acc_rate_pct": 35.8,
+          "steps": 27,
+          "k_eff": 34,
+          "M": 276,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "D"
+          },
+          "full_text": "The demographic of high-income women aged 30-55 is large, has strong growth potential, high purchasing power, and aligns well with Calyx & Corolla's strengths in providing upscale and fresh flower options. They are also more likely to be influenced by the freshness and quality of the flowers, which is a key differentiator for Calyx & Corolla. Final Answer: \\boxed{A}"
+        }
+      }
+    },
+    {
+      "id": "en_66f39aa7821e116aacb2da76",
+      "suite": "en_longbench_v2",
+      "L": 16681,
+      "sparsity_frac": 0.125,
+      "k_sel": 32,
+      "gold": "B",
+      "prefill_s": 5.24,
+      "item_wall_s": 13.1,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 77,
+          "acc_rate_pct": 20.83,
+          "steps": 36,
+          "k_eff": 32,
+          "M": 254,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "D",
+            "gold": "B"
+          },
+          "full_text": "Justification: The document indicates that U.S. consumers expected a more traditional and farm-centric experience, which was not aligning with the modern, hip ambiance of the cafes, and also showed different spending patterns compared to Colombian consumers. This led Procafecol to consider adjustments that would better resonate with U.S. consumer values and expectations.\n\nFinal Answer: \\boxed{D}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 76,
+          "acc_rate_pct": 34.62,
+          "steps": 26,
+          "k_eff": 32,
+          "M": 254,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "D",
+            "gold": "B"
+          },
+          "full_text": "Justification: The document indicates that U.S. consumers had different expectations and behaviors compared to Colombian consumers, particularly in terms of the café's ambiance and the narrative it presented. Procafecol considered adjustments to better align with U.S. consumer values, such as integrating localized decor themes and emphasizing the direct farm-to-cup narrative.\n\nFinal Answer: \\boxed{D}"
+        }
+      }
+    },
+    {
+      "id": "en_66f3b843821e116aacb2e692",
+      "suite": "en_longbench_v2",
+      "L": 33475,
+      "sparsity_frac": 0.125,
+      "k_sel": 65,
+      "gold": "C",
+      "prefill_s": 12.94,
+      "item_wall_s": 18.82,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 48,
+          "acc_rate_pct": 18.84,
+          "steps": 23,
+          "k_eff": 65,
+          "M": 517,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "C"
+          },
+          "full_text": "Final Answer: \\boxed{A} (Dalian Maritime Court's information disclosure data, including the live broadcast rate of trials and the effective disclosure rate of judgment documents, is higher and more comprehensive, indicating better performance in open justice.)"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 48,
+          "acc_rate_pct": 18.84,
+          "steps": 23,
+          "k_eff": 65,
+          "M": 517,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "C"
+          },
+          "full_text": "Final Answer: \\boxed{A} (Dalian Maritime Court's information disclosure data, including the live broadcast rate of trials and the effective disclosure rate of judgment documents, is higher and more comprehensive, indicating better performance in open justice.)"
+        }
+      }
+    },
+    {
+      "id": "en_66f3de02821e116aacb2f73b",
+      "suite": "en_longbench_v2",
+      "L": 61204,
+      "sparsity_frac": 0.125,
+      "k_sel": 119,
+      "gold": "D",
+      "prefill_s": 31.3,
+      "item_wall_s": 39.07,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 54,
+          "acc_rate_pct": 17.28,
+          "steps": 27,
+          "k_eff": 119,
+          "M": 950,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "D"
+          },
+          "full_text": "The document discusses issues such as bandwidth pressure and the need to reduce data transmission to save collaboration resources, as well as the importance of dynamic communication mechanisms to address feature sparsity and redundancy. Therefore, the correct option is A.\n\nFinal Answer: \\boxed{A}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 65,
+          "acc_rate_pct": 18.18,
+          "steps": 33,
+          "k_eff": 119,
+          "M": 950,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "D"
+          },
+          "full_text": "The document discusses issues such as bandwidth pressure and the need to reduce data transmission, especially in intermediate collaboration schemes, where feature selection and dynamic communication mechanisms are introduced to address feature sparsity and redundancy. It also mentions the need to handle localization errors and communication delays in real-world scenarios.\n\nFinal Answer: \\boxed{A}"
+        }
+      }
+    },
+    {
+      "id": "en_66f55d66821e116aacb33734",
+      "suite": "en_longbench_v2",
+      "L": 18036,
+      "sparsity_frac": 0.125,
+      "k_sel": 34,
+      "gold": "D",
+      "prefill_s": 5.71,
+      "item_wall_s": 14.94,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 74,
+          "acc_rate_pct": 19.05,
+          "steps": 35,
+          "k_eff": 34,
+          "M": 275,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "D",
+            "gold": "D"
+          },
+          "full_text": "The article describes a field experiment where guest accounts with distinctively African American and white names were created and used to send inquiries to Airbnb hosts. It does not mention a randomized trial method or categorizing landlords into six major groups based on their responses. The author did use past guest reviews to assess the external validity of the results. Final Answer: \\boxed{D}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 85,
+          "acc_rate_pct": 21.49,
+          "steps": 38,
+          "k_eff": 34,
+          "M": 275,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "D",
+            "gold": "D"
+          },
+          "full_text": "The article describes a field experiment where guest accounts with distinctively African American and white names were created and used to send inquiries to Airbnb hosts. It does not mention a randomized trial method or categorizing landlords into six major groups based on their responses. The author did use past guest reviews to assess the validity of the experiment, but this was not the primary method for categorizing homeowners.\n\nFinal Answer: \\boxed{D}"
+        }
+      }
+    },
+    {
+      "id": "en_66f56c9c821e116aacb33a45",
+      "suite": "en_longbench_v2",
+      "L": 25334,
+      "sparsity_frac": 0.125,
+      "k_sel": 49,
+      "gold": "C",
+      "prefill_s": 8.88,
+      "item_wall_s": 14.01,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 54,
+          "acc_rate_pct": 29.82,
+          "steps": 19,
+          "k_eff": 49,
+          "M": 389,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "C",
+            "gold": "C"
+          },
+          "full_text": "Final Answer: \\boxed{C} \n\nJustification: The tutorial suggests that the capacity mismatch can be addressed by optimizing the \"Cathode Loading\" parameter, which directly affects the amount of active material in the cathode and thus the capacity of the cell."
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 58,
+          "acc_rate_pct": 30.16,
+          "steps": 21,
+          "k_eff": 49,
+          "M": 389,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "C",
+            "gold": "C"
+          },
+          "full_text": "Final Answer: \\boxed{C} \n\nJustification: The tutorial suggests that the capacity loading of the cathode is a key parameter that can be adjusted to match the experimental capacity, and changing this parameter can significantly and quickly align the autolion battery capacity with the experimental value."
+        }
+      }
+    },
+    {
+      "id": "en_66f599ef821e116aacb34099",
+      "suite": "en_longbench_v2",
+      "L": 48541,
+      "sparsity_frac": 0.125,
+      "k_sel": 94,
+      "gold": "B",
+      "prefill_s": 22.11,
+      "item_wall_s": 30.5,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 95,
+          "acc_rate_pct": 31.82,
+          "steps": 33,
+          "k_eff": 94,
+          "M": 752,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "D",
+            "gold": "B"
+          },
+          "full_text": "Justification: The articles describe that both StereoSet and CrowS-Pairs used fill-in-the-blank methods to test the model's ability to choose between stereotype and anti-stereotype sentences, and both obtained scores by calculating the proportion of stereotype choices. ETHOS requires a yes or no answer to whether a statement is harmful, which is different from the fill-in-the-blank method used by StereoSet and CrowS-Pairs.\n\nFinal Answer: \\boxed{D}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 73,
+          "acc_rate_pct": 23.44,
+          "steps": 32,
+          "k_eff": 94,
+          "M": 752,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "D",
+            "gold": "B"
+          },
+          "full_text": "Justification: The articles describe that both StereoSet and CrowS-Pairs used specific association tests to measure model bias, and CrowS-Pairs did not provide irrelevant options but still measured the model's preference for stereotypical sentences. ETHOS requires the model to rank contexts, not just give a yes or no answer.\n\nFinal Answer: \\boxed{D}"
+        }
+      }
+    },
+    {
+      "id": "en_66f67c18bb02136c067c21b8",
+      "suite": "en_longbench_v2",
+      "L": 24004,
+      "sparsity_frac": 0.125,
+      "k_sel": 46,
+      "gold": "C",
+      "prefill_s": 8.31,
+      "item_wall_s": 19.47,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 91,
+          "acc_rate_pct": 20.73,
+          "steps": 41,
+          "k_eff": 46,
+          "M": 369,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "C",
+            "gold": "C"
+          },
+          "full_text": "The article describes a multi-step process that includes using external models like ChatGPT for process supervision and reward model training, indicating that Step 2-3 cannot be completed without relying on external models. Therefore, option B is incorrect. WizardMath models, especially the 70B variant, have shown superior performance in mathematical reasoning benchmarks compared to various open-source and closed-source models, making option C correct.\n\nFinal Answer: \\boxed{C}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 102,
+          "acc_rate_pct": 19.86,
+          "steps": 47,
+          "k_eff": 46,
+          "M": 369,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "C",
+            "gold": "C"
+          },
+          "full_text": "The article describes a multi-step process that includes using the Evol-Instruct method to generate diverse math instruction data, training reward models, and applying reinforcement learning via PPO, which all require external models like Wizard-E and ChatGPT. Therefore, option B is incorrect. WizardMath models, especially the 70B model, significantly outperform various open-source and closed-source models on GSM8k and MATH benchmarks, indicating that option C is correct.\n\nFinal Answer: \\boxed{C}"
+        }
+      }
+    },
+    {
+      "id": "en_66f6909bbb02136c067c2380",
+      "suite": "en_longbench_v2",
+      "L": 41778,
+      "sparsity_frac": 0.125,
+      "k_sel": 81,
+      "gold": "B",
+      "prefill_s": 17.67,
+      "item_wall_s": 37.69,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 181,
+          "acc_rate_pct": 19.05,
+          "steps": 84,
+          "k_eff": 81,
+          "M": 646,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "B",
+            "gold": "B"
+          },
+          "full_text": "The manual states that the WK-2 series can use both AC adaptors and batteries, but it specifies not to use oxyride batteries. It also mentions the automatic shutdown feature and the retention of settings upon power-off. The manual does not specify DC batteries or recommend them for lifespan extension. The manual confirms the sound sampling feature and mentions connecting a microphone to the MIC IN jack. Therefore, option B is correct.\n\nThe manual also confirms the built-in song database and the ability to break songs into phrases for practice, which aligns with option C. However, the specific mention of read-only auto-accompaniment rhythms and the Err ReadOnly message is directly stated in the manual for the WK-500 series, making option D also correct but not as broadly applicable as B.\n\nGiven the need to match the product manual accurately and considering the broader applicability, Final Answer: \\boxed{B}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 177,
+          "acc_rate_pct": 23.97,
+          "steps": 73,
+          "k_eff": 81,
+          "M": 646,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "D",
+            "gold": "B"
+          },
+          "full_text": "The document specifies that the WK-200 series can use either an AC adaptor or batteries, but it does not mention DC batteries specifically or that the keyboard uses them. It also describes the automatic shutdown feature and the power-saving behavior, but does not state that the current settings are saved during this process. Therefore, option A is not entirely accurate. The document does describe the sound sampling feature and the use of a microphone, which aligns with option B. However, the document does not mention that the keyboard can be used to learn two-handed parts directly, which is a key point in option C. Option D is accurate as it mentions the Err ReadOnly message during the editing and saving of auto-accompaniments. Given the detailed description of the auto-accompaniment feature and the specific error message, the most accurate option is D.\n\nFinal Answer: \\boxed{D}"
+        }
+      }
+    },
+    {
+      "id": "en_66f7aa19bb02136c067c327e",
+      "suite": "en_longbench_v2",
+      "L": 42284,
+      "sparsity_frac": 0.125,
+      "k_sel": 82,
+      "gold": "C",
+      "prefill_s": 18.0,
+      "item_wall_s": 20.44,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 48,
+          "acc_rate_pct": 74.07,
+          "steps": 9,
+          "k_eff": 82,
+          "M": 654,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "D",
+            "gold": "C"
+          },
+          "full_text": "Final Answer: \\boxed{D} (Jump Over ASLR infers collisions by measuring the execution time of the victim and spy process, while BunnyHop-Reload does so by measuring whether the target is prefetched into the cache.)"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 48,
+          "acc_rate_pct": 74.07,
+          "steps": 9,
+          "k_eff": 82,
+          "M": 654,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "D",
+            "gold": "C"
+          },
+          "full_text": "Final Answer: \\boxed{D} (Jump Over ASLR infers collisions by measuring the execution time of the victim and spy process, while BunnyHop-Reload does so by measuring whether the target is prefetched into the cache.)"
+        }
+      }
+    },
+    {
+      "id": "en_66f95126bb02136c067c5070",
+      "suite": "en_longbench_v2",
+      "L": 28609,
+      "sparsity_frac": 0.125,
+      "k_sel": 55,
+      "gold": "C",
+      "prefill_s": 10.47,
+      "item_wall_s": 20.8,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 96,
+          "acc_rate_pct": 24.79,
+          "steps": 39,
+          "k_eff": 55,
+          "M": 441,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "C",
+            "gold": "C"
+          },
+          "full_text": "The document \"Let’s Verify Step by Step\" discusses the use of process supervision and active learning to improve reward models for mathematical reasoning, while \"Math-Shepherd\" introduces an automatic process annotation framework. The lets verify article does include comparisons with the Self-consistency method, which is not mentioned as a comparison in the Math-Shepherd document. Therefore, the point not included in the improvement of Math-Shepherd is C.\n\nFinal Answer: \\boxed{C}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 106,
+          "acc_rate_pct": 25.79,
+          "steps": 42,
+          "k_eff": 55,
+          "M": 441,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "C",
+            "gold": "C"
+          },
+          "full_text": "The document \"Let’s Verify Step by Step\" discusses the use of process supervision and active learning to improve reward models for mathematical reasoning, while \"Math-Shepherd\" introduces an automatic process annotation framework. The lets verify article does include comparisons with the Self-consistency method, which is not mentioned as a comparison in the Math-Shepherd document. Therefore, the point not included in the improvement of Math-Shepherd is that it is not compared with the Self-consistency method.\n\nFinal Answer: \\boxed{C}"
+        }
+      }
+    },
+    {
+      "id": "en_66fab4bfbb02136c067c754c",
+      "suite": "en_longbench_v2",
+      "L": 16849,
+      "sparsity_frac": 0.125,
+      "k_sel": 32,
+      "gold": "C",
+      "prefill_s": 5.28,
+      "item_wall_s": 12.97,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 65,
+          "acc_rate_pct": 17.71,
+          "steps": 32,
+          "k_eff": 32,
+          "M": 257,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "C"
+          },
+          "full_text": "The press releases mention advancements in Phase 3 clinical trials for riliprubart, tolebrutinib, and frexalimab. Sarclisa is mentioned to have completed phase 3 studies, but its latest advancements are not in Phase 3. Final Answer: \\boxed{A}."
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 59,
+          "acc_rate_pct": 17.82,
+          "steps": 29,
+          "k_eff": 32,
+          "M": 257,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "C"
+          },
+          "full_text": "The press releases mention advancements in Phase 3 clinical trials for riliprubart, frexalimab, and fitusiran. Tolebrutinib is mentioned in a Phase 3 study but not specifically in these releases. Final Answer: \\boxed{A}."
+        }
+      }
+    },
+    {
+      "id": "en_66fb5f73bb02136c067c7ae7",
+      "suite": "en_longbench_v2",
+      "L": 23300,
+      "sparsity_frac": 0.125,
+      "k_sel": 45,
+      "gold": "D",
+      "prefill_s": 7.96,
+      "item_wall_s": 14.55,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 50,
+          "acc_rate_pct": 13.69,
+          "steps": 28,
+          "k_eff": 45,
+          "M": 358,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "B",
+            "gold": "D"
+          },
+          "full_text": "The news highlights significant strategic moves including acquisitions to bolster its product pipeline and key personnel changes to lead its R&D and therapeutic segments. It also mentions the FDA approvals for new drugs that expand its treatment capabilities. Final Answer: \\boxed{B}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 47,
+          "acc_rate_pct": 16.67,
+          "steps": 24,
+          "k_eff": 45,
+          "M": 358,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "B",
+            "gold": "D"
+          },
+          "full_text": "The news highlights significant strategic moves through acquisitions and partnerships to enhance AbbVie's product pipeline and research capabilities, as well as notable executive changes that impact the company's leadership and operational structure. Final Answer: \\boxed{B}"
+        }
+      }
+    },
+    {
+      "id": "en_66fbe00fbb02136c067c84c8",
+      "suite": "en_longbench_v2",
+      "L": 60290,
+      "sparsity_frac": 0.125,
+      "k_sel": 117,
+      "gold": "C",
+      "prefill_s": 30.62,
+      "item_wall_s": 37.79,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 64,
+          "acc_rate_pct": 25.0,
+          "steps": 26,
+          "k_eff": 117,
+          "M": 936,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "C",
+            "gold": "C"
+          },
+          "full_text": "The press release details the specific clinical endpoints achieved in trials for SKYRIZI's treatment of ulcerative colitis and provides a summary of its approved indications. It also mentions the detailed results of the European approval, which include achieving clinical remission and endoscopic improvement. Final Answer: \\boxed{C}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 71,
+          "acc_rate_pct": 24.71,
+          "steps": 29,
+          "k_eff": 117,
+          "M": 936,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "C",
+            "gold": "C"
+          },
+          "full_text": "The press release details the specific clinical endpoints achieved in trials for SKYRIZI's treatment of ulcerative colitis and provides a summary of its approved indications. It also mentions the primary and key secondary endpoints in the European approval, which are \"clinical remission\" and \"endoscopic improvement\" respectively. Final Answer: \\boxed{C}"
+        }
+      }
+    },
+    {
+      "id": "en_6703933bbb02136c067ccd78",
+      "suite": "en_longbench_v2",
+      "L": 31791,
+      "sparsity_frac": 0.125,
+      "k_sel": 61,
+      "gold": "B",
+      "prefill_s": 12.05,
+      "item_wall_s": 17.71,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 62,
+          "acc_rate_pct": 33.33,
+          "steps": 21,
+          "k_eff": 61,
+          "M": 490,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "C",
+            "gold": "B"
+          },
+          "full_text": "Ellen's marriage to Mr. O'Hara is described as a miracle that happened, and she made a decision to marry Gerald after receiving a letter from a New Orleans priest announcing her cousin's death. This led to her leaving Savannah and journeying toward Tara. Final Answer: \\boxed{C}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 63,
+          "acc_rate_pct": 29.71,
+          "steps": 23,
+          "k_eff": 61,
+          "M": 490,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "C",
+            "gold": "B"
+          },
+          "full_text": "Ellen's marriage to Mr. O'Hara is described as a miracle that happened, and she made a decision to marry Gerald after receiving a letter from a New Orleans priest about her cousin's death, which made her want to leave Savannah and start a new life. Final Answer: \\boxed{C}"
+        }
+      }
+    },
+    {
+      "id": "en_6703fc69bb02136c067cd7c2",
+      "suite": "en_longbench_v2",
+      "L": 20783,
+      "sparsity_frac": 0.125,
+      "k_sel": 40,
+      "gold": "A",
+      "prefill_s": 6.91,
+      "item_wall_s": 12.65,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 65,
+          "acc_rate_pct": 29.17,
+          "steps": 24,
+          "k_eff": 40,
+          "M": 318,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "A",
+            "gold": "A"
+          },
+          "full_text": "Normative isomorphism, through the professionalization of bureaucrats, can enhance adaptability by allowing state-specific KPIs that better align with local socioeconomic goals, but this could also lead to a lack of consistency in public accountability standards across states, potentially causing institutional decoupling. Final Answer: \\boxed{A}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 61,
+          "acc_rate_pct": 32.54,
+          "steps": 21,
+          "k_eff": 40,
+          "M": 318,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 1,
+            "pred": "A",
+            "gold": "A"
+          },
+          "full_text": "Normative isomorphism, through the professionalization of bureaucrats, can enhance adaptability by allowing state-specific KPIs that better reflect local socioeconomic goals, but this might also introduce risks of institutional decoupling and reduced consistency in public accountability standards across states. Final Answer: \\boxed{A}"
+        }
+      }
+    },
+    {
+      "id": "en_670493d4bb02136c067cdcd9",
+      "suite": "en_longbench_v2",
+      "L": 42083,
+      "sparsity_frac": 0.125,
+      "k_sel": 81,
+      "gold": "B",
+      "prefill_s": 17.88,
+      "item_wall_s": 22.45,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 54,
+          "acc_rate_pct": 37.25,
+          "steps": 17,
+          "k_eff": 81,
+          "M": 651,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "B"
+          },
+          "full_text": "The construction of the church was not a factor that deferred Rebeca's marriage; it was the hesitation of Rebeca, the personality of Pietro Crespi, and the behavior of Amaranta that influenced the situation. Final Answer: \\boxed{A}"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 56,
+          "acc_rate_pct": 36.11,
+          "steps": 18,
+          "k_eff": 81,
+          "M": 651,
+          "active_sparse": true,
+          "grade": {
+            "score_bin": 0,
+            "pred": "A",
+            "gold": "B"
+          },
+          "full_text": "The construction of the church was not a factor that deferred Rebeca's marriage; it was the hesitation of Rebeca, the personality of Pietro Crespi, and the behavior of Amaranta that influenced the marriage postponement. Final Answer: \\boxed{A}"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-28f1254456fbb6953e9df346b17ba2f3d7d712b0b347d72171c2865ef565499b",
+      "suite": "zh_longbench_pro",
+      "L": 16613,
+      "sparsity_frac": 0.125,
+      "k_sel": 32,
+      "gold": [
+        "不构成"
+      ],
+      "prefill_s": 5.23,
+      "item_wall_s": 13.39,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 93,
+          "acc_rate_pct": 32.32,
+          "steps": 33,
+          "k_eff": 32,
+          "M": 253,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.8,
+            "exact_all": 0
+          },
+          "full_text": "根据判例，劳动关系的认定需综合考虑人格从属性、经济从属性和组织从属性等因素。王某需通过平台路考、穿着统一工服、使用平台指定设备接单，表明其对平台有较强的人格从属性和组织从属性。平台根据接单率扣减金币影响抢单优先级，也体现了经济从属性。因此，王某与平台之间存在劳动关系。\n[答案]构成"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 92,
+          "acc_rate_pct": 33.87,
+          "steps": 31,
+          "k_eff": 32,
+          "M": 253,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.8,
+            "exact_all": 0
+          },
+          "full_text": "根据判例，劳动关系的认定需综合考虑人格从属性、经济从属性和组织从属性。王某需通过平台路考、穿着统一工服、使用平台指定设备接单，表明其对平台有较强的人格从属性和组织从属性。平台根据接单率扣减金币影响抢单优先级，也体现了经济从属性。因此，王某与平台之间存在劳动关系。\n[答案]构成"
+        }
+      },
+      "dense_parity_check": {
+        "id": "lbpro-zh-28f1254456fbb6953e9df346b17ba2f3d7d712b0b347d72171c2865ef565499b",
+        "exact_head_match": true,
+        "exact_n_tokens_match": true,
+        "exact_grade_match": true
+      }
+    },
+    {
+      "id": "lbpro-zh-285c204f795e9c1163f11c5f26f615ade2b14055ebc1110ef4b281dcf0955909",
+      "suite": "zh_longbench_pro",
+      "L": 17492,
+      "sparsity_frac": 0.125,
+      "k_sel": 33,
+      "gold": [
+        "1 3.3",
+        "2 12.2 15.10",
+        "3 1.1",
+        "4 2.11",
+        "5 2.15",
+        "6 2.17",
+        "7 2.12",
+        "8 2.14",
+        "9 7.37",
+        "10 4.16",
+        "11 4.17",
+        "12 4.24",
+        "13 1.14",
+        "14 4.2",
+        "15 6.23"
+      ],
+      "prefill_s": 5.5,
+      "item_wall_s": 24.49,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 384,
+          "acc_rate_pct": 72.15,
+          "steps": 73,
+          "k_eff": 33,
+          "M": 267,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.3406,
+            "exact_all": 0
+          },
+          "full_text": "思考过程：1. \"人而不仁，如礼何？\" 来自论语·里仁篇4.1。\n          2. \"己所不欲，勿施于人。\" 来自论语·颜渊篇12.2。\n          3. \"人不知而不愠，是为君子。\" 来自论语·学而篇1.1。\n          4. \"温故而知新，可以为师。\" 来自论语·为政篇2.11。\n          5. \"学而不思则罔，思而不学则殆。\" 来自论语·为政篇2.15。\n          6. \"知之为知之，不知为不知，是知也。\" 来自论语·为政篇2.16。\n          7. \"君子不器。\" 来自论语·为政篇2.6。\n          8. \"君子周而不比，小人比而不周。\" 来自论语·为政篇2.12。\n          9. \"君子坦荡荡，小人长戚戚。\" 来自论语·述而篇7.38。\n          10. \"君子喻于义，小人喻于利。\" 来自论语·里仁篇2.2。\n          11. \"见贤思齐，见不贤则内自省。\" 来自论语·里仁篇4.11。\n          12. \"君子欲讷于言而敏于行。\" 来自论语·里仁篇4.15。\n          13. \"君子食无求饱，居无求安，敏于事而"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 384,
+          "acc_rate_pct": 71.99,
+          "steps": 72,
+          "k_eff": 33,
+          "M": 267,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.3516,
+            "exact_all": 0
+          },
+          "full_text": "思考过程：\n1. \"人而不仁，如礼何？\" 来自《论语·里仁篇》4.13。\n2. \"己所不欲，勿施于人。\" 来自《论语·卫灵公篇》15.24。\n3. \"人不知而不愠，是为君子。\" 来自《论语·学而篇》1.1。\n4. \"温故而知新，可以为师矣。\" 来自《论语·为政篇》2.12。\n5. \"学而不思则罔，思而不学则殆。\" 来自《论语·为政篇》2.15。\n6. \"知之为知之，不知为不知，是知也。\" 来自《论语·为政篇》2.16。\n7. \"君子不器。\" 来自《论语·为政篇》2.9。\n8. \"君子周而不比，小人比而不周。\" 来自《论语·为政篇》2.10。\n9. \"君子坦荡荡，小人长戚戚。\" 来自《论语·述而篇》7.37。\n10. \"君子喻于义，小人喻于利。\" 来自《论语·里仁篇》2.2。\n11. \"见贤思齐焉，见不贤而内自省也。\" 来自《论语·里仁篇》4.18。\n12. \"君子欲讷于言而敏于行。\" 来自《论语·里仁篇》4.13。\n13. \"君子食无求饱，居无求"
+        }
+      },
+      "dense_parity_check": {
+        "id": "lbpro-zh-285c204f795e9c1163f11c5f26f615ade2b14055ebc1110ef4b281dcf0955909",
+        "exact_head_match": true,
+        "exact_n_tokens_match": true,
+        "exact_grade_match": true
+      }
+    },
+    {
+      "id": "lbpro-zh-3f82b69c3d3575713f6bbaa7a992bcf607893e0d239d81724d74f7ab0abbcc21",
+      "suite": "zh_longbench_pro",
+      "L": 17505,
+      "sparsity_frac": 0.125,
+      "k_sel": 33,
+      "gold": [
+        "小说1第1段落"
+      ],
+      "prefill_s": 5.49,
+      "item_wall_s": 14.33,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 57,
+          "acc_rate_pct": 12.5,
+          "steps": 32,
+          "k_eff": 33,
+          "M": 267,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.8571,
+            "exact_all": 0
+          },
+          "full_text": "小说1中描述了景一染被墨晨关在别墅里，墨晨威胁景一染并动手的行为。小说2中描述了霸总威胁女主进行器官捐赠的行为。\n[答案]\n小说1第3段落\n小说2第1段落"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 64,
+          "acc_rate_pct": 10.96,
+          "steps": 38,
+          "k_eff": 33,
+          "M": 267,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.8571,
+            "exact_all": 0
+          },
+          "full_text": "小说1中景一染被关在别墅里3天，墨晨威胁要伤害谢子奕，景一染被迫同意被侵害。\n小说2中女主被迫捐肾，霸总威胁要挖她的肾。\n[答案]\n小说1第3段落\n小说2第4段落"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-d6d5af892aff3a843c2325588198433478d277cc4e29e501b77795372a268c9d",
+      "suite": "zh_longbench_pro",
+      "L": 16765,
+      "sparsity_frac": 0.125,
+      "k_sel": 32,
+      "gold": [
+        "第十三条",
+        "第十九条",
+        "第二十条",
+        "第二十一条",
+        "第二十二条",
+        "第二十三条",
+        "第二十四条",
+        "第二十五条"
+      ],
+      "prefill_s": 5.24,
+      "item_wall_s": 12.94,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 83,
+          "acc_rate_pct": 19.3,
+          "steps": 38,
+          "k_eff": 32,
+          "M": 255,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.25,
+            "f1": 0.8722,
+            "exact_all": 0
+          },
+          "full_text": "2025年修订版增加了对正在进行的不法行为的即时处罚规定，如第十九条“为了免受正在进行的不法侵害，采取防卫行为，造成不法侵害人损害的，不属于违反治安管理行为，不负处罚责任”等内容。同时，对部分条款进行了细化和调整，如第二十三条的修改。\n[答案]\n第十九条\n第二十三条"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 53,
+          "acc_rate_pct": 21.01,
+          "steps": 23,
+          "k_eff": 32,
+          "M": 255,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.25,
+            "f1": 0.866,
+            "exact_all": 0
+          },
+          "full_text": "2025年修订版增加了对组织、领导传销活动的处罚，将“冒充国家机关工作人员”改为“冒充国家机关工作人员招摇撞骗”，并调整了部分罚款额度。\n[答案]\n第十三条\n第二十五条"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-f6cb88fe754385ef7d1670316c182f9552ded8da899a8fc30bca3d37d41a3501",
+      "suite": "zh_longbench_pro",
+      "L": 16742,
+      "sparsity_frac": 0.125,
+      "k_sel": 32,
+      "gold": [
+        "9.83%"
+      ],
+      "prefill_s": 5.24,
+      "item_wall_s": 17.34,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 102,
+          "acc_rate_pct": 16.67,
+          "steps": 53,
+          "k_eff": 32,
+          "M": 255,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.5,
+            "exact_all": 0
+          },
+          "full_text": "2024年财务费用总计金额为290,407,496.71元，上期为20,595,018.70元；2024年研发费用总计金额为3,163,506,437.41元，上期为2,447,389,317.42元。\n[答案]\n9.21%"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 84,
+          "acc_rate_pct": 16.67,
+          "steps": 43,
+          "k_eff": 32,
+          "M": 255,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.4444,
+            "exact_all": 0
+          },
+          "full_text": "2024年财务费用总计金额为290,407,496.71元，2023年财务费用总计金额为20,595,018.70元，研发费用总计金额为2,447,389,317.47元。\n[答案]\n11.82%"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-4ec30be2ae9e7ca5e7b45e1980b583674447fdf59109cdad1f04681f33d99675",
+      "suite": "zh_longbench_pro",
+      "L": 16494,
+      "sparsity_frac": 0.125,
+      "k_sel": 31,
+      "gold": [
+        "1 P20",
+        "1 P53",
+        "2 P3",
+        "2 P14",
+        "3 P10",
+        "3 P37",
+        "4 P40"
+      ],
+      "prefill_s": 5.17,
+      "item_wall_s": 7.47,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 21,
+          "acc_rate_pct": 20.37,
+          "steps": 9,
+          "k_eff": 31,
+          "M": 251,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.6667,
+            "exact_all": 0
+          },
+          "full_text": "[答案]\n1 P10\n2 P2\n3 P5\n4 P39"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 21,
+          "acc_rate_pct": 20.37,
+          "steps": 9,
+          "k_eff": 31,
+          "M": 251,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.6667,
+            "exact_all": 0
+          },
+          "full_text": "[答案]\n1 P10\n2 P7\n3 P5\n4 P35"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-630216cf11be8c264d6f84f68c92672c097675f1968df8aa7fca0edffa35d666",
+      "suite": "zh_longbench_pro",
+      "L": 17679,
+      "sparsity_frac": 0.125,
+      "k_sel": 34,
+      "gold": [
+        "2024年3月31日 平衡",
+        "2023年12月31日 平衡",
+        "2024年第一季度 一致",
+        "2024年3月31日 一致"
+      ],
+      "prefill_s": 5.58,
+      "item_wall_s": 27.89,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 384,
+          "acc_rate_pct": 58.63,
+          "steps": 85,
+          "k_eff": 34,
+          "M": 270,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.5,
+            "f1": 0.875,
+            "exact_all": 0
+          },
+          "full_text": "### A. 会计恒等式（资产 = 负债 + 总股本）的平衡性\n\n1. **2024年3月31日**：\n   - 资产总额：2,973,427,000美元\n   - 负债总额：2,486,902,000美元\n   - 总股本：486,525,000美元\n   - 2,973,427,000 = 2,486,902,000 + 486,525,000\n\n2. **2023年12月31日**：\n   - 资产总额：3,019,238,000美元\n   - 负债总额：2,502,399,000美元\n   - 总股本：516,839,000美元\n   - 3,019,238,000 = 2,502,399,000 + 516,839,000\n\n[答案]\n2024年3月31日 平衡\n2023年12月31日 平衡\n\n### B. 数据勾稽一致性\n\n1. **2024年第一季度已支付现金股息与应支付第一期股息**：\n   - 文档中提到，2024年3月31日支付了12,639美元的现金股息。\n   - 2024年第一季度应支付的股息为"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 384,
+          "acc_rate_pct": 56.9,
+          "steps": 87,
+          "k_eff": 34,
+          "M": 270,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.5,
+            "f1": 0.8303,
+            "exact_all": 0
+          },
+          "full_text": "### A. 会计恒等式（资产 = 负债 + 总股本）的平衡性\n\n1. **2024年3月31日**：\n   - 资产总额：2,973,427,000美元\n   - 负债总额：2,486,902,000美元\n   - 总股本：486,525,000美元\n   - 2,973,427,000 = 2,486,902,000 + 486,525,000\n\n2. **2023年12月31日**：\n   - 资产总额：3,019,238,000美元\n   - 负债总额：2,502,399,000美元\n   - 总股本：516,839,000美元\n   - 3,019,238,000 = 2,502,399,000 + 516,839,000\n\n[答案]\n2024年3月31日 平衡\n2023年12月31日 平衡\n\n### B. 数据勾稽一致性\n\n1. **2024年第一季度已支付现金股息与应支付第一期股息**：\n   - 文档中提到，2024年3月31日支付了12,639美元的现金股息。\n   - 2024年3月28日应支付"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-1d1ae24eeffe54668ed5c5b66959c0c1dda0c291b1c4145eb3bbb05a99a402f6",
+      "suite": "zh_longbench_pro",
+      "L": 17607,
+      "sparsity_frac": 0.125,
+      "k_sel": 34,
+      "gold": [
+        "886308"
+      ],
+      "prefill_s": 5.55,
+      "item_wall_s": 17.4,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 183,
+          "acc_rate_pct": 43.14,
+          "steps": 51,
+          "k_eff": 34,
+          "M": 269,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "2024年3月31日经营的餐厅开支包含的食品和纸张、工资和员工福利、占用和其他运营费用、版税费用四项的绝对值总和为：360,987 + 201,960 + 299,053 + 65,003 = 927,003。\n2024年3月31日巴西、诺拉德、SLAD三大经营分部折旧和摊销的总和为：18,358 + 11,904 + 10,433 = 40,695。\n927,003 - 40,695 = 886,308。\n[答案]\n886308"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 99,
+          "acc_rate_pct": 24.21,
+          "steps": 42,
+          "k_eff": 34,
+          "M": 269,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.1667,
+            "exact_all": 0
+          },
+          "full_text": "2024年3月31日经营的餐厅开支中，食品和纸张为360987，工资和员工福利为201960，占用和其他运营费用为299056，版税费用为65000。巴西、诺拉德、SLAD三大经营分部折旧和摊销的总和为43091。\n[答案]\n731991"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-523463774cede330731e175c5327925c7032deebf707134f581a775993ef4200",
+      "suite": "zh_longbench_pro",
+      "L": 17503,
+      "sparsity_frac": 0.125,
+      "k_sel": 33,
+      "gold": [
+        "第三十五条",
+        "第三十六条",
+        "第三十七条",
+        "第四十四条",
+        "第四十九条",
+        "第五十条",
+        "第五十一条",
+        "第五十二条",
+        "第五十三条"
+      ],
+      "prefill_s": 5.5,
+      "item_wall_s": 8.86,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 43,
+          "acc_rate_pct": 43.59,
+          "steps": 13,
+          "k_eff": 33,
+          "M": 267,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.7407,
+            "exact_all": 0
+          },
+          "full_text": "2020年第五次修订版相对于2002年原版新增了以下条款：\n1. 第七十二条\n2. 第七十三条\n\n[答案]\n第七十二条\n第七十三条"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 43,
+          "acc_rate_pct": 43.59,
+          "steps": 13,
+          "k_eff": 33,
+          "M": 267,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.7407,
+            "exact_all": 0
+          },
+          "full_text": "2020年第五次修订版相对于2002年原版新增了以下条款：\n1. 第七十二条\n2. 第七十三条\n\n[答案]\n第七十二条\n第七十三条"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-59c2c2204b04d5301b8a39f99f44be839169f93896e6488e4602297b3a5e724e",
+      "suite": "zh_longbench_pro",
+      "L": 17746,
+      "sparsity_frac": 0.125,
+      "k_sel": 34,
+      "gold": [
+        "K2",
+        "K6",
+        "K4",
+        "K7",
+        "K1",
+        "K3",
+        "K5"
+      ],
+      "prefill_s": 5.6,
+      "item_wall_s": 7.67,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 24,
+          "acc_rate_pct": 31.25,
+          "steps": 8,
+          "k_eff": 34,
+          "M": 271,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "[答案]\nK2\nK4\nK6\nK5\nK3\nK7\nK1"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 24,
+          "acc_rate_pct": 31.25,
+          "steps": 8,
+          "k_eff": 34,
+          "M": 271,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "[答案]\nK2\nK4\nK6\nK5\nK3\nK7\nK1"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-64e2148b4716833f32b8ccf2bcb2c457db81d79e13f51311b635a5038f1c602c",
+      "suite": "zh_longbench_pro",
+      "L": 16989,
+      "sparsity_frac": 0.125,
+      "k_sel": 32,
+      "gold": [
+        "P1 段3",
+        "P13 段4"
+      ],
+      "prefill_s": 5.33,
+      "item_wall_s": 11.09,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 51,
+          "acc_rate_pct": 25.0,
+          "steps": 20,
+          "k_eff": 32,
+          "M": 259,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.5,
+            "f1": 0.9444,
+            "exact_all": 0
+          },
+          "full_text": "《明朝那些事儿》读后感1000字 1 提到好人和坏人的命运，作者通过魏忠贤和杨继盛的例子进行了说明。\n[答案]\nP1 段3\nP2 段3"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 76,
+          "acc_rate_pct": 33.33,
+          "steps": 25,
+          "k_eff": 32,
+          "M": 259,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.5,
+            "f1": 0.9444,
+            "exact_all": 0
+          },
+          "full_text": "《明朝那些事儿》读后感1000字 1 提到好人与坏人的命运对比，好人有时不得志，坏人却能猖狂一时。\n《明朝那些事儿》读后感1000字 2 提到魏忠贤与杨继盛的例子。\n[答案]\nP1 段3\nP2 段5"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-fed7ca100addfa20206d82a4a9180aab78780a7bda53f62bccd0d8212b5906cd",
+      "suite": "zh_longbench_pro",
+      "L": 17961,
+      "sparsity_frac": 0.125,
+      "k_sel": 34,
+      "gold": [
+        "A"
+      ],
+      "prefill_s": 5.69,
+      "item_wall_s": 11.79,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 51,
+          "acc_rate_pct": 20.67,
+          "steps": 25,
+          "k_eff": 34,
+          "M": 274,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "韩易辰通过一块玉盘穿越回1982年，经历童年往事，试图改变命运但引发连锁反应。每次穿越后，现实与过去细节出现错位，暗示时间线已被改写。\n[答案]\nA"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 46,
+          "acc_rate_pct": 19.57,
+          "steps": 23,
+          "k_eff": 34,
+          "M": 274,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_all": 0
+          },
+          "full_text": "韩易辰通过一块玉盘穿越回1982年，经历童年往事，试图修复过去但引发连锁反应。每次干预都可能改变时间线，但无法确认具体后果。\n[答案]\nC"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-5fa76d58e070b66f242f8ffa9cf78c42d6a04e7ccea4bd51d02530ba337f2975",
+      "suite": "zh_longbench_pro",
+      "L": 18401,
+      "sparsity_frac": 0.125,
+      "k_sel": 35,
+      "gold": [
+        "DF"
+      ],
+      "prefill_s": 5.87,
+      "item_wall_s": 19.12,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 145,
+          "acc_rate_pct": 35.42,
+          "steps": 48,
+          "k_eff": 35,
+          "M": 281,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.3333,
+            "exact_all": 0
+          },
+          "full_text": "[答案]BCEF\n\n思考过程：\n1. 选项A中提到太虚玄女曾微调星辰轨迹以稳定天界秩序，但原文并未提及。\n2. 选项B正确描述了太虚玄女的服饰和权能。\n3. 选项C错误，元始玄女的法器是雷电凝聚之剑，而非雷电。\n4. 选项D正确描述了九霄宫的构成。\n5. 选项E正确描述了素女玄女的艺术权能。\n6. 选项F正确描述了太清玄女的居所和权能。\n7. 选项G中提到的职责交叉在原文中并未提及。"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 193,
+          "acc_rate_pct": 41.07,
+          "steps": 56,
+          "k_eff": 35,
+          "M": 281,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.3333,
+            "exact_all": 0
+          },
+          "full_text": "[答案]BCEF\n\n思考过程：\n1. 选项B描述了太虚玄女的长袍和金色星辰印记，符合原文描述。\n2. 选项E描述了素女玄女的艺术之力，包括感动天地和治愈心灵创伤，符合原文内容。\n3. 选项F描述了太清玄女的居所兵圣殿，以及其权能表现，符合原文描述。\n4. 选项C提到元始玄女手持雷电凝聚之剑，但原文并未提及，不符合描述。\n5. 选项A提到太虚玄女间接影响凡间事物的发展节奏，但原文并未提及，不符合描述。\n6. 选项D提到九霄宫的细节，但原文并未提及，不符合描述。\n7. 选项E提到玉清玄女和青华玄女的合作，但原文并未提及，不符合描述。\n\n综上所述，正确选项为BCEF。"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-dd09dc26a767208670466ca2fd83217d1cf527a7346ef64faabeb285b61db70b",
+      "suite": "zh_longbench_pro",
+      "L": 17856,
+      "sparsity_frac": 0.125,
+      "k_sel": 34,
+      "gold": [
+        "太虚玄女",
+        "元始玄女",
+        "紫霄玄女",
+        "碧霞玄女",
+        "素女玄女",
+        "青华玄女",
+        "玉清玄女",
+        "上清玄女",
+        "太清玄女"
+      ],
+      "prefill_s": 5.62,
+      "item_wall_s": 9.7,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 48,
+          "acc_rate_pct": 32.29,
+          "steps": 16,
+          "k_eff": 34,
+          "M": 273,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "[答案]\n太虚玄女\n元始玄女\n紫霄玄女\n碧霞玄女\n素女玄女\n青华玄女\n玉清玄女\n上清玄女\n太清玄女"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 48,
+          "acc_rate_pct": 32.29,
+          "steps": 16,
+          "k_eff": 34,
+          "M": 273,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "[答案]\n太虚玄女\n元始玄女\n紫霄玄女\n碧霞玄女\n素女玄女\n青华玄女\n玉清玄女\n上清玄女\n太清玄女"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-37d47307d32897f3a28d3d0287579295c19f02303d2842535cf51f37f1d2a019",
+      "suite": "zh_longbench_pro",
+      "L": 18030,
+      "sparsity_frac": 0.125,
+      "k_sel": 34,
+      "gold": [
+        "B"
+      ],
+      "prefill_s": 5.7,
+      "item_wall_s": 14.91,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 111,
+          "acc_rate_pct": 37.75,
+          "steps": 34,
+          "k_eff": 34,
+          "M": 275,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "根据文本记载，辛毗在邺城破城后并未因全家被诛杀而悲痛欲绝，而是持袁谭手书劝降审荣，为曹军打开城门。辛毗在曹丕欲强行迁徙百姓时，以侍中身份劝阻，最终迫使曹丕减半迁徙人数，体现了其刚直谏臣的形象。辛毗并未在五丈原之战中气死诸葛亮，而是在曹魏抵御蜀军中以刚直形象出现。\n\n[答案]\nB"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 122,
+          "acc_rate_pct": 36.84,
+          "steps": 38,
+          "k_eff": 34,
+          "M": 275,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "根据文本记载，辛毗在邺城破城后并未因全家被诛杀而悲痛欲绝，而是持袁谭手书劝降审荣，为曹军打开城门。辛毗在曹丕欲强行迁徙百姓时，以侍中身份劝谏，最终迫使曹丕减少迁徙人数，这体现了他的刚直立场和对百姓的关怀，而非单纯为了谋求高位。辛毗在五丈原之战中并未气死诸葛亮，而是通过卓越的军事谋略和心理震慑，使诸葛亮感到无奈。\n\n[答案]\nB"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-d3171b5b6c94dd8f386499472075acb4bf1abd5db62cf1979b4328d98a0ee789",
+      "suite": "zh_longbench_pro",
+      "L": 18250,
+      "sparsity_frac": 0.125,
+      "k_sel": 35,
+      "gold": [
+        "D"
+      ],
+      "prefill_s": 5.83,
+      "item_wall_s": 12.09,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 76,
+          "acc_rate_pct": 30.95,
+          "steps": 28,
+          "k_eff": 35,
+          "M": 279,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_all": 0
+          },
+          "full_text": "晋惠帝虽然智力低下，但能正常上朝、答问，情感丰富且真挚，能辨忠奸、重情义。他因这些品性被晋武帝认可，最终决定传位给他。文本中提到的“痴呆至尊”是对他的贬损，但也有对其淳朴情感的肯定。\n[答案]\nA"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 74,
+          "acc_rate_pct": 45.24,
+          "steps": 21,
+          "k_eff": 35,
+          "M": 279,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_all": 0
+          },
+          "full_text": "晋惠帝虽然智力低下，但能正常上朝、答问，情感丰富且真挚，能辨忠奸、重恩义。他因皇后贾南风的主张而难以独立判断，但他在“八王之乱”中保护忠臣嵇绍的行为显示了他有基本的善恶认知。\n[答案]\nA"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-846c2e7132a90da170aa83af1dcf7e8bbffb6b79514770b7315890076ee4d9e4",
+      "suite": "zh_longbench_pro",
+      "L": 35328,
+      "sparsity_frac": 0.125,
+      "k_sel": 68,
+      "gold": [
+        "金税四期背景下，企业纳税筹划面临四大关键误区：首先，过度依赖税收优惠政策，部分企业为获取政策利益不惜改变业务模式或进行虚假交易，如为享受高新技术企业优惠在研发费用归集上弄虚作假，忽视了业务实质的重要性；其次，盲目追求低税负而忽视综合成本，如为降低增值税税负选择信誉度低的小规模纳税人或个体工商户交易，导致采购成本增加、供货不稳定；第三，忽视关联交易定价合理性，部分企业通过不合理关联交易进行集团内部利润转移，在金税四期强化监管下面临税务机关的转让定价调整风险；第四，缺乏对税收政策变化的及时跟踪和调整，未能根据政策动态变化及时更新筹划方案。金税四期依托大数据、云计算等技术构建了严密的税收征管体系，实现了涉税信息互联互通，企业交易数据、资金流水等均处于严密监控之下，要求纳税筹划必须建立在真实交易基础上，注重合法性、合理性与前瞻性，避免因误区带来的税务稽查与处罚风险。",
+        "金税四期的上线标志着我国税收征管迈入智能化新阶段，依托强大数据整合与分析能力，对企业纳税筹划提出更严格要求。然而，实践中企业容易陷入四大误区：一是过度依赖税收优惠政策，片面追求优惠而忽视业务实质，如为享受高新技术企业税收优惠在研发费用和人员构成上造假；二是盲目追求低税负而忽视综合成本，如与信誉度低的小规模纳税人交易虽获低税票，但可能导致采购成本增加、供货不稳；三是关联交易定价不合理，部分企业为实现集团整体税负最小化而进行不合理内部定价，在金税四期下易被识别并调整；四是未及时跟踪税收政策变化，导致筹划方案失效或违法。金税四期建立了严密的税务监控体系，企业交易数据、资金流水、发票信息均处于监控中，要求筹划必须基于真实交易，深入理解税收法规，精准把握优惠政策适用条件，注重合法合理前瞻，避免因误区引发税务处罚和经济损失。",
+        "在金税四期环境下，企业纳税筹划易陷入四大典型误区：第一，将税收筹划等同于税收优惠，片面追求政策红利而忽视业务实质，甚至为满足条件进行虚假交易，如在研发费用归集上造假以获高新技术企业税收优惠；第二，过度聚焦税负降低而忽视综合成本，如选择小规模纳税人或个体户交易以获取低税率发票，却因供应商信誉问题增加采购成本和经营风险；第三，关联交易定价不合理，企业为实现集团内利润转移而进行不公允定价，在金税四期监管强化下面临严格审查和调整风险；第四，未能及时跟踪税收政策动态变化，仍沿用旧筹划方案，错失政策红利甚至引发合规问题。金税四期实现了跨部门跨行业涉税信息互联互通，企业交易数据、资金流水均在监控之下，要求企业纳税筹划必须立足于真实业务，注重方案合法性与合理性，深入理解政策本质，综合考量经营战略与税负优化，才能在新形势下实现有效筹划。"
+      ],
+      "prefill_s": 13.95,
+      "item_wall_s": 18.42,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 59,
+          "acc_rate_pct": 42.16,
+          "steps": 17,
+          "k_eff": 68,
+          "M": 546,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_all": 0
+          },
+          "full_text": "企业在金税四期背景下进行纳税筹划时，容易陷入过度依赖税收优惠政策、盲目追求低税负、忽视关联交易定价合理性以及未能及时跟踪政策变化等误区。这些误区可能导致企业无法合法合规地降低税负，甚至面临税务处罚的风险。[答案]"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 66,
+          "acc_rate_pct": 48.04,
+          "steps": 17,
+          "k_eff": 68,
+          "M": 546,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_all": 0
+          },
+          "full_text": "企业在金税四期背景下进行纳税筹划时，容易陷入过度依赖税收优惠政策、盲目追求低税负、忽视关联交易定价的合理性以及未能及时跟踪和调整税收政策变化等误区。这些误区可能导致企业无法合法合规地降低税负，甚至面临税务稽查和处罚的风险。[答案]"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-08d1e9103d2bcdd0ac332352c2f6e17ac0ecf235c79edc07d6a62e676c94e9ed",
+      "suite": "zh_longbench_pro",
+      "L": 33003,
+      "sparsity_frac": 0.125,
+      "k_sel": 64,
+      "gold": [
+        "9600.55"
+      ],
+      "prefill_s": 12.76,
+      "item_wall_s": 18.51,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 74,
+          "acc_rate_pct": 39.39,
+          "steps": 22,
+          "k_eff": 64,
+          "M": 509,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.3333,
+            "exact_all": 0
+          },
+          "full_text": "新建商品房销售额为55015亿元，销售面积为57304万平方米。\n销售额除以销售面积得到平均销售价格，即550150000万元 / 57304万平方米 = 9587.24元/平方米。\n[答案]\n9587.24"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 80,
+          "acc_rate_pct": 43.18,
+          "steps": 22,
+          "k_eff": 64,
+          "M": 509,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.3333,
+            "exact_all": 0
+          },
+          "full_text": "新建商品房销售额为55015亿元，销售面积为57304万平方米。\n销售额除以销售面积得到平均销售价格，即5501500000000 / 573040000 = 9587.42元/平方米。\n[答案]\n9587.42"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-e76b429e90ae37410d4a32b12dc5f0ebde5818f8cc5a93ad0d14a89503ac04c2",
+      "suite": "zh_longbench_pro",
+      "L": 31888,
+      "sparsity_frac": 0.125,
+      "k_sel": 62,
+      "gold": [
+        "武王",
+        "天子",
+        "周公",
+        "文公",
+        "大夫"
+      ],
+      "prefill_s": 12.12,
+      "item_wall_s": 13.22,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 17,
+          "acc_rate_pct": 50.0,
+          "steps": 4,
+          "k_eff": 62,
+          "M": 492,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "[答案]\n大夫\n文公\n武王\n周公\n天子"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 17,
+          "acc_rate_pct": 50.0,
+          "steps": 4,
+          "k_eff": 62,
+          "M": 492,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "[答案]\n大夫\n文公\n武王\n周公\n天子"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-a4b1b8352860388a1133d0d997ac161c955003ff6c0d9b60c34fd55ee520bb8c",
+      "suite": "zh_longbench_pro",
+      "L": 35038,
+      "sparsity_frac": 0.125,
+      "k_sel": 68,
+      "gold": [
+        "唬啸 呼啸",
+        "迅倢 迅捷",
+        "闭命 毙命",
+        "轻儿易举 轻而易举"
+      ],
+      "prefill_s": 13.84,
+      "item_wall_s": 17.34,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 33,
+          "acc_rate_pct": 18.89,
+          "steps": 15,
+          "k_eff": 68,
+          "M": 541,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_all": 0
+          },
+          "full_text": "得得得 得\n虹 虹\n秀儿 秀\n[答案]\n修里 修理\n不仑不类 不伦不类"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 28,
+          "acc_rate_pct": 20.83,
+          "steps": 12,
+          "k_eff": 68,
+          "M": 541,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_all": 0
+          },
+          "full_text": "得得得 得\n虹 虹\n[答案]\n修里 修理\n不仑不类 不伦不类"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-806b315c12c5370a64d516b6eebbb60d2d39f2df8e91c6f923df814e8f0a0b4c",
+      "suite": "zh_longbench_pro",
+      "L": 34483,
+      "sparsity_frac": 0.125,
+      "k_sel": 66,
+      "gold": [
+        "0.5652"
+      ],
+      "prefill_s": 13.5,
+      "item_wall_s": 19.92,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 53,
+          "acc_rate_pct": 24.6,
+          "steps": 21,
+          "k_eff": 66,
+          "M": 532,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.4,
+            "exact_all": 0
+          },
+          "full_text": "首先验证通用家电（GEA）的EBIT数据单位为万元，所有者权益合计单位也为万元；其次合并“核心教育出版联合体”的财务数据，计算比率A和比率B。\n[答案]\n0.4217"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 67,
+          "acc_rate_pct": 21.26,
+          "steps": 29,
+          "k_eff": 66,
+          "M": 532,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.4,
+            "exact_all": 0
+          },
+          "full_text": "首先验证通用家电（GEA）的EBIT数据单位为万元，所有者权益合计单位为万元；其次合并“核心教育出版联合体”的所有者权益合计为241665.41万元；最后计算比率A和比率B。\n[答案]\n0.4217"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-cc7a56650f4eab3f98de403086acbf81423631afd878327e82822a2a6143f283",
+      "suite": "zh_longbench_pro",
+      "L": 31682,
+      "sparsity_frac": 0.125,
+      "k_sel": 61,
+      "gold": [
+        "《三侠五义》开篇讲述 “狸猫换太子” 案：刘妃设计陷害怀孕的李妃，以剥去皮毛的狸猫换走李妃所生太子，李妃被贬冷宫，太子得寇珠、陈林等忠仆所救。后写包公出生遭弃，被包山夫妇救下并抚养，拜师苦读后赴考途中遇展昭。包公任定远知县时断多案，因刑毙赵大革职，后得然和尚相助、遇王朝等义士，获仁宗重用任开封府尹，开启公正断案生涯。",
+        "《三侠五义》以 “狸猫换太子” 案为开端，刘妃为夺后位陷害李妃，换走太子，李妃蒙冤入冷宫，太子被忠仆救下。后续聚焦包公：他出生遭弃，被包山夫妇救养，苦读中遇展昭。任知县时断案成名，却因刑毙人革职，后遇转机，得高僧与义士助力，获仁宗任命为开封府尹，凭借公正与智慧，开启断案传奇。",
+        "《三侠五义》先叙 “狸猫换太子” 始末：刘妃忌恨李妃有孕，用狸猫换其太子，李妃被贬，太子靠忠仆存活。再讲包公事迹：他出生遭弃，包山夫妇救养其长大，苦读赴考时结识展昭。任定远知县断案后革职，后遇贵人相助，获仁宗擢升为开封府尹，以清正廉洁、断案如神，成为治世良臣。"
+      ],
+      "prefill_s": 12.04,
+      "item_wall_s": 26.77,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 83,
+          "acc_rate_pct": 10.13,
+          "steps": 51,
+          "k_eff": 61,
+          "M": 489,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.2904,
+            "exact_all": 0
+          },
+          "full_text": "[答案]\n宋朝时期，真宗皇帝因刘妃设计将太子换为狸猫，幸得寇珠和陈林暗中相助，最终真相大白，包拯成为知县并升任府尹。包拯与李氏小姐结亲，公孙策暗访张致仁案情，发现疑点，准备明日前往开封府投效包拯。"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 109,
+          "acc_rate_pct": 11.79,
+          "steps": 65,
+          "k_eff": 61,
+          "M": 489,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_all": 0
+          },
+          "full_text": "[答案]\n宋朝时期，真宗皇帝因刘妃嫉妒而贬李妃入冷宫，刘妃产下太子后被立为正宫，李妃最终因冤屈自杀。包拯出生时有狐狸报恩，后因断案有神而被革职，后在京城遇义士高僧，重新得到重用，成为开封府尹。王朝、马汉、张龙、赵虎四人因包拯声名远播而前来投效。\n[答案]"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-ce8deb6af665a85e5b57330b273fd3c63d2b3eac4478514b7b8d58319e6999e5",
+      "suite": "zh_longbench_pro",
+      "L": 35064,
+      "sparsity_frac": 0.125,
+      "k_sel": 68,
+      "gold": [
+        "上古时期与神话主题 14.71%",
+        "夏朝主题 17.65%",
+        "商朝主题 14.71%",
+        "周朝主题 20.59%",
+        "春秋战国主题 20.59%",
+        "秦朝主题 11.76%"
+      ],
+      "prefill_s": 13.81,
+      "item_wall_s": 25.47,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 193,
+          "acc_rate_pct": 30.24,
+          "steps": 70,
+          "k_eff": 68,
+          "M": 541,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.7706,
+            "exact_all": 0
+          },
+          "full_text": "阅读文档后，可以将内容分类如下：\n1. 上古时期与神话主题涉及三皇五帝和十大魔神。\n2. 夏朝主题包括夏朝的土地制度、礼仪与孝的关系、夏朝的经济文化等。\n3. 商朝主题包括商代的服饰、经济管理制度、宗教信仰等。\n4. 周朝主题涉及周幽王的故事。\n5. 春秋战国主题包括宣太后与秦始皇的关系、英布与季布的故事。\n6. 秦朝主题涉及秦非子、秦公伯等早期秦国君主。\n[答案]\n上古时期与神话主题 25.00%\n夏朝主题 12.50%\n商朝主题 12.50%\n周朝主题 12.50%\n春秋战国主题 25.00%\n秦朝主题 12.50%"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 81,
+          "acc_rate_pct": 51.67,
+          "steps": 20,
+          "k_eff": 68,
+          "M": 541,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.7575,
+            "exact_all": 0
+          },
+          "full_text": "阅读文档后，可以明确区分各个历史时期和主题内容。\n[答案]\n上古时期与神话主题 50.00%\n夏朝主题 12.50%\n商朝主题 12.50%\n周朝主题 12.50%\n春秋战国主题 12.50%  \n秦朝主题 0.00%"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-a4ee5323b0e93e1558835ea37a47d8833fdf753bf1ef2f2f49b5ab41c0f3e113",
+      "suite": "zh_longbench_pro",
+      "L": 34869,
+      "sparsity_frac": 0.125,
+      "k_sel": 67,
+      "gold": [
+        "本文介绍三皇五帝，指出他们是太古时期部落联盟首领，被后人敬为神灵，并非朝代帝王。三皇主流说法为伏羲、神农、燧人，五帝为黄帝、虞舜、颛顼、帝喾、唐尧。该时期又称神话、上古或远古时代，开创中华上古文明，龙山文化遗址的考古发现印证其真实存在。",
+        "文章围绕三皇五帝展开，说明其身份是太古部落联盟首领，非朝代帝王且被尊为神灵。三皇有多种记载，如《世本》提伏羲、黄帝、神农等，最知名的是女娲；五帝为黄帝、虞舜等。此时期即上古等时代，开创中华上古文明，龙山文化遗址证明该时期真实存在。",
+        "本文阐释三皇五帝相关内容，表明他们是太古部落联盟首领，非朝代帝王，受后人敬奉。三皇说法多样，像《尚书大传》载伏羲、燧人、神农，伏羲、燧人各有事迹；五帝为黄帝、虞舜等。该时期称上古等时代，开启中华上古文明，龙山文化遗址印证其真实性。"
+      ],
+      "prefill_s": 13.7,
+      "item_wall_s": 25.28,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 90,
+          "acc_rate_pct": 16.32,
+          "steps": 48,
+          "k_eff": 67,
+          "M": 538,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.4281,
+            "exact_all": 0
+          },
+          "full_text": "<阅读篇目一，了解三皇五帝的概念和说法，以及他们的时代背景和贡献。>\n[答案]\n三皇五帝是指太古时期部落联盟的首领，主要说法包括伏羲、神农、燧人和黄帝、虞舜、颛顼、帝喾、唐尧。他们的时代被称为神话时代、上古时代或远古时代，对中华文明的开创有重要贡献。"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 84,
+          "acc_rate_pct": 15.5,
+          "steps": 43,
+          "k_eff": 67,
+          "M": 538,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.3212,
+            "exact_all": 0
+          },
+          "full_text": "<阅读篇目一，了解三皇五帝的概念和说法，以及他们的主要事迹和地位。>\n[答案]\n三皇五帝是指太古时期部落联盟的首领，主要事迹包括创世、发明和治理等；伏羲、神农、燧人被认为是三皇，黄帝、虞舜、颛顼、帝喾、唐尧、虞舜被认为是五帝。"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-fb0945d50740f9a22367d872f1b0d5722c5fe5098900367709914511d4820905",
+      "suite": "zh_longbench_pro",
+      "L": 29683,
+      "sparsity_frac": 0.125,
+      "k_sel": 57,
+      "gold": [
+        "D",
+        "B",
+        "C",
+        "A"
+      ],
+      "prefill_s": 10.96,
+      "item_wall_s": 18.62,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 98,
+          "acc_rate_pct": 35.48,
+          "steps": 31,
+          "k_eff": 57,
+          "M": 457,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "首先，十八届三中全会将“发展普惠金融”确立为国家战略，时间最早。\n其次，中央金融工作会议提出做好普惠金融等五篇大文章，时间较早。\n再次，春节限定皮肤在中国市场单日销售额突破2000万美元，时间较晚。\n最后，《温暖灾区行》系列公益直播节目起源较早，但具体时间未明确，但肯定早于其他事件。\n[答案]\nB\nA\nC\nD"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 93,
+          "acc_rate_pct": 40.48,
+          "steps": 28,
+          "k_eff": 57,
+          "M": 457,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "首先，十八届三中全会将“发展普惠金融”确立为国家战略，时间最早。\n其次，中央金融工作会议提出做好普惠金融等五篇大文章，时间较早。\n再次，春节限定皮肤在中国市场单日销售额突破2000万美元，时间较晚。\n最后，《温暖灾区行》系列公益直播节目是较早的公益直播活动，时间更早。\n[答案]\nB\nA\nD\nC"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-123a24eebfd728cd87e45471a32163d210eafd1b022c053f66148cbd16d0c5f2",
+      "suite": "zh_longbench_pro",
+      "L": 29960,
+      "sparsity_frac": 0.125,
+      "k_sel": 58,
+      "gold": [
+        "1591.04"
+      ],
+      "prefill_s": 11.12,
+      "item_wall_s": 20.66,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 119,
+          "acc_rate_pct": 42.93,
+          "steps": 33,
+          "k_eff": 58,
+          "M": 462,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.5,
+            "exact_all": 0
+          },
+          "full_text": "家居用品贡献毛益：(899-450)×28000×(1-5.0%)=1004.50万元\n美妆护肤贡献毛益：(429-170)×40000×(1-7.0%)=1174.80万元\n合计贡献毛益：1004.50+1174.80=2179.30万元\n[答案]2179.30"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 146,
+          "acc_rate_pct": 42.28,
+          "steps": 41,
+          "k_eff": 58,
+          "M": 462,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.1818,
+            "exact_all": 0
+          },
+          "full_text": "家居用品贡献毛益：(899-450) * 28000 * (1 - 5.0%) = 1039 * 26600 = 2775440\n美妆护肤贡献毛益：(429-170) * 32000 * (1 - 7.0%) = 259 * 29440 = 760896\n合计贡献毛益：2775440 + 760896 = 3536336\n[答案]353.63"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-d2a573f2c5284f32bfa930a473bcd452152177db62b4216c8bdb0a6cb9704c0e",
+      "suite": "zh_longbench_pro",
+      "L": 30908,
+      "sparsity_frac": 0.125,
+      "k_sel": 60,
+      "gold": [
+        "D",
+        "A",
+        "B",
+        "E",
+        "C"
+      ],
+      "prefill_s": 11.61,
+      "item_wall_s": 17.27,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 63,
+          "acc_rate_pct": 31.16,
+          "steps": 23,
+          "k_eff": 60,
+          "M": 476,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "根据发言稿中的描述，首先提到的是教学质量月的活动，然后是教学常规管理的实施，接着是进行追踪检测，之后是书香班级创建活动，最后公布期中考试成绩。因此，事件的逻辑顺序是：\n[答案]\nB\nD\nC\nA\nE"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 61,
+          "acc_rate_pct": 33.33,
+          "steps": 21,
+          "k_eff": 60,
+          "M": 476,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "根据发言稿中的描述，首先提到的是“教学质量月”活动的开展，接着是教学常规管理的实施，然后是进行追踪检测，之后是启动“书香班级创建”活动，最后公布期中考试成绩。\n[答案]\nB\nD\nC\nA\nE"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-f0862c44268620b75b652bbbe47813509cedc8e16779caff6e7dd879f7d0538e",
+      "suite": "zh_longbench_pro",
+      "L": 30926,
+      "sparsity_frac": 0.125,
+      "k_sel": 60,
+      "gold": [
+        "T1",
+        "T3",
+        "T4",
+        "T2",
+        "T5"
+      ],
+      "prefill_s": 11.61,
+      "item_wall_s": 20.85,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 105,
+          "acc_rate_pct": 31.53,
+          "steps": 37,
+          "k_eff": 60,
+          "M": 477,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "T1：演讲者提到自己作为新生代表发言时，距离正式相聚到学校的时间很短，可能是几天。\nT2：演讲者提到的蜗牛爬上金字塔顶端可能需要的时间下限是至少一年。\nT3：新生军事训练持续了近5天。\nT4：新员工入职军训的持续时间是24天。\nT5：距离中考剩余的时间大约是200天。\n[答案]\nT1\nT3\nT5\nT4\nT2"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 105,
+          "acc_rate_pct": 34.29,
+          "steps": 35,
+          "k_eff": 60,
+          "M": 477,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "T1：演讲者提到自己作为新生代表发言时，距离正式相聚到学校的时间很短，可能只有几天。\nT2：演讲者提到的蜗牛爬上金字塔顶端可能需要的时间下限是至少一年。\nT3：新生军事训练持续了大约5天。\nT4：新员工入职军训的持续时间是24天。\nT5：距离中考剩余的时间大约200天。\n[答案]\nT1\nT3\nT5\nT4\nT2"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-17c9b5942bfe205cf8df3c02913ec27b642b8d0609ee21ed471ff89d1dea2c7f",
+      "suite": "zh_longbench_pro",
+      "L": 26714,
+      "sparsity_frac": 0.125,
+      "k_sel": 51,
+      "gold": [
+        "3778.32"
+      ],
+      "prefill_s": 9.53,
+      "item_wall_s": 17.95,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 91,
+          "acc_rate_pct": 23.68,
+          "steps": 38,
+          "k_eff": 51,
+          "M": 411,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.3333,
+            "exact_all": 0
+          },
+          "full_text": "根据2024财年的数据，研发费用占收入的16.9%，销售与市场费用占收入的11.1%，管理与一般费用占收入的6.6%。2024财年总运营费用为4,865.00百万元。计算2023财年的总运营费用，假设收入比例不变。\n[答案]\n3624.60"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 70,
+          "acc_rate_pct": 25.6,
+          "steps": 28,
+          "k_eff": 51,
+          "M": 411,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.1667,
+            "exact_all": 0
+          },
+          "full_text": "根据2024财年的数据，研发费用占收入的15.2%，销售与市场费用占收入的9.8%，管理与一般费用占收入的5.8%。2023财年的收入为10,920百万元。\n[答案]\n4157.44"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-6b9b5f1ca38925068f56a02d88fdeeb6c7b53fbe6fbf46a40ae2905fe734c7df",
+      "suite": "zh_longbench_pro",
+      "L": 26765,
+      "sparsity_frac": 0.125,
+      "k_sel": 52,
+      "gold": [
+        "1.66",
+        "2.34",
+        "1.53"
+      ],
+      "prefill_s": 9.55,
+      "item_wall_s": 22.76,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 70,
+          "acc_rate_pct": 25.0,
+          "steps": 30,
+          "k_eff": 52,
+          "M": 412,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.3333,
+            "exact_all": 0
+          },
+          "full_text": "根据文件内容，星云科技2024财年同比增长排名前三的版块分别是云基础设施、工业物联网与边缘计算、智能终端解决方案，而增长排名第四的版块是企业软件与服务。对应的收入倍数分别为：\n[答案]\n1.41\n1.21\n0.81"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 245,
+          "acc_rate_pct": 39.73,
+          "steps": 73,
+          "k_eff": 52,
+          "M": 412,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.3333,
+            "exact_all": 0
+          },
+          "full_text": "根据文件内容，星云科技2024财年同比增长排名前三的版块分别是云基础设施、工业物联网与边缘计算、智能终端解决方案，而增长排名第四的版块是企业软件与服务。具体收入如下：\n1. 云基础设施收入：4,820\n2. 工业物联网与边缘计算收入：3,150\n3. 智能终端解决方案收入：2,060\n4. 企业软件与服务收入：3,420\n\n计算过程如下：\n- 云基础设施收入是企业软件与服务收入的倍数：4,820 / 3,420 ≈ 1.41\n- 工业物联网与边缘计算收入是企业软件与服务收入的倍数：3,150 / 3,420 ≈ 0.92\n- 智能终端解决方案收入是企业软件与服务收入的倍数：2,060 / 3,420 ≈ 0.60\n\n[答案]\n1.41\n0.92\n0.60"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-0397898cd90615ea4a2727268ad77259fe5d50c85025e622be5e89936828ce4e",
+      "suite": "zh_longbench_pro",
+      "L": 35312,
+      "sparsity_frac": 0.125,
+      "k_sel": 68,
+      "gold": [
+        "B",
+        "G",
+        "D",
+        "H",
+        "A",
+        "F",
+        "C",
+        "E"
+      ],
+      "prefill_s": 13.93,
+      "item_wall_s": 15.55,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 19,
+          "acc_rate_pct": 47.22,
+          "steps": 6,
+          "k_eff": 68,
+          "M": 545,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "[答案]\nB\nA\nG\nC\nH\nF\nD\nE"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 19,
+          "acc_rate_pct": 47.22,
+          "steps": 6,
+          "k_eff": 68,
+          "M": 545,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "[答案]\nB\nA\nG\nC\nH\nF\nD\nE"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-da747b190c4932ae15018c818e6bda0bbe8b2f2bf32086c41e8dc01bdce2d122",
+      "suite": "zh_longbench_pro",
+      "L": 30053,
+      "sparsity_frac": 0.125,
+      "k_sel": 58,
+      "gold": [
+        "D"
+      ],
+      "prefill_s": 11.16,
+      "item_wall_s": 23.03,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 89,
+          "acc_rate_pct": 19.92,
+          "steps": 41,
+          "k_eff": 58,
+          "M": 463,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_all": 0
+          },
+          "full_text": "根据《中文技术文档写作风格指南》中的规范，项目列表下并列性的内容建议使用列表代替四级标题。同时，行内代码应使用反引号包裹，而不是斜杠。选项B和C符合这些规范，但C选项中每个阶段都包含了详细的描述，而B选项仅列出了阶段名称，更简洁明了。因此，B选项最符合规范。\n\n[答案] B"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 132,
+          "acc_rate_pct": 25.96,
+          "steps": 52,
+          "k_eff": 58,
+          "M": 463,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_all": 0
+          },
+          "full_text": "根据《中文技术文档写作风格指南》中的规范，项目列表下级列表项应保持简洁，避免使用过多的并列项。同时，根据《少数派风格指南》中的规范，行内代码应使用反引号包裹，且列表项应尽量保持一致的句式结构。选项A使用了星号，不符合行内代码规范；选项B使用了反引号，但层级过多；选项C使用了星号，且详细描述了每个阶段，符合规范；选项D使用了数字编号，不符合项目列表规范。因此，选项C最符合规范。\n\n[答案] C"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-c48437d6629cdf64fc58e95b9db16f7569b1a82872d731d7e2a1916286090501",
+      "suite": "zh_longbench_pro",
+      "L": 30024,
+      "sparsity_frac": 0.125,
+      "k_sel": 58,
+      "gold": [
+        "D"
+      ],
+      "prefill_s": 11.15,
+      "item_wall_s": 20.59,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 79,
+          "acc_rate_pct": 26.34,
+          "steps": 31,
+          "k_eff": 58,
+          "M": 463,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_all": 0
+          },
+          "full_text": "根据《少数派风格指南》和《中文技术文档写作风格指南》中的规范，项目列表应尽量保持句子结构的一致性，避免使用数字编号，且应使用引号或斜杠来区分项目名称。选项B符合这些规范，使用了引号来区分项目名称，并且句子结构一致，没有使用数字编号。\n\n[答案]\nB"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 109,
+          "acc_rate_pct": 25.97,
+          "steps": 43,
+          "k_eff": 58,
+          "M": 463,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_all": 0
+          },
+          "full_text": "根据《少数派风格指南》和《中文技术文档写作风格指南》的规范，列表内部的各项应长度相近、句式相似，且不应使用标题层级。选项B使用了行内代码样式，并且列表内部的项目格式一致，符合规范。选项A使用了星号，不符合规范。选项C虽然使用了行内代码样式，但列表内部的项目格式不一致，且使用了多个星号。选项D使用了数字序号，不符合规范。\n\n[答案] B"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-4148f594b75675622c076edd814c67755035df4a4a8d5d68cfe0800ba14674c9",
+      "suite": "zh_longbench_pro",
+      "L": 34995,
+      "sparsity_frac": 0.125,
+      "k_sel": 68,
+      "gold": [
+        "能源",
+        "市场",
+        "投资",
+        "公司",
+        "中国"
+      ],
+      "prefill_s": 13.77,
+      "item_wall_s": 25.27,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 91,
+          "acc_rate_pct": 18.22,
+          "steps": 43,
+          "k_eff": 68,
+          "M": 540,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "根据关键词出现的频率，\"能源\"在新闻中多次提及与能源转型、能源体系相关的内容；\"中国\"作为国家主体，频繁出现在各类能源和经济成就的报道中；\"市场\"涉及A股市场、新兴市场等；\"投资\"和\"公司\"在新闻中出现频率较高，特别是在介绍各类公司的投资情况和市场表现时。\n[答案]\n公司\n投资\n市场\n能源\n中国"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 105,
+          "acc_rate_pct": 20.21,
+          "steps": 47,
+          "k_eff": 68,
+          "M": 540,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.8,
+            "f1": 0.8,
+            "exact_all": 0
+          },
+          "full_text": "根据关键词出现的频率，\"能源\"是新闻中最常出现的关键词，但其频率最高的是在新闻1中，且新闻1仅占部分。\"中国\"作为国家名称，在多篇新闻中频繁出现，是第二高频。\"公司\"在多篇新闻中提及，是第三高频。\"市场\"和\"投资\"在多篇新闻中也都有提及，但\"市场\"出现频率稍高于\"投资\"。\n[答案]\n中国\n公司\n市场\n投资"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-90eb11a31a4e8cd2be3fc4150e375fef6b8f02adf82720a7c07f42f8527897fa",
+      "suite": "zh_longbench_pro",
+      "L": 32516,
+      "sparsity_frac": 0.125,
+      "k_sel": 63,
+      "gold": [
+        "2"
+      ],
+      "prefill_s": 12.44,
+      "item_wall_s": 24.26,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 53,
+          "acc_rate_pct": 11.29,
+          "steps": 31,
+          "k_eff": 63,
+          "M": 502,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "根据文章内容，建安二十四年正月曹仁斩杀侯音，关羽败走，曹彪当时是刚被封为楚王，不久后关羽被擒杀，曹彪应该是24岁左右。[答案]24"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 131,
+          "acc_rate_pct": 18.28,
+          "steps": 62,
+          "k_eff": 63,
+          "M": 502,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "根据文章内容，曹彪是曹操的儿子。曹冲去世时是22岁，而曹彪是曹操的儿子之一。《三国演义》中提到曹操的次子曹昂在官渡之战中阵亡，曹冲是曹操的第五子。曹彪在曹丕即位后被封为楚王，后因高平陵之变被杀。结合这些信息，可以推断曹彪去世时与曹冲年龄相近，曹冲22岁去世，而曹彪比曹冲大几岁，所以曹彪去世时大约25岁左右。\n[答案]\n25"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-e62c29be31b9ff46bd1811e153db27c6f0e87faaed1b6f78b92f4164aaf8da0d",
+      "suite": "zh_longbench_pro",
+      "L": 33656,
+      "sparsity_frac": 0.125,
+      "k_sel": 65,
+      "gold": [
+        "2.86"
+      ],
+      "prefill_s": 13.02,
+      "item_wall_s": 21.22,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 127,
+          "acc_rate_pct": 46.57,
+          "steps": 34,
+          "k_eff": 65,
+          "M": 519,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_all": 0
+          },
+          "full_text": "2018年到2022年全国人均食用油消费量为：(9.2+9.4+9.3+9.6+9.5)/5=9.4千克\n2018年到2022年全国人均水产品消费量为：(14.9+15.0+15.1+15.2+15.3)/5=15.1千克\n差值为：15.1-9.4=5.70千克\n[答案]5.70"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 129,
+          "acc_rate_pct": 58.05,
+          "steps": 29,
+          "k_eff": 65,
+          "M": 519,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_all": 0
+          },
+          "full_text": "2018年到2022年城镇和农村人均食用油消费量分别为9.4千克和10.2千克，五年平均值为(9.4+10.2)/2=9.8千克。\n2018年到2022年城镇和农村人均水产品消费量分别为7.8千克和8.7千克，五年平均值为(7.8+8.7)/2=8.25千克。\n差值为8.25-9.8=-1.55千克。\n[答案]\n1.55"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-0edc0e50abcf88a9f55eb5a7d66c8bfa91bc0e30391f15c6e5df743cd5a1b0d5",
+      "suite": "zh_longbench_pro",
+      "L": 34948,
+      "sparsity_frac": 0.125,
+      "k_sel": 68,
+      "gold": [
+        "2",
+        "5",
+        "4",
+        "1",
+        "3"
+      ],
+      "prefill_s": 13.75,
+      "item_wall_s": 34.45,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 150,
+          "acc_rate_pct": 14.26,
+          "steps": 83,
+          "k_eff": 68,
+          "M": 540,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "管理者短视会促使管理者追求企业的短期利益，这会导致他们抵制那些需要大量资源且短期内难以看到回报的环境保护、节能减排、绿色创新以及低碳技术等方面的投资。\n管理者短视使得管理者在决策时更注重短期收益，而忽视企业的长期发展，这会降低企业的ESG表现。\n短视的管理者缺乏诸如坚定的信念、远见、对环境敏感等优秀领导特质，这些特质的缺失会影响其决策。\n管理者短视在决策中表现为抵制长期投资，这会使得企业ESG表现受到影响。\n因此，管理者短视会促使管理者做出不利于企业ESG表现的决策，进而降低企业的ESG表现。\n[答案]\n1\n3\n5\n2\n4"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 131,
+          "acc_rate_pct": 10.42,
+          "steps": 80,
+          "k_eff": 68,
+          "M": 540,
+          "active_sparse": true,
+          "grade": {
+            "recall": 1.0,
+            "f1": 1.0,
+            "exact_all": 1
+          },
+          "full_text": "管理者短视会促使管理者追求企业的短期利益，这会导致他们抵制那些需要大量资源且短期内难以看到回报的环境保护和绿色创新投资。\n管理者短视使得管理者在决策时忽视企业的长期发展需求，包括减少研发投资和新产品开发投资，从而影响企业在多样性和可持续性方面的表现。\n短视的管理者缺乏对环境的敏感性，以及坚定的信念和远见，这会进一步降低企业的ESG表现。\n因此，管理者短视会导致企业ESG表现的下降，因为他们更关注短期收益而忽视了企业的长期可持续发展。\n[答案]\n1\n4\n5\n2\n3"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-6981cc6325b8622b85c37295a6cc3f16f62a1ec78c8548482ed5d5ac78e23f30",
+      "suite": "zh_longbench_pro",
+      "L": 30970,
+      "sparsity_frac": 0.125,
+      "k_sel": 60,
+      "gold": [
+        "14",
+        "57"
+      ],
+      "prefill_s": 11.61,
+      "item_wall_s": 12.43,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 9,
+          "acc_rate_pct": 27.78,
+          "steps": 3,
+          "k_eff": 60,
+          "M": 477,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_all": 0
+          },
+          "full_text": "[答案]\n23\n68"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 9,
+          "acc_rate_pct": 27.78,
+          "steps": 3,
+          "k_eff": 60,
+          "M": 477,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_all": 0
+          },
+          "full_text": "[答案]\n23\n68"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-94279474bb685b3c2368bdbff155250cf9ce8bfe4e49527d390b3a1ec850b80b",
+      "suite": "zh_longbench_pro",
+      "L": 32483,
+      "sparsity_frac": 0.125,
+      "k_sel": 63,
+      "gold": [
+        "D"
+      ],
+      "prefill_s": 12.43,
+      "item_wall_s": 20.64,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 88,
+          "acc_rate_pct": 31.77,
+          "steps": 32,
+          "k_eff": 63,
+          "M": 501,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_all": 0
+          },
+          "full_text": "宝玉的“你放心”是情感冲动下的自然流露，而非理性思考后的求允之辞。他主要是为了安抚黛玉，表达自己对她的真情实感。然而，这句话被袭人听去，引起了贾母等人的警惕，认为宝玉对薛宝钗有非分之想，从而招致了封建家长的干预，最终导致了黛玉的悲剧。[答案]B"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 83,
+          "acc_rate_pct": 26.56,
+          "steps": 32,
+          "k_eff": 63,
+          "M": 501,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.0,
+            "f1": 0.0,
+            "exact_all": 0
+          },
+          "full_text": "宝玉的“你放心”是情感冲动下的自然流露，而非理性思考后的求允之辞。他主要是为了安抚黛玉，表达自己对她的深情。然而，这句话被袭人听去，引起了贾母等人的警惕，认为宝玉对宝钗有非分之想，从而招致了封建家长的干预，最终导致了悲剧的发生。\n[答案]\nB"
+        }
+      }
+    },
+    {
+      "id": "lbpro-zh-b0c46b1643924905c641dda9fc07c143109b6ff76219d6e64b26cc1fa6d18739",
+      "suite": "zh_longbench_pro",
+      "L": 34756,
+      "sparsity_frac": 0.125,
+      "k_sel": 67,
+      "gold": [
+        "认定为邪教组织",
+        "符合特征一",
+        "符合特征三",
+        "符合特征五"
+      ],
+      "prefill_s": 13.65,
+      "item_wall_s": 26.87,
+      "arms": {
+        "Calibrated_AggQ_Anchor": {
+          "n_tokens": 131,
+          "acc_rate_pct": 31.16,
+          "steps": 46,
+          "k_eff": 67,
+          "M": 537,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.75,
+            "f1": 0.95,
+            "exact_all": 0
+          },
+          "full_text": "从文中描述来看，“光明会”宣称传承“古法能量疗法”，并用“身体不适是‘负能量淤积’”的说法来蛊惑中老年人，这与特征三中的“歪理邪说”类似。同时，他们编造故事来吸引信徒，这与特征四中的“利用制造、散布迷信邪说等手段蛊惑、蒙骗他人”相符。此外，有老人因轻信其说法而延误治疗，这与特征五中的“严重扰乱社会秩序”一致。\n[答案]\n认定为邪教组织\n符合特征三\n符合特征四\n符合特征五"
+        },
+        "Calibrated_AggQ_Mean": {
+          "n_tokens": 139,
+          "acc_rate_pct": 23.68,
+          "steps": 57,
+          "k_eff": 67,
+          "M": 537,
+          "active_sparse": true,
+          "grade": {
+            "recall": 0.5,
+            "f1": 0.9,
+            "exact_all": 0
+          },
+          "full_text": "从文中描述来看，“光明会”宣称传承“古法能量疗法”，并用“身体不适是‘负能量淤积’”的说法来蛊惑中老年人，这与特征三中的“歪理邪说”类似。同时，他们编造故事来吸引信徒，这与特征四中的“利用制造、散布迷信邪说等手段蛊惑、蒙骗他人”相符。此外，有老人因轻信其说法而延误治疗，这与特征四中的“发展、控制成员”有关，因为这表明他们可能在影响成员的健康决策。\n[答案]\n认定为邪教组织\n符合特征三\n符合特征四"
+        }
+      }
+    }
+  ],
+  "wall_sec": 1810.8
+}

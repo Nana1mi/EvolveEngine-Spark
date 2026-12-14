@@ -1,26 +1,25 @@
-# Paper: *Calibrated Joint Sparse Attention for Batched Speculative Verification*
+# Paper: *Calibrated Joint Sparse Attention for Batched Speculative Verification* (v5.1)
 
-This directory contains the complete LaTeX source, BibTeX bibliography, TikZ architecture diagram, reproducible figure-generation script, Markdown mirror, and compiled 15-page PDF for the revised manuscript (**v4.3**, December 2026).
+This directory contains the complete LaTeX sources, verified BibTeX bibliography, TikZ architecture diagram, 100% data-driven figure generator, and compiled PDFs for **v5.1** (frozen final research closure, December 2026).
 
-## Contents
+## Two Independent Builds
 
-- **[`manuscript.pdf`](manuscript.pdf)** — Compiled 15-page PDF (13-page main text + 1-page References with 23 entries + 1-page Appendix A & B; 0 LaTeX errors/warnings/overfull hboxes).
-- **[`manuscript.tex`](manuscript.tex)** & **[`references.bib`](references.bib)** — Full LaTeX source and verified 23-entry bibliography.
-- **[`manuscript_readable.md`](manuscript_readable.md)** — Readable Markdown summary aligned with `manuscript.tex`.
-- **[`figures/`](figures/)** — 9 vector PDF figures (`fig0_system_overview.pdf` + `fig2`–`fig8` + TikZ source `fig0_system_overview.tex`).
+1. **Non-Anonymous arXiv Preprint ([`arxiv/`](arxiv/))** — `acmart[sigconf,nonacm]`, 16 pages (`0` errors, `0` undefined refs/citations, `0` overfull hboxes):
+   - [`arxiv/arxiv_preprint_v51.pdf`](arxiv/arxiv_preprint_v51.pdf) (also synced to [`manuscript.pdf`](manuscript.pdf))
+   - [`arxiv/main.tex`](arxiv/main.tex) (synced to [`manuscript.tex`](manuscript.tex)) & [`arxiv/references.bib`](arxiv/references.bib)
+   - [`arxiv/arxiv_source.zip`](arxiv/arxiv_source.zip) — Standalone-compile-verified arXiv upload package (`main.tex`, `main.bbl`, `references.bib`, 10 vector PDF figures, zero PNGs).
+2. **Double-Blind Conference Submission ([`anonymous/`](anonymous/))** — `acmart[sigplan,10pt,anonymous,review,nonacm]`, 17 pages (`0` errors, `0` undefined refs/citations, `0` overfull hboxes, line numbers enabled, zero identifying author/affiliation/repo/version strings):
+   - [`anonymous/anonymous_submission.pdf`](anonymous/anonymous_submission.pdf)
+   - [`anonymous/main.tex`](anonymous/main.tex) & [`anonymous/references.bib`](anonymous/references.bib)
+
+## Vector Figures & Regeneration
+
+- **[`figures/`](figures/)** — 10 clean vector PDF figures (`fig0_system_overview.pdf` + `fig2`–`fig10` + TikZ source `fig0_system_overview.tex`), synced identically to `arxiv/figures/` and `anonymous/figures/`.
 - **[`scripts/generate_figures.py`](scripts/generate_figures.py)** — 100% data-driven Matplotlib figure generator reading directly from [`../results/`](../results/README.md).
 
-## Rebuilding Figures & Compiling the PDF
-
-From the repository root:
-
 ```bash
-# 1. Regenerate all data-driven PDF figures directly from ../results/*.json
 python paper/scripts/generate_figures.py
-
-# 2. (Optional) Recompile the TikZ system overview diagram (Figure 1)
 (cd paper/figures && pdflatex -interaction=nonstopmode fig0_system_overview.tex)
-
-# 3. Compile manuscript.pdf
-(cd paper && pdflatex manuscript.tex && bibtex manuscript && pdflatex manuscript.tex && pdflatex manuscript.tex)
+(cd paper/arxiv && pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex)
+(cd paper/anonymous && pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex)
 ```

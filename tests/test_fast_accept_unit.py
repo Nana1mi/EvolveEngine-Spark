@@ -14,6 +14,10 @@
 import json, sys, time
 from pathlib import Path
 from types import SimpleNamespace
+if "pytest" in sys.modules:
+    import pytest
+    pytest.importorskip("triton")
+    pytest.importorskip("sglang")
 import torch
 import torch.nn.functional as F
 

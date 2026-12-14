@@ -1,0 +1,73 @@
+{
+  "entry_id": "V51_STAGE9_10ITEM_CORRECTNESS_AUDIT",
+  "gpu": "NVIDIA GB10",
+  "checks": {
+    "item2_shared_tokenizer_7b_05b": {
+      "passed": true,
+      "vocab_size_defined": 151665,
+      "vocab_dict_exact_equal": true,
+      "roundtrip_encode_exact": true,
+      "special_tokens_exact": true,
+      "eos_token_id": 151645
+    },
+    "item3_zero_prob_vocab_alignment": {
+      "passed": true,
+      "V_target": 152064,
+      "V_draft": 151936,
+      "extra_pad_rows": 128,
+      "aligned_tail_prob_max": 0.0,
+      "aligned_prob_sum_max_err": 5.960464477539063e-08,
+      "wrong_zero_logit_tail_mass_avoided": 0.000114
+    },
+    "item4_greedy_and_stochastic_rejection": {
+      "passed": true,
+      "N_mc": 40000,
+      "empirical_tv_vs_target": 0.00301,
+      "exact_ovl_accept_prob": 0.39384,
+      "empirical_accept_prob": 0.39695
+    },
+    "item1_dense_reference_parity": {
+      "passed": true,
+      "G7_dense_triton_vs_fp32_sdpa_rel_l2": 0.002327
+    },
+    "item6_g7_non_pow2_masking": {
+      "passed": true,
+      "stage1_cal_aggq_centered_rel_l2": 0.0003434,
+      "topk_jaccard_min": 1.0
+    },
+    "item7_anchor_allslot_causality": {
+      "passed": true,
+      "stage1_adversarial_max_diff": 0.0
+    },
+    "item5_9_commit_backfill_and_cg_lifecycle": {
+      "passed": true,
+      "cal_aggq_cg_tps": 106.0,
+      "cal_aggq_eager_tps": 104.8,
+      "cal_aggq_cg_acc_pct": 100.0,
+      "cal_aggq_eager_acc_pct": 100.0,
+      "dense_cg_tps": 106.5,
+      "ssv_cg_union_x": 1.919,
+      "ssv_cg_trunc": 0
+    },
+    "item8_ssv_zero_truncation_audit": {
+      "passed": true,
+      "checked_v51_jsons": [
+        "gb10_v51_p05_matched_pareto_real40.json",
+        "gb10_v51_p05_matched_pareto_ret60.json",
+        "gb10_v51_p05_online_b8_64k_a.json",
+        "gb10_v51_p05_online_b8_64k_b.json",
+        "gb10_v51_p11_meang_mechanism.json",
+        "gb10_v51_p12_8seed_paired.json",
+        "gb10_v51_p13_ssv_repq_causality.json"
+      ],
+      "u_trunc_events_total": 0
+    },
+    "item10_raw_text_and_grader_traceability": {
+      "passed": true,
+      "persisted_full_text_entries_verified": 360,
+      "deterministic_regrade_exact_matches": 360
+    }
+  },
+  "all_10_items_passed": true,
+  "wall_sec": 124.2
+}
